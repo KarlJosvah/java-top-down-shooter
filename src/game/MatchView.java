@@ -226,6 +226,11 @@ public class MatchView {
 
 // ======================================================================================================================================================
 
+	// Since the start, on the clock of the host. 0 until its first answer
+	public double getElapsedSecond() {
+		return this.hostTick * Match.TICK_SECOND;
+	}
+
 	public MatchConfig getConfig() {
 		return this.config;
 	}

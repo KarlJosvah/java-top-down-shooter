@@ -21,6 +21,7 @@ import game.MatchView;
 import game.PlayerInput;
 
 import net.Client;
+import net.MatchEnd;
 import net.PlayerInfo;
 import net.PlayerEvent;
 
@@ -52,6 +53,8 @@ public class MatchState extends GameState {
 	private static final Color DEATHS_COLOR = Function.getColorFromHex("#B83232");
 	private static final int COUNTER_WIDTH = 36;
 	private static final int COUNTER_HEIGHT = 30;
+	private static final int TIMER_HEIGHT = 24;
+	private static final Font TIMER_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 15);
 	private static final Color MESSAGE_COLOR = Color.LIGHT_GRAY;
 
 	private final Session session;
@@ -97,7 +100,7 @@ public class MatchState extends GameState {
 	public void tick(double elapsedSecond, long loopID) {
 		this.session.tick(elapsedSecond);
 		if(this.session.getClient().getState() != Client.State.JOINED) {
-			this.changeState(new ResultsState(this.session.isHost() ? "The match stopped." : "The host left, or the connection was lost."));
+			this.showResults(this.getEndText());
 			return;
 		}
 		this.tickNotifications(elapsedSecond);
@@ -120,6 +123,17 @@ public class MatchState extends GameState {
 		if(canAim) {
 			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.gunRange);
 		}
+	}
+
+	private String getEndText() {
+		if(this.session.getClient().getState() != Client.State.ENDED) {
+			return "The connection to the host was lost.";
+		}
+		return this.session.getClient().getEndReason() == MatchEnd.Reason.TIME_UP ? "Time is up." : "The host quit.";
+	}
+
+	private void showResults(String message) {
+		this.changeState(new ResultsState(message, new Scoreboard(this.session.getClient())));
 	}
 
 	private void tickNotifications(double elapsedSecond) {
@@ -289,12 +303,31 @@ public class MatchState extends GameState {
 	}
 
 	// Kills in blue, deaths in red
-	// TODO Phase 7: put the match timer and the minimap under them
+	// TODO Phase 7: put the minimap under them
 	private void renderCounters(Graphics2D g, int renderWidth) {
 		Score score = this.session.getClient().getScore(this.session.getClient().getPlayerId());
 		int x = renderWidth - MatchState.COUNTER_WIDTH * 2;
 		MatchState.renderCounter(g, x, score.kills, MatchState.KILLS_COLOR);
 		MatchState.renderCounter(g, x + MatchState.COUNTER_WIDTH, score.deaths, MatchState.DEATHS_COLOR);
+		this.renderTimer(g, x);
+	}
+
+	// Under the counters, with the same width
+	private void renderTimer(Graphics2D g, int x) {
+		Font oldFont = g.getFont();
+		g.setFont(MatchState.TIMER_FONT);
+		g.setColor(MatchState.HELP_BACKGROUND_COLOR);
+		g.fillRect(x, MatchState.COUNTER_HEIGHT, MatchState.COUNTER_WIDTH * 2, MatchState.TIMER_HEIGHT);
+		g.setColor(Color.WHITE);
+		String text = MatchState.getTimeText(this.session.getClient().getTimeLeft());
+		g.drawString(text, x + (MatchState.COUNTER_WIDTH * 2 - g.getFontMetrics().stringWidth(text)) / 2, MatchState.COUNTER_HEIGHT + 17);
+		g.setFont(oldFont);
+	}
+
+	// Rounded up: 0:00 is the end
+	static String getTimeText(double seconds) {
+		int left = (int) Math.ceil(Math.max(0, seconds));
+		return String.format("%d:%02d", left / 60, left % 60);
 	}
 
 	private static void renderCounter(Graphics2D g, int x, int count, Color color) {
@@ -327,7 +360,7 @@ public class MatchState extends GameState {
 	public void keyPressed(int keyCode) {
 		if(keyCode == KeyEvent.VK_ESCAPE) {
 			// TODO Phase 7: open the pause menu instead
-			this.changeState(new ResultsState(""));
+			this.showResults(this.session.isHost() ? "You ended the match." : "You left the match.");
 		} else if(keyCode == KeyEvent.VK_SPACE && !this.isDodgeKeyHeld) {
 			this.isDodgeKeyHeld = true;
 			this.isDodgeAsked = true;

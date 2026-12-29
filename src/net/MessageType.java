@@ -22,7 +22,8 @@ enum MessageType {
 	PING_LIST(PingList::read),
 	SCORE_LIST(ScoreList::read),
 	PLAYER_KILLED(PlayerKilled::read),
-	PLAYER_RESPAWNED(PlayerRespawned::read);
+	PLAYER_RESPAWNED(PlayerRespawned::read),
+	MATCH_END(MatchEnd::read);
 
 	interface Reader {
 		Message read(DataInputStream input) throws IOException;

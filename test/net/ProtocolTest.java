@@ -112,8 +112,12 @@ public class ProtocolTest {
 
 		MatchConfig config = new MatchConfig();
 		config.save(config.movementSpeed, 123.4);
-		MatchStart start = (MatchStart) Protocol.decode(Protocol.encode(new MatchStart(config, new Match(config, MapSize.SMALL, 1).getMap())));
+		MatchStart start = (MatchStart) Protocol.decode(Protocol.encode(new MatchStart(config, new Match(config, MapSize.SMALL, 1).getMap(), 90)));
 		assertEquals(config.getValues(), start.getConfig().getValues());
+		assertEquals(90, start.getDurationSecond());
+		for(MatchEnd.Reason reason: MatchEnd.Reason.values()) {
+			assertEquals(reason, ((MatchEnd) Protocol.decode(Protocol.encode(new MatchEnd(reason)))).getReason());
+		}
 	}
 
 	// The biggest ones that the game can send
@@ -130,7 +134,7 @@ public class ProtocolTest {
 		MatchConfig config = new MatchConfig();
 		config.save(config.largeMapWidth, 200);
 		config.save(config.largeMapHeight, 200);
-		assertTrue(Protocol.encode(new MatchStart(config, new Match(config, MapSize.LARGE, 1).getMap())).length <= Protocol.MAX_MESSAGE_BYTES);
+		assertTrue(Protocol.encode(new MatchStart(config, new Match(config, MapSize.LARGE, 1).getMap(), 90)).length <= Protocol.MAX_MESSAGE_BYTES);
 	}
 
 	@Test
@@ -152,7 +156,7 @@ public class ProtocolTest {
 
 	@Test
 	public void cutOrTooLongMessagesAreRefused() {
-		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2), new PlayerRespawned(1), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap())}) {
+		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2), new PlayerRespawned(1), new MatchEnd(MatchEnd.Reason.HOST_QUIT), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
 			byte[] bytes = Protocol.encode(message);
 			for(int length = 0; length < bytes.length; length++) {
 				ProtocolTest.checkRefused(Arrays.copyOf(bytes, length));

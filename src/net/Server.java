@@ -70,6 +70,7 @@ public class Server {
 
 	// Null before the start
 	private Match match = null;
+	private boolean isMatchOver = false;
 	private double snapshotProgress = 0;
 	private double pingSecond = 0;
 	private double scoreSecond = 0;
@@ -128,7 +129,11 @@ public class Server {
 
 // ======================================================================================================================================================
 
+	// Does nothing after the end of the match: only close is left to call
 	public void tick(double elapsedSecond) {
+		if(this.isMatchOver) {
+			return;
+		}
 		Socket socket = null;
 		while((socket = this.newSockets.poll()) != null) {
 			Connection connection = new Connection(socket);
@@ -188,7 +193,7 @@ public class Server {
 			this.sendToAll(player.createInfo());
 			if(this.match != null) {
 				this.match.addPlayer(player.getId());
-				connection.send(new MatchStart(this.match.getConfig(), this.match.getMap()));
+				connection.send(new MatchStart(this.match.getConfig(), this.match.getMap(), this.getDurationSecond()));
 			}
 			LOGGER.info(player.getName() + " joined from " + connection);
 		}
@@ -268,7 +273,18 @@ public class Server {
 		for(RemotePlayer player: this.players) {
 			this.match.addPlayer(player.getId());
 		}
-		this.sendToAll(new MatchStart(config, map));
+		this.sendToAll(new MatchStart(config, map, this.getDurationSecond()));
+	}
+
+	private int getDurationSecond() {
+		return this.settings.getDurationMinutes() * 60;
+	}
+
+	private void endMatch(MatchEnd.Reason reason) {
+		LOGGER.info("Match over: " + reason);
+		this.isMatchOver = true;
+		this.sendToAll(new ScoreList(this.match.getScores()));
+		this.sendToAll(new MatchEnd(reason));
 	}
 
 	private void handlePacket(HostPackets.Received received) {
@@ -318,7 +334,6 @@ public class Server {
 		}
 	}
 
-	// TODO Phase 3: end the match after its duration
 	private void tickMatch(double elapsedSecond) {
 		HostPackets.Received received = null;
 		while((received = this.packets.poll()) != null) {
@@ -338,6 +353,10 @@ public class Server {
 		}
 		this.match.tick();
 		this.sendEvents(elapsedSecond);
+		if(this.match.getElapsedSecond() >= this.getDurationSecond() - Server.EPSILON) {
+			this.endMatch(MatchEnd.Reason.TIME_UP);
+			return;
+		}
 		this.tickPings(elapsedSecond);
 
 		this.snapshotProgress += Match.TICK_SECOND * this.match.getConfig().snapshotRate.get();
@@ -367,6 +386,9 @@ public class Server {
 
 	// Does not wait: what is already sent still leaves in the background
 	public void close() {
+		if(this.match != null && !this.isMatchOver) {
+			this.endMatch(MatchEnd.Reason.HOST_QUIT);
+		}
 		this.packets.close();
 		try {
 			this.serverSocket.close();

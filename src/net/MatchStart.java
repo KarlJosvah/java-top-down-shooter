@@ -11,16 +11,19 @@ import game.GridMap;
 
 import config.MatchConfig;
 
-// Sent by the host when the match starts, or to a player who joins later: the rules and the map
+// Sent by the host when the match starts, or to a player who joins later: the rules, the map and the duration
 class MatchStart extends Message {
 	private static final int MAX_MAP_SIDE = 200;
 
 	private final MatchConfig config;
 	private final GridMap map;
+	private final int durationSecond;
 
-	MatchStart(MatchConfig config, GridMap map) {
+	// durationSecond: of the whole match, also for those who join later
+	MatchStart(MatchConfig config, GridMap map, int durationSecond) {
 		this.config = config;
 		this.map = map;
+		this.durationSecond = durationSecond;
 	}
 
 // ======================================================================================================================================================
@@ -33,6 +36,7 @@ class MatchStart extends Message {
 	@Override
 	void write(DataOutputStream output) throws IOException {
 		Map<String, String> values = this.config.getValues();
+		output.writeInt(this.durationSecond);
 		output.writeShort(values.size());
 		for(Map.Entry<String, String> entry: values.entrySet()) {
 			output.writeUTF(entry.getKey());
@@ -45,6 +49,7 @@ class MatchStart extends Message {
 	}
 
 	static MatchStart read(DataInputStream input) throws IOException {
+		int durationSecond = input.readInt();
 		Map<String, String> values = new LinkedHashMap<String, String>();
 		int nbValues = input.readUnsignedShort();
 		for(int i = 0; i < nbValues; i++) {
@@ -65,7 +70,7 @@ class MatchStart extends Message {
 		}
 		byte[] tiles = new byte[(width * height + 7) / 8];
 		input.readFully(tiles);
-		return new MatchStart(config, GridMap.fromBytes(width, height, tileSize, tiles));
+		return new MatchStart(config, GridMap.fromBytes(width, height, tileSize, tiles), durationSecond);
 	}
 
 // ======================================================================================================================================================
@@ -76,5 +81,9 @@ class MatchStart extends Message {
 
 	GridMap getMap() {
 		return this.map;
+	}
+
+	int getDurationSecond() {
+		return this.durationSecond;
 	}
 }

@@ -38,7 +38,7 @@ public class SharedMatchTest {
 	@Before
 	public void open() throws Exception {
 		Log.setLevel(Log.LogLevel.ERROR);
-		this.server = new Server(InetAddress.getLoopbackAddress(), SharedMatchTest.PORT, SharedMatchTest.TIMEOUT, new ServerSettings("Test", 10, MapSize.SMALL), 3);
+		this.server = new Server(InetAddress.getLoopbackAddress(), SharedMatchTest.PORT, SharedMatchTest.TIMEOUT, new ServerSettings("Test", 1, MapSize.SMALL), 3);
 	}
 
 	@After
@@ -232,6 +232,55 @@ public class SharedMatchTest {
 		Client late = this.join("Late");
 		this.waitFor(() -> late.getScore(bobId).kills == 1);
 		assertEquals(0, late.getScore(late.getPlayerId()).kills);
+	}
+
+	@Test
+	public void matchEndsAfterItsDuration() throws Exception {
+		Client bob = this.join("Bob");
+		this.server.start(this.config, 1);
+		this.waitFor(() -> SharedMatchTest.sees(bob, 0));
+		assertTrue("" + bob.getTimeLeft(), bob.getTimeLeft() > 50 && bob.getTimeLeft() <= 60);
+		for(int i = 0; i < 3000; i++) {
+			this.tick(Match.TICK_SECOND);
+			if(i % 5 == 0) {
+				Thread.sleep(1);
+			}
+		}
+		// The time of the match, not the one since the player is here
+		Client late = this.join("Late");
+		this.waitFor(() -> SharedMatchTest.sees(late, 1));
+		assertEquals(bob.getTimeLeft(), late.getTimeLeft(), 0.2);
+		assertTrue("" + late.getTimeLeft(), late.getTimeLeft() < 30);
+		int nbTicks = 0;
+		while(late.getState() == Client.State.JOINED || bob.getState() == Client.State.JOINED) {
+			assertTrue(nbTicks++ < 5000);
+			this.tick(Match.TICK_SECOND);
+			if(nbTicks % 5 == 0) {
+				Thread.sleep(1);
+			}
+		}
+		for(Client client: this.clients) {
+			assertEquals(Client.State.ENDED, client.getState());
+			assertEquals(MatchEnd.Reason.TIME_UP, client.getEndReason());
+			assertTrue("" + client.getTimeLeft(), client.getTimeLeft() < 0.5);
+			// For the scoreboard
+			assertEquals(2, client.getPlayers().size());
+		}
+	}
+
+	@Test
+	public void everyoneIsToldThatTheHostQuits() throws Exception {
+		Client bob = this.join("Bob");
+		Client eve = this.join("Eve");
+		this.server.start(this.config, 1);
+		this.waitFor(() -> SharedMatchTest.sees(bob, 1) && SharedMatchTest.sees(eve, 1));
+		this.server.close();
+		this.waitFor(() -> bob.getState() != Client.State.JOINED && eve.getState() != Client.State.JOINED);
+		for(Client client: this.clients) {
+			assertEquals(Client.State.ENDED, client.getState());
+			assertEquals(MatchEnd.Reason.HOST_QUIT, client.getEndReason());
+			assertEquals(2, client.getPlayers().size());
+		}
 	}
 
 	@Test

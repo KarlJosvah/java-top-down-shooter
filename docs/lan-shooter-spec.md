@@ -32,7 +32,7 @@ Prompt the player only for:
 - Players can join after the start, up to the limit of 10.
 - If a name is already used on the server, the new player gets a number: the second `Bob` becomes `Bob 2`.
 - The selected time is the match duration. When it ends, the server closes, the scoreboard is shown, and players are prompted to return to the lobby.
-- If the host quits, the match ends and the same scoreboard is shown with a message that the host quit. There is no host transfer.
+- If the host quits, the match ends and the same scoreboard is shown with a message that the host quit. A player who leaves, or loses the connection, sees the last scores they received. There is no host transfer.
 
 ### 2.3 Spawning and Death
 - Players spawn far from other players. The exact place is chosen at random among the farthest ones, so it cannot be guessed.
@@ -303,7 +303,7 @@ Pixel-style display matching the grid. It shows **only**:
 - The player's FOV
 
 ### 8.2 Scoreboard (hold Tab)
-For every player: kills, deaths, K/D ratio, damage and ping. Damage is the HP and shield really taken from other players: what exceeds the remaining HP does not count. A player who leaves loses their score.
+For every player: kills, deaths, K/D ratio, damage and ping. The best player is first: most kills, then fewest deaths, then most damage. Without a death, the K/D ratio is the number of kills. Damage is the HP and shield really taken from other players: what exceeds the remaining HP does not count. A player who leaves loses their score.
 
 ### 8.3 Game Log
 - Events: join, quit, spawn, kill. Only respawns are shown as spawns, since entering the match is already shown as a join.

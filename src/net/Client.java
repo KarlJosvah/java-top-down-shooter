@@ -4,6 +4,8 @@ import java.io.IOException;
 
 import java.util.Map;
 import java.util.ArrayDeque;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -26,6 +28,8 @@ public class Client {
 		REFUSED,
 		// The host did not answer, or is not this game
 		FAILED,
+		// The host ended the match: see getEndReason
+		ENDED,
 		// The connection was lost after joining
 		DISCONNECTED
 	}
@@ -39,11 +43,13 @@ public class Client {
 	private int playerId = 0;
 	private long key = 0;
 	private JoinRefused refusal = null;
+	private MatchEnd.Reason endReason = null;
 	// By player id
 	private final Map<Integer, PlayerInfo> players = new LinkedHashMap<Integer, PlayerInfo>();
 
 	// Null before the start
 	private MatchView match = null;
+	private int durationSecond = 0;
 	private ClientPackets packets = null;
 	private double silentSecond = 0;
 	private Map<Integer, Integer> pings = Map.of();
@@ -130,8 +136,12 @@ public class Client {
 			this.addEvent(PlayerEvent.Type.KILLED, this.players.get(kill.getId()), killer);
 		} else if(message instanceof PlayerRespawned) {
 			this.addEvent(PlayerEvent.Type.RESPAWNED, this.players.get(((PlayerRespawned) message).getId()), null);
+		} else if(message instanceof MatchEnd && this.match != null) {
+			this.endReason = ((MatchEnd) message).getReason();
+			this.stop(State.ENDED);
 		} else if(message instanceof MatchStart && this.match == null) {
 			try {
+				this.durationSecond = ((MatchStart) message).getDurationSecond();
 				this.packets = new ClientPackets(this.connection.getAddress(), this.port, this.key);
 				this.match = new MatchView(this.playerId, ((MatchStart) message).getConfig(), ((MatchStart) message).getMap());
 			} catch(IOException e) {
@@ -188,6 +198,11 @@ public class Client {
 		return this.players.get(id);
 	}
 
+	// The own one too, in the order they joined. After the match, those who were there at the end
+	public Collection<PlayerInfo> getPlayers() {
+		return Collections.unmodifiableCollection(this.players.values());
+	}
+
 	// In milliseconds, there and back between this player and the host. -1 if it is not known yet
 	public int getPing(int id) {
 		return this.pings.getOrDefault(id, -1);
@@ -206,6 +221,16 @@ public class Client {
 	// Null until the host starts
 	public MatchView getMatch() {
 		return this.match;
+	}
+
+	// Seconds before the end of the match
+	public double getTimeLeft() {
+		return this.match == null ? this.durationSecond : Math.max(0, this.durationSecond - this.match.getElapsedSecond());
+	}
+
+	// Null if the host did not end the match
+	public MatchEnd.Reason getEndReason() {
+		return this.endReason;
 	}
 
 	// Null if not refused

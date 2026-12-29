@@ -179,6 +179,11 @@ public class Match {
 
 // ======================================================================================================================================================
 
+	// Since the start
+	public double getElapsedSecond() {
+		return this.tick * Match.TICK_SECOND;
+	}
+
 	public MatchConfig getConfig() {
 		return this.config;
 	}
