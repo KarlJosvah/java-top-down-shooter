@@ -5,15 +5,15 @@ import java.awt.Graphics2D;
 
 import java.awt.event.KeyEvent;
 
-import java.awt.geom.AffineTransform;
-
 import java.util.Random;
 import java.util.logging.Logger;
 
 import game.Match;
+import game.Player;
 import game.GridMap;
 import game.MapSize;
 
+import render.Camera;
 import render.MapRenderer;
 import render.PlayerRenderer;
 
@@ -31,7 +31,18 @@ public class MatchState extends GameState {
 	// TODO Phase 2: the color chosen by the player
 	private static final Color PLAYER_COLOR = Function.getColorFromHex("#37C2FF");
 
+	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
+
 	private Match match = null;
+	private Camera camera = null;
+	private double gunRange = 0;
+
+	// Size of the last frame
+	private int screenWidth = 0;
+	private int screenHeight = 0;
+	private boolean hasCursor = false;
+	private int cursorX = 0;
+	private int cursorY = 0;
 
 // ======================================================================================================================================================
 	@Override
@@ -40,6 +51,8 @@ public class MatchState extends GameState {
 		// TODO Phase 2: the host chooses the size, and sends the map to the other players
 		long seed = new Random().nextLong();
 		this.match = new Match(stateHandler.getMatchConfig(), MapSize.RANDOM, seed);
+		this.camera = new Camera(stateHandler.getMatchConfig());
+		this.gunRange = stateHandler.getMatchConfig().placeholderGunRange.get();
 		GridMap map = this.match.getMap();
 		LOGGER.info("Map of " + map.getWidth() + " x " + map.getHeight() + " tiles, seed " + seed);
 	}
@@ -50,6 +63,9 @@ public class MatchState extends GameState {
 		int directionX = this.keyDirection(KeyEvent.VK_D, KeyEvent.VK_RIGHT) - this.keyDirection(KeyEvent.VK_A, KeyEvent.VK_LEFT);
 		int directionY = this.keyDirection(KeyEvent.VK_S, KeyEvent.VK_DOWN) - this.keyDirection(KeyEvent.VK_W, KeyEvent.VK_UP);
 		this.match.tick(elapsedSecond, directionX, directionY);
+		if(this.hasCursor && this.screenWidth > 0 && this.screenHeight > 0) {
+			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.gunRange);
+		}
 	}
 
 	// 1 if one of the keys is held, else 0
@@ -59,28 +75,22 @@ public class MatchState extends GameState {
 
 	@Override
 	public void render(Graphics2D g, int renderWidth, int renderHeight) {
-		g.setColor(Color.WHITE);
-		int x = (renderWidth - g.getFontMetrics().stringWidth(MatchState.HELP_TEXT)) / 2;
-		g.drawString(MatchState.HELP_TEXT, x, 15);
-		this.renderMap(g, renderWidth, renderHeight - MatchState.HELP_HEIGHT);
-	}
+		this.screenWidth = renderWidth;
+		this.screenHeight = renderHeight;
 
-	// The whole map, below the help text
-	// TODO Phase 1: follow the player with the camera instead
-	private void renderMap(Graphics2D g, int availableWidth, int availableHeight) {
-		GridMap map = this.match.getMap();
-		double mapWidth = map.getWidth() * map.getTileSize();
-		double mapHeight = map.getHeight() * map.getTileSize();
-		double scale = Math.min(availableWidth / mapWidth, availableHeight / mapHeight);
-		if(scale <= 0) {
-			return;
-		}
-		AffineTransform oldTransform = g.getTransform();
-		g.translate((availableWidth - mapWidth * scale) / 2, MatchState.HELP_HEIGHT + (availableHeight - mapHeight * scale) / 2);
-		g.scale(scale, scale);
-		MapRenderer.render(g, map);
-		PlayerRenderer.render(g, this.match.getPlayer(), MatchState.PLAYER_COLOR);
-		g.setTransform(oldTransform);
+		double tickProgress = this.stateHandler.getTickProgress();
+		Player player = this.match.getPlayer();
+		Graphics2D worldG = (Graphics2D) g.create(0, 0, renderWidth, renderHeight);
+		worldG.transform(this.camera.getTransform(player.getX(tickProgress), player.getY(tickProgress), renderWidth, renderHeight, tickProgress));
+		MapRenderer.render(worldG, this.match.getMap());
+		PlayerRenderer.render(worldG, player, MatchState.PLAYER_COLOR, tickProgress);
+		worldG.dispose();
+
+		int textWidth = g.getFontMetrics().stringWidth(MatchState.HELP_TEXT);
+		g.setColor(MatchState.HELP_BACKGROUND_COLOR);
+		g.fillRect((renderWidth - textWidth) / 2 - 10, 0, textWidth + 20, MatchState.HELP_HEIGHT);
+		g.setColor(Color.WHITE);
+		g.drawString(MatchState.HELP_TEXT, (renderWidth - textWidth) / 2, 16);
 	}
 
 	@Override
@@ -110,10 +120,14 @@ public class MatchState extends GameState {
 
 	@Override
 	public void mouseDragged(int x, int y) {
+		this.mouseMoved(x, y);
 	}
 
 	@Override
 	public void mouseMoved(int x, int y) {
+		this.hasCursor = true;
+		this.cursorX = x;
+		this.cursorY = y;
 	}
 
 	@Override

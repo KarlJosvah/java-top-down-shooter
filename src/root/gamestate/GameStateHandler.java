@@ -32,6 +32,10 @@ public class GameStateHandler {
 		return this.gameLoop.getMatchConfig();
 	}
 
+	public double getTickProgress() {
+		return this.gameLoop.getTickProgress();
+	}
+
 	public void exit() {
 		this.gameLoop.exit();
 	}

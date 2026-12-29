@@ -239,6 +239,7 @@ public class Main extends JFrame {
 			actualTimeNano = java.lang.System.nanoTime();
 			boolean shouldRender = Main.SYNC_TPS_FPS ? hasTicked : actualTimeNano >= nextTimeNano_FRAME;
 			if(shouldRender) {
+				this.gameLoop.setTickProgress((double) accumulator / oneTick);
 				this.renderFrame();
 				nbFrameRendered++;
 				// Keep a steady rhythm, but do not try to catch up on missed frames

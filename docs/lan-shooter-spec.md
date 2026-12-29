@@ -113,6 +113,7 @@ A pentagon: essentially a square plus a triangular point showing the facing dire
 
 ### 4.5 Camera
 - The player is not always at the screen center.
+- Every screen shows the same part of the map (1280 × 720 pixels by default), so a bigger one is not an advantage.
 - Camera movement is limited by:
   - Player position
   - Mouse cursor position
@@ -329,7 +330,7 @@ The **host's config governs the match** and is sent to players when they join. O
 | `destructibles` | HP, starting count, maximum per map size, spawn interval range, spawn amount range, block vision (on), block bullets (on) |
 | `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size |
 | `dodge` | Charges (3), cooldown (3 s), distance, duration, invulnerability (off) |
-| `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), camera limits, zoom per scope level |
+| `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), size of the visible area, camera limits, zoom per scope level |
 | `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, pellet count, hold to fire, starting ammo, color |
 | `switching` | Gun switch cooldown, pickup distance |
 | `accessories` (per accessory) | Strength, compatible gun categories |

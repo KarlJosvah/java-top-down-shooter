@@ -25,7 +25,7 @@ public class PlayerRenderer {
 
 // ======================================================================================================================================================
 
-	public static void render(Graphics2D g, Player player, Color color) {
+	public static void render(Graphics2D g, Player player, Color color, double tickProgress) {
 		Path2D shape = new Path2D.Double();
 		shape.moveTo(PlayerRenderer.BACK_X, -PlayerRenderer.HALF_HEIGHT);
 		shape.lineTo(PlayerRenderer.FRONT_X, -PlayerRenderer.HALF_HEIGHT);
@@ -35,7 +35,7 @@ public class PlayerRenderer {
 		shape.closePath();
 
 		// The shape is moved instead of the graphics, to keep the same border width for all sizes
-		AffineTransform transform = AffineTransform.getTranslateInstance(player.getX(), player.getY());
+		AffineTransform transform = AffineTransform.getTranslateInstance(player.getX(tickProgress), player.getY(tickProgress));
 		transform.rotate(player.getAngle());
 		transform.scale(player.getRadius(), player.getRadius());
 		shape.transform(transform);

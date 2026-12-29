@@ -62,6 +62,17 @@ public class PlayerTest {
 	}
 
 	@Test
+	public void playerIsDrawnBetweenTwoTicks() {
+		PlayerTest.move(this.player, this.map, 1, 0, 1);
+		assertEquals(400, this.player.getX(0), PlayerTest.DELTA);
+		assertEquals(401.5, this.player.getX(0.5), PlayerTest.DELTA);
+		assertEquals(403, this.player.getX(1), PlayerTest.DELTA);
+
+		PlayerTest.move(this.player, this.map, 0, 0, 1);
+		assertEquals(403, this.player.getX(0), PlayerTest.DELTA);
+	}
+
+	@Test
 	public void wallsStopThePlayer() {
 		PlayerTest.move(this.player, this.map, -1, 0, 500);
 		assertEquals(40 + PlayerTest.RADIUS, this.player.getX(), PlayerTest.DELTA);

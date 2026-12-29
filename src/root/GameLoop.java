@@ -26,6 +26,7 @@ public class GameLoop {
 
 	private long fps = 0;
 	private long tps = 0;
+	private double tickProgress = 1;
 	private BufferedImage renderImg = null;
 
 	private Font fpsFont = null;
@@ -56,6 +57,16 @@ public class GameLoop {
 
 	public void setTPS(long tps) {
 		this.tps = tps;
+	}
+
+	// Time since the last tick, from 0 to 1 tick. Moving things are drawn between their last two positions,
+	// else they would not move by the same distance at each frame.
+	public void setTickProgress(double tickProgress) {
+		this.tickProgress = tickProgress;
+	}
+
+	public double getTickProgress() {
+		return this.tickProgress;
 	}
 
 	public void keyPressed(int keyCode) {

@@ -3,6 +3,7 @@ package render;
 import java.awt.Color;
 import java.awt.Stroke;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.BasicStroke;
 import java.awt.RenderingHints;
 
@@ -10,7 +11,8 @@ import tools.Function;
 
 import game.GridMap;
 
-// Draws the map in world pixels: the caller moves and scales the graphics
+// Draws the map in world pixels: the caller moves and scales the graphics.
+// Only what is inside the clip is drawn. Outside of the map, it is all wall.
 public class MapRenderer {
 	private static final Color FLOOR_COLOR = Function.getColorFromHex("#8B94A3");
 	private static final Color GRID_COLOR = Function.getColorFromHex("#848D9D");
@@ -24,19 +26,26 @@ public class MapRenderer {
 
 	public static void render(Graphics2D g, GridMap map) {
 		int size = map.getTileSize();
-		int width = map.getWidth() * size;
-		int height = map.getHeight() * size;
+		Rectangle clip = g.getClipBounds();
+		if(clip == null) {
+			clip = new Rectangle(0, 0, map.getWidth() * size, map.getHeight() * size);
+		}
+		// Visible tiles, with one more on each side for the borders
+		int firstX = Math.floorDiv(clip.x, size) - 1;
+		int firstY = Math.floorDiv(clip.y, size) - 1;
+		int lastX = Math.floorDiv(clip.x + clip.width, size) + 1;
+		int lastY = Math.floorDiv(clip.y + clip.height, size) + 1;
 		Stroke oldStroke = g.getStroke();
 
 		g.setColor(MapRenderer.FLOOR_COLOR);
-		g.fillRect(0, 0, width, height);
+		g.fill(clip);
 		g.setColor(MapRenderer.GRID_COLOR);
 		g.setStroke(MapRenderer.GRID_STROKE);
-		for(int x = 0; x <= width; x += size) {
-			g.drawLine(x, 0, x, height);
+		for(int x = firstX; x <= lastX; x++) {
+			g.drawLine(x * size, clip.y, x * size, clip.y + clip.height);
 		}
-		for(int y = 0; y <= height; y += size) {
-			g.drawLine(0, y, width, y);
+		for(int y = firstY; y <= lastY; y++) {
+			g.drawLine(clip.x, y * size, clip.x + clip.width, y * size);
 		}
 
 		// All the walls first, so that they do not cover the borders of the others.
@@ -44,8 +53,8 @@ public class MapRenderer {
 		Object oldAntialiasing = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 		g.setColor(MapRenderer.WALL_COLOR);
-		for(int x = 0; x < map.getWidth(); x++) {
-			for(int y = 0; y < map.getHeight(); y++) {
+		for(int x = firstX; x <= lastX; x++) {
+			for(int y = firstY; y <= lastY; y++) {
 				if(map.isWall(x, y)) {
 					g.fillRect(x * size, y * size, size, size);
 				}
@@ -54,8 +63,8 @@ public class MapRenderer {
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, oldAntialiasing);
 		g.setColor(MapRenderer.WALL_BORDER_COLOR);
 		g.setStroke(MapRenderer.WALL_BORDER_STROKE);
-		for(int x = 0; x < map.getWidth(); x++) {
-			for(int y = 0; y < map.getHeight(); y++) {
+		for(int x = firstX; x <= lastX; x++) {
+			for(int y = firstY; y <= lastY; y++) {
 				if(map.isWall(x, y)) {
 					MapRenderer.renderBorders(g, map, x, y);
 				}

@@ -53,9 +53,9 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Normalized 8-direction movement and wall collision
 - [ ] Mouse aiming and reticle cursor
 - [ ] Faint fading white aim line
-- [ ] Camera driven by player position, cursor and gun range (use a placeholder range from the config until guns arrive in Phase 3)
+- [x] Camera driven by player position, cursor and gun range (use a placeholder range from the config until guns arrive in Phase 3)
 - [ ] Dodge: Space, 3 charges, cooldowns
-- [ ] Run the simulation at a fixed tick rate, independent of rendering
+- [x] Run the simulation at a fixed tick rate, independent of rendering
 
 **Done when:** one player can move, aim and dodge around a generated map.
 

@@ -11,12 +11,16 @@ public class Player {
 
 	private double x;
 	private double y;
+	private double oldX;
+	private double oldY;
 	private double angle = 0;
 
 	// collisionSize: diameter in pixels, speed: pixels per second
 	Player(double x, double y, double collisionSize, double speed) {
 		this.x = x;
 		this.y = y;
+		this.oldX = x;
+		this.oldY = y;
 		this.radius = collisionSize / 2;
 		this.speed = speed;
 	}
@@ -25,6 +29,8 @@ public class Player {
 
 	// directionX and directionY: -1, 0 or 1. Diagonals are not faster.
 	void tick(double elapsedSecond, int directionX, int directionY, GridMap map) {
+		this.oldX = this.x;
+		this.oldY = this.y;
 		if(directionX == 0 && directionY == 0) {
 			return;
 		}
@@ -39,13 +45,13 @@ public class Player {
 	private void move(double moveX, double moveY, GridMap map) {
 		int nbSteps = (int) Math.ceil(Math.hypot(moveX, moveY) / (this.radius / 2));
 		for(int i = 0; i < nbSteps; i++) {
-			double oldX = this.x;
-			double oldY = this.y;
+			double lastX = this.x;
+			double lastY = this.y;
 			this.x += moveX / nbSteps;
 			this.y += moveY / nbSteps;
 			if(!this.leaveWalls(map)) {
-				this.x = oldX;
-				this.y = oldY;
+				this.x = lastX;
+				this.y = lastY;
 				return;
 			}
 		}
@@ -96,6 +102,15 @@ public class Player {
 
 	public double getY() {
 		return this.y;
+	}
+
+	// Position to draw. tickProgress: from 0 (previous tick) to 1 (last tick)
+	public double getX(double tickProgress) {
+		return this.oldX + (this.x - this.oldX) * tickProgress;
+	}
+
+	public double getY(double tickProgress) {
+		return this.oldY + (this.y - this.oldY) * tickProgress;
 	}
 
 	public double getRadius() {
