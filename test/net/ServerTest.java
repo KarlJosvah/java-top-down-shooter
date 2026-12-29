@@ -180,7 +180,7 @@ public class ServerTest {
 			,{0, 0, 0, 0}
 			,{0, 0, 0, 1, 99}
 			// The answers of a host, sent by a client
-			,{0, 0, 0, 5, 2, 0, 0, 0, 1}
+			,{0, 0, 0, 13, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1}
 		};
 		for(byte[] attempt: attempts) {
 			try(Socket socket = this.openSocket()) {
@@ -247,7 +247,7 @@ public class ServerTest {
 			while(nbReceived < 50000) {
 				assertTrue("Only " + nbReceived, System.currentTimeMillis() < end);
 				for(int i = 0; i < 500 && nbSent < 50000 && nbSent - nbReceived < 5000; i++) {
-					from.send(new JoinAccepted(nbSent++));
+					from.send(new JoinAccepted(nbSent++, 0));
 				}
 				if(nbSent == 50000) {
 					// What is waiting must still arrive

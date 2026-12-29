@@ -342,7 +342,7 @@ The **host's config governs the match** and is sent to players when they join. O
 | `mine` | Trigger distance, arming delay, lifetime |
 | `ricochet` | Bounce count, reflected aim line length, trigger distance, arming delay |
 | `effects` (per bonus / malus) | Strength, duration, area radius and duration, stacking rule, cleared on death (on), on-player visual (on, except 360° FOV) |
-| `network` | Port, tick rate, connection timeout, only this computer (off, to test with several windows) |
+| `network` | Port, tick rate, smoothing delay (how late the other players are shown, for smooth movement), connection timeout, only this computer (off, to test with several windows) |
 
 ### 9.2 Player preferences (each player's own file)
 

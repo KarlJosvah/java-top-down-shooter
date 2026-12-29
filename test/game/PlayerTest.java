@@ -210,7 +210,8 @@ public class PlayerTest {
 		for(MapSize size: MapSize.values()) {
 			for(long seed = 0; seed < 100; seed++) {
 				Match match = new Match(new MatchConfig(), size, seed);
-				PlayerTest.checkOutOfWalls(match.getPlayer(), match.getMap());
+				match.addPlayer(1);
+				PlayerTest.checkOutOfWalls(match.getPlayer(1), match.getMap());
 			}
 		}
 	}

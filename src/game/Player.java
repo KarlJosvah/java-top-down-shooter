@@ -29,6 +29,10 @@ public class Player {
 
 // ======================================================================================================================================================
 
+	void tick(double elapsedSecond, PlayerInput input, GridMap map) {
+		this.tick(elapsedSecond, input.getDirectionX(), input.getDirectionY(), input.getAimAngle(), input.isDodging(), map);
+	}
+
 	// directionX and directionY: -1, 0 or 1. Diagonals are not faster.
 	// aimAngle: where to look, in radians, isDodging: starts a dodge in the direction of the movement
 	void tick(double elapsedSecond, int directionX, int directionY, double aimAngle, boolean isDodging, GridMap map) {
@@ -104,6 +108,33 @@ public class Player {
 			this.y += pushY;
 		}
 		return false;
+	}
+
+// ======================================================================================================================================================
+
+	PlayerState getState() {
+		return this.dodge.createState(this.x, this.y);
+	}
+
+	void setState(PlayerState state) {
+		this.x = state.x;
+		this.y = state.y;
+		this.dodge.setState(state);
+	}
+
+	// For a player that the host moves
+	void moveTo(Snapshot.Position position) {
+		this.oldX = this.x;
+		this.oldY = this.y;
+		this.x = position.x;
+		this.y = position.y;
+		this.angle = position.angle;
+	}
+
+	// Where the drawing starts from
+	void setOldPosition(double oldX, double oldY) {
+		this.oldX = oldX;
+		this.oldY = oldY;
 	}
 
 // ======================================================================================================================================================

@@ -1,0 +1,198 @@
+package net;
+
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
+
+import java.net.InetAddress;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+
+import java.util.List;
+import java.util.ArrayList;
+import java.util.function.BooleanSupplier;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import game.Match;
+import game.MapSize;
+import game.PlayerInput;
+
+import tools.Log;
+
+import config.MatchConfig;
+
+// Only inside this computer
+public class SharedMatchTest {
+	private static final int PORT = 47250;
+	private static final double TIMEOUT = 5;
+	private static final long MAX_WAIT_MILLIS = 5000;
+	private static final PlayerInput STILL = new PlayerInput(0, 0, 0, false);
+
+	private Server server = null;
+	private final MatchConfig config = new MatchConfig();
+	private final List<Client> clients = new ArrayList<Client>();
+
+	@Before
+	public void open() throws Exception {
+		Log.setLevel(Log.LogLevel.ERROR);
+		this.server = new Server(InetAddress.getLoopbackAddress(), SharedMatchTest.PORT, SharedMatchTest.TIMEOUT, new ServerSettings("Test", 10, MapSize.SMALL), 3);
+	}
+
+	@After
+	public void closeAndCheckThatNoThreadIsLeft() throws Exception {
+		for(Client client: this.clients) {
+			client.close();
+		}
+		this.server.close();
+		this.waitFor(() -> Thread.getAllStackTraces().keySet().stream().noneMatch(thread -> thread.getName().startsWith("net-")));
+	}
+
+	private Client join(String name) throws Exception {
+		Client result = new Client("127.0.0.1", this.server.getPort(), SharedMatchTest.TIMEOUT, name, 0x123456);
+		this.clients.add(result);
+		this.waitFor(() -> result.getState() != Client.State.CONNECTING);
+		return result;
+	}
+
+	private void tick(double elapsedSecond) {
+		this.server.tick(elapsedSecond);
+		for(Client client: this.clients) {
+			client.tick(elapsedSecond);
+			client.play(SharedMatchTest.STILL);
+		}
+	}
+
+	private void waitFor(BooleanSupplier condition) throws Exception {
+		long end = System.currentTimeMillis() + SharedMatchTest.MAX_WAIT_MILLIS;
+		while(!condition.getAsBoolean()) {
+			assertTrue("Waited for too long", System.currentTimeMillis() < end);
+			this.tick(Match.TICK_SECOND);
+			Thread.sleep(1);
+		}
+	}
+
+	private static boolean sees(Client client, int nbOthers) {
+		return client.getMatch() != null && client.getMatch().getPlayer() != null && client.getMatch().getOthers().size() == nbOthers;
+	}
+
+// ======================================================================================================================================================
+
+	@Test
+	public void everyoneSeesTheOthersMove() throws Exception {
+		Client bob = this.join("Bob");
+		Client eve = this.join("Eve");
+		assertEquals(null, bob.getMatch());
+		// The rules of the host are used, not the ones of the players
+		this.config.save(this.config.movementSpeed, 200.0);
+		this.server.start(this.config, 1);
+		this.waitFor(() -> SharedMatchTest.sees(bob, 1) && SharedMatchTest.sees(eve, 1));
+		assertEquals(200, eve.getMatch().getConfig().movementSpeed.get(), 0);
+		assertEquals(40, eve.getMatch().getMap().getWidth());
+
+		double startX = bob.getMatch().getPlayer().getX();
+		double startY = bob.getMatch().getPlayer().getY();
+		// Toward the middle of the map, where there is room
+		int direction = startX < 800 ? 1 : -1;
+		for(int i = 0; i < 100; i++) {
+			this.server.tick(Match.TICK_SECOND);
+			bob.tick(Match.TICK_SECOND);
+			eve.tick(Match.TICK_SECOND);
+			bob.play(new PlayerInput(direction, 1, 1, false));
+			eve.play(SharedMatchTest.STILL);
+			Thread.sleep(1);
+		}
+		assertTrue(Math.hypot(bob.getMatch().getPlayer().getX() - startX, bob.getMatch().getPlayer().getY() - startY) > 20);
+		this.waitFor(() -> bob.getMatch().getPendingInputs().size() < 5);
+		for(int i = 0; i < 100; i++) {
+			this.tick(Match.TICK_SECOND);
+			Thread.sleep(1);
+		}
+		assertEquals(bob.getMatch().getPlayer().getX(), eve.getMatch().getOthers().get(bob.getPlayerId()).getX(), 0.01);
+		assertEquals(bob.getMatch().getPlayer().getY(), eve.getMatch().getOthers().get(bob.getPlayerId()).getY(), 0.01);
+		assertEquals("Bob", eve.getPlayer(bob.getPlayerId()).getName());
+		assertEquals(0x123456, eve.getPlayer(bob.getPlayerId()).getColor());
+	}
+
+	@Test
+	public void playersCanJoinAndLeaveDuringTheMatch() throws Exception {
+		Client bob = this.join("Bob");
+		this.server.start(this.config, 1);
+		this.waitFor(() -> SharedMatchTest.sees(bob, 0));
+		Client eve = this.join("Eve");
+		this.waitFor(() -> SharedMatchTest.sees(bob, 1) && SharedMatchTest.sees(eve, 1));
+		assertEquals("Bob", eve.getPlayer(bob.getPlayerId()).getName());
+		eve.close();
+		this.clients.remove(eve);
+		this.waitFor(() -> SharedMatchTest.sees(bob, 0) && bob.getPlayer(eve.getPlayerId()) == null);
+	}
+
+	@Test
+	public void fullServerRefuses() throws Exception {
+		this.join("Bob");
+		this.join("Eve");
+		this.join("Joe");
+		Client late = this.join("Late");
+		assertEquals(Client.State.REFUSED, late.getState());
+		assertEquals(JoinRefused.Reason.SERVER_FULL, late.getRefusal().getReason());
+		this.clients.get(0).close();
+		this.clients.remove(0);
+		this.waitFor(() -> this.server.getPlayers().size() == 2);
+		assertEquals(Client.State.JOINED, this.join("Next").getState());
+	}
+
+	@Test
+	public void silentPlayerIsRemoved() throws Exception {
+		Client bob = this.join("Bob");
+		Client eve = this.join("Eve");
+		this.server.start(this.config, 1);
+		this.waitFor(() -> SharedMatchTest.sees(bob, 1) && SharedMatchTest.sees(eve, 1));
+		// Its connection stays open, like when the Wi-Fi is lost
+		this.clients.remove(eve);
+		for(int i = 0; i < 12; i++) {
+			this.tick(0.5);
+			Thread.sleep(20);
+		}
+		assertEquals(1, this.server.getPlayers().size());
+		assertEquals(Client.State.JOINED, bob.getState());
+		this.clients.add(eve);
+		this.waitFor(() -> eve.getState() == Client.State.DISCONNECTED);
+	}
+
+	@Test
+	public void silentHostEndsTheMatch() throws Exception {
+		Client bob = this.join("Bob");
+		this.server.start(this.config, 1);
+		this.waitFor(() -> SharedMatchTest.sees(bob, 0));
+		Thread.sleep(50);
+		bob.tick(0);
+		bob.tick(SharedMatchTest.TIMEOUT - 0.5);
+		assertEquals(Client.State.JOINED, bob.getState());
+		bob.tick(1);
+		assertEquals(Client.State.DISCONNECTED, bob.getState());
+	}
+
+	@Test
+	public void inputsWithoutTheKeyAreIgnored() throws Exception {
+		Client bob = this.join("Bob");
+		this.server.start(this.config, 1);
+		this.waitFor(() -> SharedMatchTest.sees(bob, 0));
+		double x = bob.getMatch().getPlayer().getX();
+		double y = bob.getMatch().getPlayer().getY();
+		try(DatagramSocket socket = new DatagramSocket(0, InetAddress.getLoopbackAddress())) {
+			for(int i = 0; i < 50; i++) {
+				byte[] bytes = Protocol.encode(new InputMessage(i, 1000 + i, List.of(new PlayerInput(1, 1, 0, false))));
+				socket.send(new DatagramPacket(bytes, bytes.length, InetAddress.getLoopbackAddress(), this.server.getPort()));
+				this.tick(Match.TICK_SECOND);
+				Thread.sleep(1);
+			}
+		}
+		for(int i = 0; i < 50; i++) {
+			this.tick(Match.TICK_SECOND);
+			Thread.sleep(1);
+		}
+		assertEquals(x, bob.getMatch().getPlayer().getX(), 0);
+		assertEquals(y, bob.getMatch().getPlayer().getY(), 0);
+	}
+}

@@ -17,7 +17,8 @@ public class WaitingState extends MenuState {
 	private static final String LEAVE = "Leave";
 
 	private final FoundServer server;
-	private Client client = null;
+	private Session session = null;
+	private boolean isMatchEntered = false;
 
 	public WaitingState(FoundServer server) {
 		super(server.getInfo().getSettings().getName(), WaitingState.LEAVE);
@@ -30,12 +31,17 @@ public class WaitingState extends MenuState {
 	public void init(GameStateHandler stateHandler) {
 		super.init(stateHandler);
 		PlayerConfig config = stateHandler.getPlayerConfig();
-		this.client = new Client(this.server.getAddress(), this.server.getInfo().getPort(), stateHandler.getMatchConfig().connectionTimeout.get(), config.name.get(), config.getColorValue());
+		Client client = new Client(this.server.getAddress(), this.server.getInfo().getPort(), stateHandler.getMatchConfig().connectionTimeout.get(), config.name.get(), config.getColorValue());
+		this.session = new Session(null, client);
 	}
 
 	@Override
 	public void tick(double elapsedSecond, long loopID) {
-		this.client.tick(elapsedSecond);
+		this.session.tick(elapsedSecond);
+		if(this.session.getClient().getMatch() != null && this.session.getClient().getState() == Client.State.JOINED) {
+			this.isMatchEntered = true;
+			this.changeState(new MatchState(this.session));
+		}
 	}
 
 	@Override
@@ -43,7 +49,8 @@ public class WaitingState extends MenuState {
 		super.renderMouseHover(g);
 		int centerX = renderWidth / 2;
 		int centerY = renderHeight / 2;
-		boolean isFine = this.client.getState() == Client.State.CONNECTING || this.client.getState() == Client.State.JOINED;
+		Client.State state = this.session.getClient().getState();
+		boolean isFine = state == Client.State.CONNECTING || state == Client.State.JOINED;
 		g.setFont(MenuState.BIG_TEXT_FONT);
 		g.setColor(MenuState.OPTION_COLOR);
 		MenuState.drawCentered(g, this.getTitle(), centerX, centerY - 60);
@@ -54,13 +61,13 @@ public class WaitingState extends MenuState {
 	}
 
 	private String getStatusText() {
-		switch(this.client.getState()) {
+		switch(this.session.getClient().getState()) {
 			case CONNECTING:
 				return "Connecting...";
 			case JOINED:
 				return "You are in. Waiting for the host to start.";
 			case REFUSED:
-				return WaitingState.getRefusalText(this.client.getRefusal());
+				return WaitingState.getRefusalText(this.session.getClient().getRefusal());
 			case FAILED:
 				return "The server does not answer.";
 			default:
@@ -72,7 +79,7 @@ public class WaitingState extends MenuState {
 		if(refusal.getReason() == JoinRefused.Reason.OTHER_VERSION) {
 			return refusal.getHostVersion() > Protocol.VERSION ? "The host has a newer version of the game." : "The host has an older version of the game.";
 		}
-		return "The host refused your name.";
+		return refusal.getReason() == JoinRefused.Reason.SERVER_FULL ? "The server is full." : "The host refused your name.";
 	}
 
 // ======================================================================================================================================================
@@ -89,6 +96,8 @@ public class WaitingState extends MenuState {
 
 	@Override
 	public void closeState() {
-		this.client.close();
+		if(!this.isMatchEntered) {
+			this.session.close();
+		}
 	}
 }

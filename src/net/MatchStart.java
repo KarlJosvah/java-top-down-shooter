@@ -1,0 +1,80 @@
+package net;
+
+import java.io.IOException;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+
+import java.util.Map;
+import java.util.LinkedHashMap;
+
+import game.GridMap;
+
+import config.MatchConfig;
+
+// Sent by the host when the match starts, or to a player who joins later: the rules and the map
+class MatchStart extends Message {
+	private static final int MAX_MAP_SIDE = 200;
+
+	private final MatchConfig config;
+	private final GridMap map;
+
+	MatchStart(MatchConfig config, GridMap map) {
+		this.config = config;
+		this.map = map;
+	}
+
+// ======================================================================================================================================================
+
+	@Override
+	MessageType getType() {
+		return MessageType.MATCH_START;
+	}
+
+	@Override
+	void write(DataOutputStream output) throws IOException {
+		Map<String, String> values = this.config.getValues();
+		output.writeShort(values.size());
+		for(Map.Entry<String, String> entry: values.entrySet()) {
+			output.writeUTF(entry.getKey());
+			output.writeUTF(entry.getValue());
+		}
+		output.writeShort(this.map.getWidth());
+		output.writeShort(this.map.getHeight());
+		output.writeShort(this.map.getTileSize());
+		output.write(this.map.toBytes());
+	}
+
+	static MatchStart read(DataInputStream input) throws IOException {
+		Map<String, String> values = new LinkedHashMap<String, String>();
+		int nbValues = input.readUnsignedShort();
+		for(int i = 0; i < nbValues; i++) {
+			values.put(input.readUTF(), input.readUTF());
+		}
+		MatchConfig config = new MatchConfig();
+		try {
+			config.setValues(values);
+		} catch(IllegalArgumentException e) {
+			throw new IOException("rules that are not valid: " + e.getMessage());
+		}
+
+		int width = input.readUnsignedShort();
+		int height = input.readUnsignedShort();
+		int tileSize = input.readUnsignedShort();
+		if(width < 1 || height < 1 || width > MatchStart.MAX_MAP_SIDE || height > MatchStart.MAX_MAP_SIDE || tileSize != config.tileSize.get()) {
+			throw new IOException("map of " + width + " x " + height + " tiles of " + tileSize);
+		}
+		byte[] tiles = new byte[(width * height + 7) / 8];
+		input.readFully(tiles);
+		return new MatchStart(config, GridMap.fromBytes(width, height, tileSize, tiles));
+	}
+
+// ======================================================================================================================================================
+
+	MatchConfig getConfig() {
+		return this.config;
+	}
+
+	GridMap getMap() {
+		return this.map;
+	}
+}

@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 
 import java.util.List;
+import java.util.Random;
 
 import config.PlayerConfig;
 
@@ -29,7 +30,8 @@ public class HostState extends MenuState {
 
 	private final Server server;
 	// The host plays like the others: it joins its own server
-	private Client client = null;
+	private Session session = null;
+	private boolean isMatchEntered = false;
 
 	public HostState(Server server) {
 		super(server.getSettings().getName(), HostState.START_MATCH, HostState.CLOSE_SERVER);
@@ -42,13 +44,17 @@ public class HostState extends MenuState {
 	public void init(GameStateHandler stateHandler) {
 		super.init(stateHandler);
 		PlayerConfig config = stateHandler.getPlayerConfig();
-		this.client = new Client("127.0.0.1", this.server.getPort(), stateHandler.getMatchConfig().connectionTimeout.get(), config.name.get(), config.getColorValue());
+		Client client = new Client("127.0.0.1", this.server.getPort(), stateHandler.getMatchConfig().connectionTimeout.get(), config.name.get(), config.getColorValue());
+		this.session = new Session(this.server, client);
 	}
 
 	@Override
 	public void tick(double elapsedSecond, long loopID) {
-		this.server.tick(elapsedSecond);
-		this.client.tick(elapsedSecond);
+		this.session.tick(elapsedSecond);
+		if(this.session.getClient().getMatch() != null) {
+			this.isMatchEntered = true;
+			this.changeState(new MatchState(this.session));
+		}
 	}
 
 	@Override
@@ -82,8 +88,8 @@ public class HostState extends MenuState {
 	@Override
 	protected void optionSelected(String option) {
 		if(option.equals(HostState.START_MATCH)) {
-			// TODO Phase 2: play with everyone who joined. For now, the server closes and the host plays alone.
-			this.changeState(new MatchState(this.server.getSettings().getMapSize()));
+			// The host enters the match like the others, when its client is told
+			this.server.start(this.stateHandler.getMatchConfig(), new Random().nextLong());
 		} else {
 			this.escapePressed();
 		}
@@ -96,7 +102,8 @@ public class HostState extends MenuState {
 
 	@Override
 	public void closeState() {
-		this.client.close();
-		this.server.close();
+		if(!this.isMatchEntered) {
+			this.session.close();
+		}
 	}
 }

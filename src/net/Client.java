@@ -1,7 +1,22 @@
 package net;
 
+import java.io.IOException;
+
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import tools.Log;
+
+import game.Snapshot;
+import game.MatchView;
+import game.PlayerInput;
+
 // Client side: joins a host and talks to it. Everything happens in tick, called by the game loop.
 public class Client {
+	private static final Logger LOGGER = Log.get(Client.class);
+
 	public enum State {
 		CONNECTING,
 		JOINED,
@@ -14,15 +29,25 @@ public class Client {
 	}
 
 	private final Connection connection;
+	private final int port;
 	private final double timeoutSecond;
 
 	private State state = State.CONNECTING;
 	private double waitedSecond = 0;
 	private int playerId = 0;
+	private long key = 0;
 	private JoinRefused refusal = null;
+	// By player id
+	private final Map<Integer, PlayerInfo> players = new LinkedHashMap<Integer, PlayerInfo>();
+
+	// Null before the start
+	private MatchView match = null;
+	private ClientPackets packets = null;
+	private double silentSecond = 0;
 
 	// color: 0xRRGGBB
 	public Client(String host, int port, double timeoutSecond, String name, int color) {
+		this.port = port;
 		this.timeoutSecond = timeoutSecond;
 		this.connection = new Connection(host, port, Math.max(1, (int) (timeoutSecond * 1000)));
 		this.connection.send(new JoinRequest(name, color));
@@ -47,12 +72,29 @@ public class Client {
 			}
 		} else if(this.state == State.JOINED && isClosed) {
 			this.stop(State.DISCONNECTED);
+		} else if(this.match != null) {
+			this.receiveSnapshots(elapsedSecond);
+		}
+	}
+
+	private void receiveSnapshots(double elapsedSecond) {
+		this.silentSecond += elapsedSecond;
+		Snapshot snapshot = null;
+		while((snapshot = this.packets.poll()) != null) {
+			this.match.addSnapshot(snapshot);
+			this.silentSecond = 0;
+		}
+		// A lost network does not close the connection
+		if(this.silentSecond > this.timeoutSecond) {
+			LOGGER.info("The host does not answer anymore");
+			this.stop(State.DISCONNECTED);
 		}
 	}
 
 	private void handle(Message message) {
 		if(this.state == State.CONNECTING && message instanceof JoinAccepted) {
 			this.playerId = ((JoinAccepted) message).getPlayerId();
+			this.key = ((JoinAccepted) message).getKey();
 			this.state = State.JOINED;
 		} else if(this.state == State.CONNECTING && message instanceof JoinRefused) {
 			this.refusal = (JoinRefused) message;
@@ -60,14 +102,48 @@ public class Client {
 		} else if(this.state == State.CONNECTING) {
 			this.stop(State.FAILED);
 		} else if(this.state == State.JOINED) {
-			// TODO Phase 2: the state of the match. For now, nothing is expected here.
+			this.handleJoined(message);
+		}
+	}
+
+	private void handleJoined(Message message) {
+		if(message instanceof PlayerInfo) {
+			this.players.put(((PlayerInfo) message).getId(), (PlayerInfo) message);
+		} else if(message instanceof PlayerLeft) {
+			this.players.remove(((PlayerLeft) message).getId());
+		} else if(message instanceof MatchStart && this.match == null) {
+			try {
+				this.packets = new ClientPackets(this.connection.getAddress(), this.port);
+				this.match = new MatchView(((MatchStart) message).getConfig(), ((MatchStart) message).getMap());
+			} catch(IOException e) {
+				LOGGER.log(Level.WARNING, "Could not enter the match", e);
+				this.stop(State.DISCONNECTED);
+			}
+		} else {
+			LOGGER.warning("Unexpected " + message.getType() + " from the host");
 			this.stop(State.DISCONNECTED);
+		}
+	}
+
+	// Moves the own player at once, and tells the host. Called once per tick, does nothing without a match.
+	public void play(PlayerInput input) {
+		if(this.state == State.JOINED && this.match != null) {
+			this.match.tick(input);
+			// Also before the first snapshot: it tells the host where to send them
+			this.packets.send(new InputMessage(this.key, this.match.getFirstPendingInput(), this.match.getPendingInputs()));
 		}
 	}
 
 	private void stop(State newState) {
 		this.state = newState;
 		this.connection.close();
+		this.closePackets();
+	}
+
+	private void closePackets() {
+		if(this.packets != null) {
+			this.packets.close();
+		}
 	}
 
 // ======================================================================================================================================================
@@ -81,12 +157,23 @@ public class Client {
 		return this.playerId;
 	}
 
+	// The own one too. Null if this player is not here, or not known yet.
+	public PlayerInfo getPlayer(int id) {
+		return this.players.get(id);
+	}
+
+	// Null until the host starts
+	public MatchView getMatch() {
+		return this.match;
+	}
+
 	// Null if not refused
 	public JoinRefused getRefusal() {
 		return this.refusal;
 	}
 
 	public void close() {
+		this.closePackets();
 		if(this.state == State.CONNECTING) {
 			// Do not join just to leave
 			this.connection.close();

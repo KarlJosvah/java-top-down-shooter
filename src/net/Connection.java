@@ -8,6 +8,7 @@ import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 
 import java.net.Socket;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 
 import java.util.concurrent.BlockingQueue;
@@ -76,6 +77,11 @@ public class Connection {
 	// Next received message, or null. Some can remain after the connection is closed.
 	public Message poll() {
 		return this.received.poll();
+	}
+
+	// Of the other side, once connected
+	InetAddress getAddress() {
+		return this.socket.getInetAddress();
 	}
 
 	public boolean isClosed() {

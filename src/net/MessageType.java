@@ -10,7 +10,13 @@ enum MessageType {
 	JOIN_REFUSED(JoinRefused::read),
 	JOIN_ACCEPTED(JoinAccepted::read),
 	SERVER_QUERY(ServerQuery::read),
-	SERVER_INFO(ServerInfo::read);
+	SERVER_INFO(ServerInfo::read),
+
+	PLAYER_INFO(PlayerInfo::read),
+	PLAYER_LEFT(PlayerLeft::read),
+	MATCH_START(MatchStart::read),
+	INPUT(InputMessage::read),
+	SNAPSHOT(SnapshotMessage::read);
 
 	interface Reader {
 		Message read(DataInputStream input) throws IOException;

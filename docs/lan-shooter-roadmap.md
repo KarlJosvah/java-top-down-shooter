@@ -67,12 +67,12 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] LAN server discovery and the server list
 - [ ] Join by IP address, for networks that block discovery
 - [x] Create server screen (name, duration, map size)
-- [ ] Host start, mid-match join, 10-player limit
-- [ ] Run the host's own player through the same path as other clients
-- [ ] Send the host's match config to each player on join
+- [x] Host start, mid-match join, 10-player limit
+- [x] Run the host's own player through the same path as other clients
+- [x] Send the host's match config to each player on join
 - [ ] Handle server full, failed joins and duplicate names
-- [ ] Sync map, input and player state
-- [ ] Client smoothing (interpolation, then prediction of own movement)
+- [x] Sync map, input and player state
+- [x] Client smoothing (interpolation, then prediction of own movement)
 - [ ] Ping measurement, disconnects and host quit
 - [ ] Join and quit events
 - [ ] Test with simulated delay and packet loss, and with the firewall enabled

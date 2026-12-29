@@ -9,7 +9,8 @@ public class JoinRefused extends Message {
 	// Only add new ones at the end
 	public enum Reason {
 		OTHER_VERSION,
-		INVALID_REQUEST
+		INVALID_REQUEST,
+		SERVER_FULL
 	}
 
 	private final Reason reason;

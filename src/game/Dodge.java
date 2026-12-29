@@ -63,6 +63,18 @@ class Dodge {
 
 // ======================================================================================================================================================
 
+	PlayerState createState(double x, double y) {
+		return new PlayerState(x, y, this.timeLeft, this.directionX, this.directionY, this.cooldowns);
+	}
+
+	void setState(PlayerState state) {
+		this.timeLeft = state.dodgeTimeLeft;
+		this.directionX = state.dodgeDirectionX;
+		this.directionY = state.dodgeDirectionY;
+		double[] newCooldowns = state.getDodgeCooldowns();
+		System.arraycopy(newCooldowns, 0, this.cooldowns, 0, Math.min(newCooldowns.length, this.cooldowns.length));
+	}
+
 	int countCharges() {
 		int result = 0;
 		for(double cooldown: this.cooldowns) {

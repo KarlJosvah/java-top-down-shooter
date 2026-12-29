@@ -6,6 +6,8 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 
+import game.Match;
+
 import config.MatchConfig;
 import config.PlayerConfig;
 
@@ -18,7 +20,7 @@ import ui.NameState;
 import ui.LobbyState;
 
 public class GameLoop {
-	public static final int TICK_SPEED = 100;
+	public static final int TICK_SPEED = Match.TICK_SPEED;
 	public static final int TARGET_FPS = 60;
 	public static final int MAX_CATCH_UP_TICKS = 25;
 	public static final Color DEFAULT_BG_COLOR = Color.BLACK;

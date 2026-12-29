@@ -1,18 +1,39 @@
 package net;
 
 import static org.junit.Assert.fail;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
 
 import java.io.IOException;
 
+import java.util.Map;
+import java.util.List;
 import java.util.Arrays;
 import java.util.Random;
+import java.util.HashMap;
+import java.util.Collections;
 
 import org.junit.Test;
 
+import game.Match;
 import game.MapSize;
+import game.Snapshot;
+import game.MatchView;
+import game.PlayerInput;
+import game.PlayerState;
+
+import config.MatchConfig;
 
 public class ProtocolTest {
+	private static InputMessage createInputs() {
+		return new InputMessage(-5, 7, List.of(new PlayerInput(-1, 1, 2.5, true), new PlayerInput(1, 0, -1, false), new PlayerInput(0, -1, 0, false)));
+	}
+
+	private static SnapshotMessage createSnapshot() {
+		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0});
+		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5))));
+	}
+
 	private static void checkRefused(byte[] bytes) {
 		try {
 			Protocol.decode(bytes);
@@ -31,13 +52,55 @@ public class ProtocolTest {
 		assertEquals(0x37C2FF, request.getColor());
 		assertEquals(Protocol.VERSION, request.getVersion());
 
-		assertEquals(1234567, ((JoinAccepted) Protocol.decode(Protocol.encode(new JoinAccepted(1234567)))).getPlayerId());
+		assertEquals(1234567, ((JoinAccepted) Protocol.decode(Protocol.encode(new JoinAccepted(1234567, 1)))).getPlayerId());
 
 		for(JoinRefused.Reason reason: JoinRefused.Reason.values()) {
 			JoinRefused refused = (JoinRefused) Protocol.decode(Protocol.encode(new JoinRefused(reason)));
 			assertEquals(reason, refused.getReason());
 			assertEquals(Protocol.VERSION, refused.getHostVersion());
 		}
+	}
+
+	@Test
+	public void matchMessagesAreTheSameAfterTheNetwork() throws Exception {
+		InputMessage inputs = (InputMessage) Protocol.decode(Protocol.encode(ProtocolTest.createInputs()));
+		assertEquals(-5, inputs.getKey());
+		assertEquals(7, inputs.getFirstNumber());
+		String text = "";
+		for(PlayerInput input: inputs.getInputs()) {
+			text += input.getDirectionX() + " " + input.getDirectionY() + " " + input.getAimAngle() + " " + input.isDodging() + ", ";
+		}
+		assertEquals("-1 1 2.5 true, 1 0 -1.0 false, 0 -1 0.0 false, ", text);
+
+		Snapshot snapshot = ((SnapshotMessage) Protocol.decode(Protocol.encode(ProtocolTest.createSnapshot()))).getSnapshot();
+		assertEquals(8, snapshot.getTick());
+		assertEquals(9, snapshot.getLastInput());
+		assertEquals(100.1, snapshot.getOwnState().x, 0);
+		assertEquals(0.5, snapshot.getOwnState().dodgeDirectionY, 0);
+		assertEquals("[0.6, 0.0]", Arrays.toString(snapshot.getOwnState().getDodgeCooldowns()));
+		assertEquals(20, snapshot.getOthers().get(3).y, 0);
+
+		MatchConfig config = new MatchConfig();
+		config.save(config.movementSpeed, 123.4);
+		MatchStart start = (MatchStart) Protocol.decode(Protocol.encode(new MatchStart(config, new Match(config, MapSize.SMALL, 1).getMap())));
+		assertEquals(config.getValues(), start.getConfig().getValues());
+	}
+
+	// The biggest ones that the game can send
+	@Test
+	public void messagesFitInTheirLimits() {
+		InputMessage inputs = new InputMessage(1, 1, Collections.nCopies(MatchView.MAX_PENDING_INPUTS, new PlayerInput(0, 0, 0, false)));
+		assertTrue(Protocol.encode(inputs).length <= Protocol.MAX_PACKET_BYTES);
+		Map<Integer, Snapshot.Position> others = new HashMap<Integer, Snapshot.Position>();
+		for(int i = 0; i < 9; i++) {
+			others.put(i, new Snapshot.Position(0, 0, 0));
+		}
+		SnapshotMessage snapshot = new SnapshotMessage(new Snapshot(1, 1, new PlayerState(0, 0, 0, 0, 0, new double[20]), others));
+		assertTrue(Protocol.encode(snapshot).length <= Protocol.MAX_PACKET_BYTES);
+		MatchConfig config = new MatchConfig();
+		config.save(config.largeMapWidth, 200);
+		config.save(config.largeMapHeight, 200);
+		assertTrue(Protocol.encode(new MatchStart(config, new Match(config, MapSize.LARGE, 1).getMap())).length <= Protocol.MAX_MESSAGE_BYTES);
 	}
 
 	@Test
@@ -59,7 +122,7 @@ public class ProtocolTest {
 
 	@Test
 	public void cutOrTooLongMessagesAreRefused() {
-		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE))}) {
+		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap())}) {
 			byte[] bytes = Protocol.encode(message);
 			for(int length = 0; length < bytes.length; length++) {
 				ProtocolTest.checkRefused(Arrays.copyOf(bytes, length));

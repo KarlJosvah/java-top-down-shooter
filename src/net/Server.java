@@ -2,6 +2,8 @@ package net;
 
 import java.io.IOException;
 
+import java.security.SecureRandom;
+
 import java.net.Socket;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -19,7 +21,12 @@ import java.util.logging.Logger;
 
 import tools.Log;
 
+import config.MatchConfig;
 import config.PlayerConfig;
+
+import game.Match;
+import game.GridMap;
+import game.PlayerInput;
 
 // Host side: accepts the clients and talks to them. Only one thread waits for new connections,
 // everything else happens in tick, called by the game loop.
@@ -28,6 +35,8 @@ public class Server {
 
 	// Connections that did not ask to join yet
 	private static final int MAX_GUESTS = 50;
+	// Differences smaller than this are only rounding errors
+	private static final double EPSILON = 1E-9;
 
 	// Several servers can run on the same computer, on ports that follow each other
 	static final int NB_PORTS = 10;
@@ -45,13 +54,19 @@ public class Server {
 	private final int playerLimit;
 	private final long id = new Random().nextLong();
 	private final ServerSocket serverSocket;
-	private final Announcer announcer;
+	private final HostPackets packets;
 	private final double timeoutSecond;
 	private final ConcurrentLinkedQueue<Socket> newSockets = new ConcurrentLinkedQueue<Socket>();
 
 	private final List<Guest> guests = new ArrayList<Guest>();
 	private final List<RemotePlayer> players = new ArrayList<RemotePlayer>();
 	private int nextPlayerId = 1;
+	private final SecureRandom keyRandom = new SecureRandom();
+
+	// Null before the start
+	private Match match = null;
+	private int matchTick = 0;
+	private double snapshotProgress = 0;
 
 	// address: null to accept the other computers. port: the first one to try.
 	public Server(InetAddress address, int port, double timeoutSecond, ServerSettings settings, int playerLimit) throws IOException {
@@ -75,7 +90,7 @@ public class Server {
 			}
 		}
 		this.serverSocket = tcpSocket;
-		this.announcer = new Announcer(udpSocket, this.createInfo());
+		this.packets = new HostPackets(udpSocket, this.createInfo());
 		Thread acceptThread = new Thread(this::acceptClients, "net-accept");
 		acceptThread.setDaemon(true);
 		acceptThread.start();
@@ -120,8 +135,11 @@ public class Server {
 		int nbPlayers = this.players.size();
 		this.tickGuests(elapsedSecond);
 		this.tickPlayers();
+		if(this.match != null) {
+			this.tickMatch(elapsedSecond);
+		}
 		if(this.players.size() != nbPlayers) {
-			this.announcer.setInfo(this.createInfo());
+			this.packets.setInfo(this.createInfo());
 		}
 	}
 
@@ -148,16 +166,32 @@ public class Server {
 			return;
 		}
 		JoinRequest request = (JoinRequest) message;
-		// TODO Phase 2: also refuse when the server is full or the name is taken
+		// TODO Phase 2: also refuse when the name is taken
 		if(request.getVersion() != Protocol.VERSION) {
 			this.refuse(connection, JoinRefused.Reason.OTHER_VERSION);
 		} else if(!PlayerConfig.isValidName(request.getName())) {
 			this.refuse(connection, JoinRefused.Reason.INVALID_REQUEST);
+		} else if(this.players.size() >= this.playerLimit) {
+			this.refuse(connection, JoinRefused.Reason.SERVER_FULL);
 		} else {
-			RemotePlayer player = new RemotePlayer(this.nextPlayerId++, request.getName(), request.getColor(), connection);
+			RemotePlayer player = new RemotePlayer(this.nextPlayerId++, request.getName(), request.getColor(), connection, this.keyRandom.nextLong());
+			connection.send(new JoinAccepted(player.getId(), player.getKey()));
+			for(RemotePlayer other: this.players) {
+				connection.send(other.createInfo());
+			}
 			this.players.add(player);
-			connection.send(new JoinAccepted(player.getId()));
+			this.sendToAll(player.createInfo());
+			if(this.match != null) {
+				this.match.addPlayer(player.getId());
+				connection.send(new MatchStart(this.match.getConfig(), this.match.getMap()));
+			}
 			LOGGER.info(player.getName() + " joined from " + connection);
+		}
+	}
+
+	private void sendToAll(Message message) {
+		for(RemotePlayer player: this.players) {
+			player.getConnection().send(message);
 		}
 	}
 
@@ -168,6 +202,7 @@ public class Server {
 	}
 
 	private void tickPlayers() {
+		List<RemotePlayer> gone = new ArrayList<RemotePlayer>();
 		Iterator<RemotePlayer> iterator = this.players.iterator();
 		while(iterator.hasNext()) {
 			RemotePlayer player = iterator.next();
@@ -175,14 +210,71 @@ public class Server {
 			boolean isClosed = player.getConnection().isClosed();
 			Message message = null;
 			while((message = player.getConnection().poll()) != null) {
-				// TODO Phase 2: the inputs of the player. For now, nothing is expected here.
+				// The inputs come on UDP: nothing is expected here
 				LOGGER.warning("Unexpected " + message.getType() + " from " + player.getName());
 				player.getConnection().close();
 				isClosed = true;
 			}
 			if(isClosed) {
 				iterator.remove();
-				LOGGER.info(player.getName() + " left");
+				gone.add(player);
+			}
+		}
+		for(RemotePlayer player: gone) {
+			LOGGER.info(player.getName() + " left");
+			this.sendToAll(new PlayerLeft(player.getId()));
+			if(this.match != null) {
+				this.match.removePlayer(player.getId());
+			}
+		}
+	}
+
+// ======================================================================================================================================================
+
+	// Everyone here enters the match, and also those who join later. Does nothing if it is already started.
+	public void start(MatchConfig config, long seed) {
+		if(this.match != null) {
+			return;
+		}
+		this.match = new Match(config, this.settings.getMapSize(), seed);
+		GridMap map = this.match.getMap();
+		LOGGER.info("Match started: map of " + map.getWidth() + " x " + map.getHeight() + " tiles, seed " + seed);
+		for(RemotePlayer player: this.players) {
+			this.match.addPlayer(player.getId());
+		}
+		this.sendToAll(new MatchStart(config, map));
+	}
+
+	// TODO Phase 3: end the match after its duration
+	private void tickMatch(double elapsedSecond) {
+		HostPackets.ReceivedInput input = null;
+		while((input = this.packets.poll()) != null) {
+			for(RemotePlayer player: this.players) {
+				if(player.getKey() == input.message.getKey()) {
+					player.receive(input.message, input.from);
+				}
+			}
+		}
+
+		for(RemotePlayer player: this.players) {
+			for(PlayerInput playerInput: player.getInputs().take()) {
+				this.match.tickPlayer(player.getId(), playerInput);
+			}
+			if(player.addSilence(elapsedSecond) > this.timeoutSecond) {
+				// Removed at the next tick
+				LOGGER.info(player.getName() + " does not answer anymore");
+				player.getConnection().close();
+			}
+		}
+		this.matchTick++;
+
+		this.snapshotProgress += Match.TICK_SECOND * this.match.getConfig().snapshotRate.get();
+		if(this.snapshotProgress >= 1 - Server.EPSILON) {
+			this.snapshotProgress -= 1;
+			for(RemotePlayer player: this.players) {
+				if(player.getPacketAddress() != null) {
+					this.packets.send(new SnapshotMessage(this.match.createSnapshot(this.matchTick, player.getId(), player.getInputs().getLastInput())), player.getPacketAddress());
+				}
 			}
 		}
 	}
@@ -203,7 +295,7 @@ public class Server {
 
 	// Does not wait: what is already sent still leaves in the background
 	public void close() {
-		this.announcer.close();
+		this.packets.close();
 		try {
 			this.serverSocket.close();
 		} catch(IOException e) {

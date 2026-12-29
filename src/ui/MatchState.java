@@ -7,38 +7,37 @@ import java.awt.event.KeyEvent;
 
 import java.awt.geom.Point2D;
 
-import java.util.Random;
-import java.util.logging.Logger;
+import java.util.Map;
 
-import game.Match;
 import game.Player;
-import game.GridMap;
-import game.MapSize;
+import game.MatchView;
+import game.PlayerInput;
+
+import net.Client;
+import net.PlayerInfo;
 
 import render.Camera;
 import render.AimRenderer;
 import render.MapRenderer;
 import render.PlayerRenderer;
 
-import tools.Log;
-import tools.Function;
-
 import root.gamestate.GameState;
 import root.gamestate.GameStateHandler;
 
 public class MatchState extends GameState {
-	private static final Logger LOGGER = Log.get(MatchState.class);
-	private static final String HELP_TEXT = "Match - WASD or arrows to move, mouse to aim, Esc to end it, Space to dodge: ";
+	private static final String HELP_TEXT = "Match - WASD or arrows to move, mouse to aim, Esc to leave, Space to dodge: ";
+	private static final String LOADING_TEXT = "Entering the match...";
 	private static final int HELP_HEIGHT = 24;
 	private static final double MIN_AIM_DISTANCE = 2;
 
 	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
-	private final MapSize mapSize;
-	private Match match = null;
+	private static final Color MESSAGE_COLOR = Color.LIGHT_GRAY;
+
+	private final Session session;
+	private final MatchView match;
 	private Camera camera = null;
 	private double gunRange = 0;
-	private Color playerColor = null;
 
 	// Size of the last frame
 	private int screenWidth = 0;
@@ -51,35 +50,37 @@ public class MatchState extends GameState {
 	private boolean isDodgeKeyHeld = false;
 	private boolean isDodgeAsked = false;
 
-	public MatchState(MapSize mapSize) {
-		this.mapSize = mapSize;
+	// session: its match is already started
+	MatchState(Session session) {
+		this.session = session;
+		this.match = session.getClient().getMatch();
 	}
 
 // ======================================================================================================================================================
 	@Override
 	public void init(GameStateHandler stateHandler) {
 		__setGameStateHandler(stateHandler);
-		// TODO Phase 2: the host sends the map to the other players
-		long seed = new Random().nextLong();
-		this.match = new Match(stateHandler.getMatchConfig(), this.mapSize, seed);
-		this.playerColor = Function.getColorFromHex(stateHandler.getPlayerConfig().color.get());
-		this.camera = new Camera(stateHandler.getMatchConfig());
-		this.gunRange = stateHandler.getMatchConfig().placeholderGunRange.get();
-		GridMap map = this.match.getMap();
+		// The rules of the host, not the ones of this computer
+		this.camera = new Camera(this.match.getConfig());
+		this.gunRange = this.match.getConfig().placeholderGunRange.get();
 		stateHandler.setCursorVisible(false);
-		LOGGER.info("Map of " + map.getWidth() + " x " + map.getHeight() + " tiles, seed " + seed);
 	}
 
 	@Override
 	public void tick(double elapsedSecond, long loopID) {
+		this.session.tick(elapsedSecond);
+		if(this.session.getClient().getState() != Client.State.JOINED) {
+			this.changeState(new ResultsState(this.session.isHost() ? "The match stopped." : "The host left, or the connection was lost."));
+			return;
+		}
 		// Opposite keys cancel each other
 		int directionX = this.keyDirection(KeyEvent.VK_D, KeyEvent.VK_RIGHT) - this.keyDirection(KeyEvent.VK_A, KeyEvent.VK_LEFT);
 		int directionY = this.keyDirection(KeyEvent.VK_S, KeyEvent.VK_DOWN) - this.keyDirection(KeyEvent.VK_W, KeyEvent.VK_UP);
-		boolean canAim = this.hasCursor && this.screenWidth > 0 && this.screenHeight > 0;
+		boolean canAim = this.match.getPlayer() != null && this.hasCursor && this.screenWidth > 0 && this.screenHeight > 0;
 		if(canAim) {
 			this.updateAimAngle();
 		}
-		this.match.tick(elapsedSecond, directionX, directionY, this.aimAngle, this.isDodgeAsked);
+		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked));
 		this.isDodgeAsked = false;
 		this.isDodgeKeyHeld = this.isKeyDown(KeyEvent.VK_SPACE);
 		if(canAim) {
@@ -114,13 +115,22 @@ public class MatchState extends GameState {
 
 		double tickProgress = this.stateHandler.getTickProgress();
 		Player player = this.match.getPlayer();
+		if(player == null) {
+			// Only for a moment, until the host tells where the player is
+			g.setColor(MatchState.MESSAGE_COLOR);
+			g.drawString(MatchState.LOADING_TEXT, (renderWidth - g.getFontMetrics().stringWidth(MatchState.LOADING_TEXT)) / 2, renderHeight / 2);
+			return;
+		}
 		Graphics2D worldG = (Graphics2D) g.create(0, 0, renderWidth, renderHeight);
 		worldG.transform(this.camera.getTransform(player.getX(tickProgress), player.getY(tickProgress), renderWidth, renderHeight, tickProgress));
 		MapRenderer.render(worldG, this.match.getMap());
 		if(this.hasCursor) {
 			AimRenderer.renderLine(worldG, player, this.getWorldCursor(tickProgress), tickProgress);
 		}
-		PlayerRenderer.render(worldG, player, this.playerColor, tickProgress);
+		for(Map.Entry<Integer, Player> other: this.match.getOthers().entrySet()) {
+			this.renderPlayer(worldG, other.getKey(), other.getValue(), tickProgress);
+		}
+		this.renderPlayer(worldG, this.session.getClient().getPlayerId(), player, tickProgress);
 		worldG.dispose();
 
 		// TODO Phase 7: show the dodges in the HUD
@@ -136,8 +146,17 @@ public class MatchState extends GameState {
 		}
 	}
 
+	// The name and color can come just after the first position
+	private void renderPlayer(Graphics2D g, int id, Player player, double tickProgress) {
+		PlayerInfo info = this.session.getClient().getPlayer(id);
+		if(info != null) {
+			PlayerRenderer.render(g, player, new Color(info.getColor()), tickProgress);
+		}
+	}
+
 	@Override
 	public void closeState() {
+		this.session.close();
 		this.stateHandler.setCursorVisible(true);
 	}
 
@@ -146,7 +165,7 @@ public class MatchState extends GameState {
 	public void keyPressed(int keyCode) {
 		if(keyCode == KeyEvent.VK_ESCAPE) {
 			// TODO Phase 7: open the pause menu instead
-			this.changeState(new ResultsState());
+			this.changeState(new ResultsState(""));
 		} else if(keyCode == KeyEvent.VK_SPACE && !this.isDodgeKeyHeld) {
 			this.isDodgeKeyHeld = true;
 			this.isDodgeAsked = true;

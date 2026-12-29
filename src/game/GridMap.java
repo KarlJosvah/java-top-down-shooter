@@ -22,6 +22,28 @@ public class GridMap {
 
 // ======================================================================================================================================================
 
+	// One bit per tile, line by line
+	public byte[] toBytes() {
+		byte[] result = new byte[(this.width * this.height + 7) / 8];
+		for(int i = 0; i < this.width * this.height; i++) {
+			if(this.walls[i % this.width][i / this.width]) {
+				result[i / 8] |= 1 << i % 8;
+			}
+		}
+		return result;
+	}
+
+	// The opposite of toBytes
+	public static GridMap fromBytes(int width, int height, int tileSize, byte[] bytes) {
+		GridMap result = new GridMap(width, height, tileSize);
+		for(int i = 0; i < width * height; i++) {
+			if((bytes[i / 8] >> i % 8 & 1) == 1) {
+				result.addWall(i % width, i / width);
+			}
+		}
+		return result;
+	}
+
 	void addWall(int x, int y) {
 		this.walls[x][y] = true;
 	}

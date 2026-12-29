@@ -110,6 +110,28 @@ public abstract class Config {
 
 // ======================================================================================================================================================
 
+	// All the settings as texts, to send them
+	public final Map<String, String> getValues() {
+		Map<String, String> result = new LinkedHashMap<String, String>();
+		for(Setting<?> setting: this.settings.values()) {
+			result.put(setting.getKey(), setting.get().toString());
+		}
+		return result;
+	}
+
+	// The opposite of getValues. All of them must be there and valid, else an IllegalArgumentException is thrown.
+	public final void setValues(Map<String, String> values) {
+		if(!values.keySet().equals(this.settings.keySet())) {
+			throw new IllegalArgumentException("not the same settings");
+		}
+		for(Setting<?> setting: this.settings.values()) {
+			setting.parse(values.get(setting.getKey()));
+		}
+		this.validate();
+	}
+
+// ======================================================================================================================================================
+
 	// Rules between several settings, checked once all of them are loaded
 	protected void validate() {
 	}

@@ -69,6 +69,8 @@ public class MatchConfig extends Config {
 
 	public final Setting<Integer> networkPort = this.addInt("network.port", 46250, 1024, 65000, "Port of the server, or one of the 9 next ones if it is used. Must be the same for all the players.");
 	public final Setting<Boolean> onlyThisComputer = this.addBoolean("network.only-this-computer", false, "To try several windows on one computer: the other ones are ignored");
+	public final Setting<Integer> snapshotRate = this.addInt("network.tick-rate", 50, 10, 100, "Times per second that the host sends the positions of the players");
+	public final Setting<Double> smoothingDelay = this.addDouble("network.smoothing-delay", 0.08, 0, 1, "Seconds of delay to show the other players: more is smoother on a bad network");
 	public final Setting<Double> connectionTimeout = this.addDouble("network.connection-timeout", 5, 1, 60, "Seconds without an answer before giving up");
 
 	public final Setting<Integer> gunSlots = this.addInt("inventory.gun-slots", 2, 1, 2, "Number of gun slots");

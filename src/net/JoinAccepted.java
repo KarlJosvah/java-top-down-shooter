@@ -6,9 +6,12 @@ import java.io.DataOutputStream;
 
 public class JoinAccepted extends Message {
 	private final int playerId;
+	private final long key;
 
-	JoinAccepted(int playerId) {
+	// key: a secret between the host and this player, for its UDP packets
+	JoinAccepted(int playerId, long key) {
 		this.playerId = playerId;
+		this.key = key;
 	}
 
 // ======================================================================================================================================================
@@ -21,15 +24,20 @@ public class JoinAccepted extends Message {
 	@Override
 	void write(DataOutputStream output) throws IOException {
 		output.writeInt(this.playerId);
+		output.writeLong(this.key);
 	}
 
 	static JoinAccepted read(DataInputStream input) throws IOException {
-		return new JoinAccepted(input.readInt());
+		return new JoinAccepted(input.readInt(), input.readLong());
 	}
 
 // ======================================================================================================================================================
 
 	public int getPlayerId() {
 		return this.playerId;
+	}
+
+	long getKey() {
+		return this.key;
 	}
 }

@@ -10,7 +10,7 @@ import java.io.ByteArrayOutputStream;
 // On TCP, their length comes first, on 4 bytes.
 public class Protocol {
 	// To increase at each change of the messages. Only players with the same version can play together.
-	public static final int VERSION = 2;
+	public static final int VERSION = 3;
 
 	// "LANS": tells that the other side is this game, and not another program
 	static final int MARK = 0x4C414E53;
@@ -55,6 +55,13 @@ public class Protocol {
 		if(input.readInt() != Protocol.MARK) {
 			throw new IOException("not from this game");
 		}
+	}
+
+	static double checkFinite(double number) throws IOException {
+		if(Double.isNaN(number) || Double.isInfinite(number)) {
+			throw new IOException("number that is not valid");
+		}
+		return number;
 	}
 
 	static void writeFrame(DataOutputStream output, byte[] bytes) throws IOException {
