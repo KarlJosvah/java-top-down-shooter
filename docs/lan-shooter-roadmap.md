@@ -31,10 +31,10 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 ## Phase 0: Foundation
 
 - [ ] Set up the project and build tool, with no runtime dependencies beyond the JDK
-- [ ] Set up version control
-- [ ] Define packages: `core`, `input`, `net`, `render`, `ui`, `config`
+- [x] Set up version control
+- [ ] Define packages: keep `root`, `root.gamestate`, `root.listener` and `tools`, and add `net`, `render`, `ui` and `config`
 - [ ] Create the window, with fullscreen, borderless and windowed modes (windowed lets two clients run on one PC)
-- [ ] Build the game loop: fixed-rate simulation ticks, with rendering at its own rate
+- [x] Build the game loop: fixed-rate simulation ticks, with rendering at its own rate
 - [ ] Build input handling: keys, mouse buttons, movement and wheel, with Ctrl combinations
 - [ ] Make Tab reach the game (disable focus traversal), and release all held keys when the window loses focus
 - [ ] Create the config loader, with the sections from the spec, defaults and validation
@@ -53,7 +53,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Normalized 8-direction movement and wall collision
 - [ ] Mouse aiming and reticle cursor
 - [ ] Faint fading white aim line
-- [ ] Camera driven by player position, cursor and gun range
+- [ ] Camera driven by player position, cursor and gun range (use a placeholder range from the config until guns arrive in Phase 3)
 - [ ] Dodge: Space, 3 charges, cooldowns
 - [ ] Run the simulation at a fixed tick rate, independent of rendering
 
@@ -65,6 +65,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Define the message protocol, including a version check
 - [ ] Hand network messages safely to the game loop thread
 - [ ] LAN server discovery and the server list
+- [ ] Join by IP address, for networks that block discovery
 - [ ] Create server screen (name, duration, map size)
 - [ ] Host start, mid-match join, 10-player limit
 - [ ] Run the host's own player through the same path as other clients
@@ -87,7 +88,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] HP and shield, with shield absorbing first
 - [ ] Knockback, hit flash and red direction arrow
 - [ ] Death, 5-second red screen, respawn, 2-second immunity
-- [ ] Kill, death and damage tracking
+- [ ] Kill, death and damage tracking (killing yourself counts as a death, with no kill for anyone)
 - [ ] Kill and spawn events
 - [ ] Match timer, end scoreboard, return to lobby
 
@@ -97,8 +98,8 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 - [ ] Vision cone blocked by walls
 - [ ] Make cone angle and range configurable, ready for scopes and 360° FOV
-- [ ] Dim everything outside it and hide enemies and projectiles there
-- [ ] Have the host send each client only what that player can see
+- [ ] Dim everything outside it and hide enemies, projectiles and items there
+- [ ] Have the host send each client only what that player can see, plus nearby guns for the pickup prompt
 
 **Done when:** enemies behind walls or outside the cone are never shown.
 
@@ -111,11 +112,11 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] All gun categories with their own shapes and colors
 - [ ] Precision (spread), stability (recoil) and knockback by power and proximity
 - [ ] Shotgun multiple pellets
-- [ ] Two gun slots, scroll to switch, F to pick up, discard rules
+- [ ] Two gun slots, scroll to switch, F to pick up, discard rules, no duplicate categories, unarmed state
 - [ ] Single selected-object system, with gun switch cooldown
 - [ ] Ctrl + Q to drop the selected object
 - [ ] Pickup prompt `F {gun_name}` next to the player, with a vertical list and RMB cycling for several guns
-- [ ] Ammo batches and automatic collection
+- [ ] Ammo batches and automatic collection, leaving the categories that do not match
 - [ ] Item visuals for guns, ammo, heal, shield and accessories
 - [ ] Heal and both shield pickups
 - [ ] Accessories: aiming line, reload, bigger magazine, stability, scope zoom (Ctrl + scroll)
@@ -132,7 +133,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Red throw line, maximum range per item, landing circle with wave animation
 - [ ] Ricochet: aim line with one fading reflection, bounce limit, proximity trigger and arming delay
 - [ ] Add throwables and bonuses / maluses to the drop tables
-- [ ] Visuals: diamonds, icons, balls in flight and area circles
+- [ ] Visuals: diamonds, icons (circled for throwable bonuses / maluses), balls in flight and area circles
 - [ ] Grenade, flashbang with tone, ricochet projectile, proximity mine
 - [ ] One shared system for timed effects
 - [ ] Instant and throwable bonuses and maluses, with areas of effect
@@ -141,8 +142,8 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Six inventory slots (keys 1–6)
 - [ ] Full-slot rule: items stay on the map
 - [ ] Add the configured number of random bonuses / maluses to death drops
-- [ ] Effect rules: refresh duration on repeat, expiry and clearing on death
-- [ ] Player outlines and self-damage
+- [ ] Effect rules: refresh duration on repeat, expiry (including HP capped when Health boost ends) and clearing on death
+- [ ] Player outlines (most recent effect wins) and self-damage
 - [ ] Per-effect config option for the on-player visual (off by default for 360° FOV)
 
 **Done when:** every item in the spec works and expires correctly for all players.
@@ -158,7 +159,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Tab scoreboard
 - [ ] Notifications and full log (L)
 - [ ] Pause menu: resume, respawn, controls, quit
-- [ ] Menu respawn drops the usual loot without counting a death
+- [ ] Menu respawn drops the usual loot, and counts as a death with a kill for the attacker only after a recent hit
 
 Build a plain version of each element earlier if a phase needs it for testing.
 

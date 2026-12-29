@@ -13,6 +13,8 @@
 ### Technical Notes
 Everything is built from scratch as part of the game: window, game loop, screen handling, input, rendering, sound and LAN networking. No game engine or external runtime library is used.
 
+The mockup `In-game@1x.png` is a layout guide only. Where it differs from this document, this document wins.
+
 ## 2. Game Flow
 
 ### 2.1 First Launch
@@ -24,7 +26,7 @@ Prompt the player only for:
 | Action | Details |
 |---|---|
 | Create server | Enter a server name and select the match duration. Map size is selectable (random by default). |
-| Join server | Lists all existing servers on the LAN. |
+| Join server | Lists all existing servers on the LAN. The host's IP address can also be typed in, for networks that block discovery. |
 
 - The host can start the game at any time.
 - Players can join after the start, up to the limit of 10.
@@ -43,7 +45,8 @@ Prompt the player only for:
   - A set number of random stored bonuses / maluses (default 1, configurable from 1 to 6)
 - Throwables are not dropped.
 - The player respawns with a fresh pistol. Everything not dropped is lost.
-- Using **Respawn** from the pause menu drops the usual loot but does not count as a death, since no one is credited with a kill.
+- Killing yourself counts as a death, and no one is credited with a kill.
+- Using **Respawn** from the pause menu drops the usual loot. It does not count as a death, unless another player hit you in the last 5 seconds: it then counts as a death, and the last player who hit you gets the kill.
 
 ## 3. Map
 
@@ -117,7 +120,8 @@ A pentagon: essentially a square plus a triangular point showing the facing dire
 ### 4.6 Field of View
 - Players see only in the direction they are facing.
 - Everything else is darkened: visibility is greatly reduced, but not fully black.
-- Enemies and projectiles outside the FOV are hidden. Only the dimmed map is visible.
+- Enemies, projectiles and items outside the FOV are hidden. Only the dimmed map (walls and destructibles) is visible.
+- The gun pickup prompt (see 5.3) depends on distance only, so it also lists nearby guns outside the FOV.
 
 ## 5. Combat
 
@@ -155,12 +159,14 @@ Accessories improve a gun's specs:
 - When near a gun, a prompt appears next to the player on screen: `F {gun_name}`.
 - When near several guns, they are all shown in a vertical list. **RMB** moves the highlight through the list, wrapping around, and **F** picks up the highlighted gun.
 - The pistol can be dropped or replaced like any other gun.
+- The last gun can be dropped too. The player is then unarmed until they pick up another gun or respawn.
+- A gun of a category the player already holds cannot be picked up. Pressing **F** on it takes its ammo instead, and the gun stays on the ground.
 - With both slots full, picking up a gun discards the active one and replaces it.
 
 ### 5.4 Ammo
 - No carry limit.
-- Collected automatically. Supply is limited naturally, since ammo only comes from destructibles.
-- Only ammo matching a held gun can be collected.
+- Collected automatically. Supply is limited naturally, since all ammo originally comes from destructibles and starting guns. Deaths and discarded guns only put existing ammo back on the map.
+- Only ammo matching a held gun can be collected. From a batch, the player takes the matching categories and the rest stays on the ground.
 
 ### 5.5 Damage Feedback
 - Screen hit flash
@@ -227,6 +233,8 @@ All are temporary and come in two types:
 
 **Stacking:** getting an effect that is already active refreshes its duration without adding strength.
 
+**Health boost ending:** the maximum HP returns to normal, and any HP above it is lost.
+
 **Invulnerability:** for a short, set time, affected players cannot take damage, but also cannot use guns or throwables (including thrown bonuses / maluses).
 
 ## 7. Visual Design
@@ -241,12 +249,14 @@ All are temporary and come in two types:
 | Shield | Blue hexagon |
 | Throwable | Diamond, distinct color per type |
 | Gun accessory | Basic low-poly shape in yellow (yellow is reserved for accessories) |
+| Instant bonus / malus | Its icon from 7.2 |
+| Throwable bonus / malus | Its icon from 7.2, inside a circle |
 
 ### 7.2 Bonus and Malus Icons
 
 | Effect | Icon |
 |---|---|
-| Speed | White double up-arrow |
+| Speed | Cyan double up-arrow |
 | Health boost | Green plus with a small up-arrow |
 | Regeneration | Green plus with a small plus |
 | Power up | Orange double up-arrow |
@@ -263,6 +273,7 @@ All are temporary and come in two types:
 - **In flight:** small ball in the bonus / malus color.
 - **Area of effect:** circle on the ground with a solid colored border and a translucent fill of the same color.
 - **On a player:** colored outline for an active bonus, malus or unbreakable shield.
+- **Several effects at once:** the outline shows the most recent one that has an on-player visual. The HUD shows them all.
 - **Invulnerable player:** white outline, with the player rendered translucent.
 - **360° FOV:** no visual effect on the player by default, so a white outline on an opaque player means highlighted.
 - **Config option:** each effect can have its on-player visual turned on or off.
@@ -317,13 +328,13 @@ The **host's config governs the match** and is sent to players when they join. O
 | `destructibles` | HP, starting count, maximum per map size, spawn interval range, spawn amount range, block vision (on), block bullets (on) |
 | `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size |
 | `dodge` | Charges (3), cooldown (3 s), distance, duration, invulnerability (off) |
-| `view` | FOV angle and distance, darkness level, hide enemies outside FOV (on), camera limits, zoom per scope level |
+| `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), camera limits, zoom per scope level |
 | `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, pellet count, hold to fire, starting ammo, color |
 | `switching` | Gun switch cooldown, pickup distance |
 | `accessories` (per accessory) | Strength, compatible gun categories |
 | `ammo` | Amount per batch by category, categories per batch (2–3), auto-collect distance |
 | `drops` | Items per destructible (1–2), weight for every item type and variant, dropped-item lifetime, heal amount, unbreakable shield duration |
-| `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (1–6, default 1), drop throwables (off), menu respawn counts as death (off) |
+| `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (1–6, default 1), drop throwables (off), recent hit window that makes a menu respawn count as a death (5 s) |
 | `inventory` | Gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6) |
 | `throwables` (per item) | Damage, blast radius, throw range, flight speed, fuse or lifetime, flash duration, tone pitch and length |
 | `mine` | Trigger distance, arming delay, lifetime |
