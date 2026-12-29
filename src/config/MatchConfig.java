@@ -64,6 +64,9 @@ public class MatchConfig extends Config {
 	public final Setting<Boolean> deathDropThrowables = this.addBoolean("death.drop-throwables", false, "Drop throwables on death");
 	public final Setting<Double> deathRecentHitWindow = this.addDouble("death.recent-hit-window", 5, 0, 60, "A menu respawn counts as a death this many seconds after a hit");
 
+	public final Setting<Integer> networkPort = this.addInt("network.port", 46250, 1024, 65535, "TCP port of the server");
+	public final Setting<Double> connectionTimeout = this.addDouble("network.connection-timeout", 5, 1, 60, "Seconds without an answer before giving up");
+
 	public final Setting<Integer> gunSlots = this.addInt("inventory.gun-slots", 2, 1, 2, "Number of gun slots");
 	public final Setting<Integer> throwableSlots = this.addInt("inventory.throwable-slots", 2, 0, 2, "Number of throwable slots");
 	public final Setting<Integer> throwableTotal = this.addInt("inventory.throwable-total", 5, 0, 100, "Maximum throwables carried, all kinds together");

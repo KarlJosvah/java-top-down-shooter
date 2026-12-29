@@ -1,0 +1,65 @@
+package net;
+
+import java.io.IOException;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+
+// Messages as bytes: the type on one byte, then the content.
+// On TCP, their length comes first, on 4 bytes.
+public class Protocol {
+	// To increase at each change of the messages. Only players with the same version can play together.
+	public static final int VERSION = 1;
+
+	static final int MAX_MESSAGE_BYTES = 100 * 1000;
+
+// ======================================================================================================================================================
+
+	static byte[] encode(Message message) {
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		try(DataOutputStream output = new DataOutputStream(bytes)) {
+			output.writeByte(message.getType().ordinal());
+			message.write(output);
+		} catch(IOException e) {
+			// Nothing to write to: only a text that is too long can do this
+			throw new IllegalArgumentException("Message that cannot be sent: " + message.getType(), e);
+		}
+		return bytes.toByteArray();
+	}
+
+	// The bytes come from another computer: anything wrong in them is an IOException
+	static Message decode(byte[] bytes) throws IOException {
+		try(DataInputStream input = new DataInputStream(new ByteArrayInputStream(bytes))) {
+			int type = input.readUnsignedByte();
+			MessageType[] types = MessageType.values();
+			if(type >= types.length) {
+				throw new IOException("unknown message type " + type);
+			}
+			Message result = types[type].reader.read(input);
+			if(input.available() > 0) {
+				throw new IOException(input.available() + " bytes too many in " + types[type]);
+			}
+			return result;
+		}
+	}
+
+// ======================================================================================================================================================
+
+	static void writeFrame(DataOutputStream output, byte[] bytes) throws IOException {
+		output.writeInt(bytes.length);
+		output.write(bytes);
+	}
+
+	static byte[] readFrame(DataInputStream input) throws IOException {
+		int length = input.readInt();
+		if(length < 1 || length > Protocol.MAX_MESSAGE_BYTES) {
+			throw new IOException("message of " + length + " bytes");
+		}
+		byte[] result = input.readNBytes(length);
+		if(result.length < length) {
+			throw new IOException("message cut in the middle");
+		}
+		return result;
+	}
+}

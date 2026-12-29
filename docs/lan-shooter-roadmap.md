@@ -32,7 +32,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 - [x] Set up the project and build scripts (`run.bat` and `test.bat`), with no runtime dependencies beyond the JDK
 - [x] Set up version control
-- [ ] Define packages: keep `root`, `root.gamestate`, `root.listener` and `tools`, and add `net`, `render`, `ui`, `config` and `game` (match logic, without drawing)
+- [x] Define packages: keep `root`, `root.gamestate`, `root.listener` and `tools`, and add `net`, `render`, `ui`, `config` and `game` (match logic, without drawing)
 - [x] Create the window, with fullscreen, borderless and windowed modes (windowed lets two clients run on one PC)
 - [x] Build the game loop: fixed-rate simulation ticks, with rendering at its own rate
 - [x] Build input handling: keys, mouse buttons, movement and wheel, with Ctrl combinations
@@ -62,8 +62,8 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 ## Phase 2: LAN Multiplayer
 
 - [x] First-launch name and color screen
-- [ ] Define the message protocol, including a version check
-- [ ] Hand network messages safely to the game loop thread
+- [x] Define the message protocol, including a version check
+- [x] Hand network messages safely to the game loop thread
 - [ ] LAN server discovery and the server list
 - [ ] Join by IP address, for networks that block discovery
 - [ ] Create server screen (name, duration, map size)

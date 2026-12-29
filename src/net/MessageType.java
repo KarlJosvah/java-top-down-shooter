@@ -1,0 +1,22 @@
+package net;
+
+import java.io.IOException;
+import java.io.DataInputStream;
+
+// Any change here, or in what a message contains, needs a new Protocol.VERSION
+enum MessageType {
+	// These three must stay the first ones: they are also read by the other versions of the game
+	JOIN_REQUEST(JoinRequest::read),
+	JOIN_REFUSED(JoinRefused::read),
+	JOIN_ACCEPTED(JoinAccepted::read);
+
+	interface Reader {
+		Message read(DataInputStream input) throws IOException;
+	}
+
+	final Reader reader;
+
+	private MessageType(Reader reader) {
+		this.reader = reader;
+	}
+}
