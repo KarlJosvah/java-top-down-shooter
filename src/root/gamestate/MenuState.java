@@ -127,6 +127,10 @@ public class MenuState extends GameState {
 		super.updateMousePosition(x, y);
 	}
 
+	@Override
+	public void mouseWheelMoved(int rotation) {
+	}
+
 // ======================================================================================================================================================
 
 	private void coinSound() {

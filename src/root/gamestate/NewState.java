@@ -57,4 +57,8 @@ public class NewState extends GameState {
 	@Override
 	public void mouseMoved(int x, int y) {
 	}
+
+	@Override
+	public void mouseWheelMoved(int rotation) {
+	}
 }

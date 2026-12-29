@@ -61,6 +61,11 @@ public class GameStateHandler {
 		this.keyUsed.put(keyCode, false);
 	}
 
+	// The window does not receive key releases while it is not focused
+	public void releaseAllKeys() {
+		this.keyUsed.clear();
+	}
+
 	public boolean isKeyDown(int keyCode) {
 		if(!this.keyUsed.containsKey(keyCode)) {
 			return false;
@@ -86,5 +91,9 @@ public class GameStateHandler {
 
 	public void mouseMoved(int x, int y) {
 		this.activeState.mouseMoved(x, y);
+	}
+
+	public void mouseWheelMoved(int rotation) {
+		this.activeState.mouseWheelMoved(rotation);
 	}
 }

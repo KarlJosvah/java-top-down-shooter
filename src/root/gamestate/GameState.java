@@ -34,6 +34,8 @@ public abstract class GameState {
 	abstract void mouseReleased(int x, int y, int button);
 	abstract void mouseDragged(int x, int y);
 	abstract void mouseMoved(int x, int y);
+	// rotation: negative = scroll up, positive = scroll down
+	abstract void mouseWheelMoved(int rotation);
 
 // ======================================================================================================================================================
 

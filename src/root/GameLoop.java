@@ -73,6 +73,14 @@ public class GameLoop {
 		this.stateHandler.mouseMoved(x, y);
 	}
 
+	public void mouseWheelMoved(int rotation) {
+		this.stateHandler.mouseWheelMoved(rotation);
+	}
+
+	public void releaseAllKeys() {
+		this.stateHandler.releaseAllKeys();
+	}
+
 // ======================================================================================================================================================
 
 	public void init() {

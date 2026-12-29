@@ -2,6 +2,7 @@ package root.listener;
 
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseAdapter;
+import java.awt.event.MouseWheelEvent;
 
 import root.Main;
 
@@ -35,6 +36,14 @@ public class MouseListenerMain extends MouseAdapter {
 	@Override
 	public void mouseMoved(MouseEvent event) {
 		this.mainFrame.mouseMoved(event.getX(), event.getY());
+	}
+
+	@Override
+	public void mouseWheelMoved(MouseWheelEvent event) {
+		// Smooth wheels and touchpads also send events for less than one full notch
+		if(event.getWheelRotation() != 0) {
+			this.mainFrame.mouseWheelMoved(event.getWheelRotation());
+		}
 	}
 
 	@Override

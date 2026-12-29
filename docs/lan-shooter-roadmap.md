@@ -35,8 +35,8 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Define packages: keep `root`, `root.gamestate`, `root.listener` and `tools`, and add `net`, `render`, `ui` and `config`
 - [ ] Create the window, with fullscreen, borderless and windowed modes (windowed lets two clients run on one PC)
 - [x] Build the game loop: fixed-rate simulation ticks, with rendering at its own rate
-- [ ] Build input handling: keys, mouse buttons, movement and wheel, with Ctrl combinations
-- [ ] Make Tab reach the game (disable focus traversal), and release all held keys when the window loses focus
+- [x] Build input handling: keys, mouse buttons, movement and wheel, with Ctrl combinations
+- [x] Make Tab reach the game (disable focus traversal), and release all held keys when the window loses focus
 - [ ] Create the config loader, with the sections from the spec, defaults and validation
 - [ ] Separate host match rules from each player's controls and display preferences
 - [ ] Build the screen manager and screen flow: name, lobby, match, results

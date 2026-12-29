@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import javax.swing.JFrame;
 
 import root.listener.KeyListenerMain;
+import root.listener.FocusListenerMain;
 import root.listener.MouseListenerMain;
 
 import tools.Function;
@@ -68,10 +69,14 @@ public class Main extends JFrame {
 	}
 
 	private void config() {
+		// Without this, AWT keeps Tab for itself to move the focus
+		this.canvas.setFocusTraversalKeysEnabled(false);
 		this.canvas.addKeyListener(new KeyListenerMain(this));
+		this.canvas.addFocusListener(new FocusListenerMain(this));
 		MouseListenerMain mouseListener = new MouseListenerMain(this);
 		this.canvas.addMouseListener(mouseListener);
 		this.canvas.addMouseMotionListener(mouseListener);
+		this.canvas.addMouseWheelListener(mouseListener);
 	}
 
 	public void exit() {
@@ -190,6 +195,14 @@ public class Main extends JFrame {
 
 	public void mouseMoved(int x, int y) {
 		this.inputQueue.add(() -> this.gameLoop.mouseMoved(x, y));
+	}
+
+	public void mouseWheelMoved(int rotation) {
+		this.inputQueue.add(() -> this.gameLoop.mouseWheelMoved(rotation));
+	}
+
+	public void focusLost() {
+		this.inputQueue.add(() -> this.gameLoop.releaseAllKeys());
 	}
 
 // ======================================================================================================================================================
