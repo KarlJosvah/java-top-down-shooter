@@ -7,7 +7,7 @@ mkdir bin
 
 echo Compiling ...
 dir /s /b src\*.java > sources.txt
-javac -encoding UTF-8 -cp "lib/*" -d bin/ --source-path ./src/ @sources.txt
+javac -encoding UTF-8 -d bin/ --source-path ./src/ @sources.txt
 if errorlevel 1 (
 	del sources.txt
 	echo Compilation failed.
@@ -15,4 +15,4 @@ if errorlevel 1 (
 )
 del sources.txt
 
-java -Djava.library.path="lib" -cp ".;bin/;lib/*" root.Main
+java -cp "bin/" root.Main

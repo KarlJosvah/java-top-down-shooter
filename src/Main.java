@@ -14,6 +14,8 @@ import java.awt.event.KeyEvent;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowAdapter;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -28,9 +30,12 @@ import config.MatchConfig;
 import config.PlayerConfig;
 import config.PlayerConfig.WindowMode;
 
+import tools.Log;
+
 public class Main extends JFrame {
 	public static final String TITLE = "Top Down Shooter";
 	private static final int MAX_CLOSE_SECONDS = 3;
+	private static final Logger LOGGER = Log.get(Main.class);
 
 	public static volatile boolean DEBUG_KEY_LISTENER = false;
 	public static volatile boolean SYNC_TPS_FPS = false;
@@ -39,7 +44,7 @@ public class Main extends JFrame {
 	private final PlayerConfig playerConfig = PlayerConfig.load();
 	private final MatchConfig matchConfig = MatchConfig.load();
 
-	private GameLoop gameLoop = new GameLoop(this);
+	private GameLoop gameLoop = null;
 
 	private Canvas canvas = new Canvas();
 	private BufferStrategy bufferStrategy = null;
@@ -53,6 +58,7 @@ public class Main extends JFrame {
 // ======================================================================================================================================================
 
 	public static void main(String[] args){
+		Log.start();
 		new Main();
 	}
 
@@ -61,6 +67,9 @@ public class Main extends JFrame {
 	public Main() {
 		int exitCode = 0;
 		try {
+			Log.setLevel(this.playerConfig.logLevel.get());
+			LOGGER.info("Starting on Java " + System.getProperty("java.version") + ", " + System.getProperty("os.name") + ", " + this.playerConfig.windowMode.get());
+			this.gameLoop = new GameLoop(this);
 			Runtime.getRuntime().addShutdownHook(new Thread(this::closeOnShutdown, "Shutdown"));
 			this.init();
 			this.config();
@@ -71,7 +80,7 @@ public class Main extends JFrame {
 			this.run();
 		} catch(Throwable e) {
 			// Even after a crash, the game must close properly
-			e.printStackTrace();
+			LOGGER.log(Level.SEVERE, "The game crashed", e);
 			exitCode = 1;
 		}
 		this.close(exitCode);
@@ -169,11 +178,14 @@ public class Main extends JFrame {
 
 	private void close(int exitCode) {
 		try {
-			this.gameLoop.close();
+			if(this.gameLoop != null) {
+				this.gameLoop.close();
+			}
 		} catch(Throwable e) {
-			e.printStackTrace();
+			LOGGER.log(Level.SEVERE, "Could not close properly", e);
 			exitCode = 1;
 		}
+		LOGGER.info("Closed with the code " + exitCode);
 		this.gameClosed.countDown();
 		this.dispose();
 		System.exit(exitCode);
@@ -329,7 +341,7 @@ public class Main extends JFrame {
 				break;
 		}
 		if(Main.DEBUG_KEY_LISTENER) {
-			System.out.println(keyCode + " " + keyChar);
+			LOGGER.info("Key " + keyCode + " " + keyChar);
 		}
 		this.gameLoop.keyPressed(keyCode);
 	}
@@ -337,6 +349,6 @@ public class Main extends JFrame {
 // ======================================================================================================================================================
 
 	public static void throwException(Exception e) {
-		e.printStackTrace();
+		LOGGER.log(Level.SEVERE, "Error", e);
 	}
 }

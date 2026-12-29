@@ -16,9 +16,11 @@ import java.util.Properties;
 import java.util.LinkedHashMap;
 import java.util.logging.Logger;
 
+import tools.Log;
+
 // A .properties file. The first part of a key is its section: "match.respawn-delay" is in the section "match"
 public abstract class Config {
-	private static final Logger LOGGER = Logger.getLogger(Config.class.getName());
+	private static final Logger LOGGER = Log.get(Config.class);
 
 	private final String title;
 	private final Map<String, Setting<?>> settings = new LinkedHashMap<String, Setting<?>>();

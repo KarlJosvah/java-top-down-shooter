@@ -30,7 +30,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 ## Phase 0: Foundation
 
-- [ ] Set up the project and build tool, with no runtime dependencies beyond the JDK
+- [x] Set up the project and build scripts (`run.bat` and `test.bat`), with no runtime dependencies beyond the JDK
 - [x] Set up version control
 - [ ] Define packages: keep `root`, `root.gamestate`, `root.listener` and `tools`, and add `net`, `render`, `ui` and `config`
 - [x] Create the window, with fullscreen, borderless and windowed modes (windowed lets two clients run on one PC)
@@ -41,7 +41,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Separate host match rules from each player's controls and display preferences
 - [x] Build the screen manager and screen flow: name, lobby, match, results
 - [x] Shut down cleanly on every exit path, so sockets close and other players are notified
-- [ ] Set up debug logging and a unit test framework
+- [x] Set up debug logging and a unit test framework
 
 **Done when:** a window opens, runs a fixed-rate loop, reads input and loads the config.
 

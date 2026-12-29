@@ -348,3 +348,4 @@ The **host's config governs the match** and is sent to players when they join. O
 |---|---|
 | `controls` | Key and mouse bindings |
 | `display` | Window mode (fullscreen, borderless or windowed), window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength |
+| `debug` | Log level |

@@ -18,6 +18,24 @@
                 "clear": true
             },
             "problemMatcher": []
+        },
+        {
+            "label": "Test Java Project",
+            "type": "shell",
+            "command": "${workspaceFolder}/.vscode/test.bat",
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": true,
+                "panel": "shared",
+                "showReuseMessage": false,
+                "clear": true
+            },
+            "problemMatcher": []
         }
     ]
 }

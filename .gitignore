@@ -1,7 +1,9 @@
 # Build output
 bin/
+bin-test/
 *.class
 sources.txt
+sources-test.txt
 
 # Logs
 logs/

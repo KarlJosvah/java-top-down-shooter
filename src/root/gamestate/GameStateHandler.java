@@ -3,10 +3,15 @@ package root.gamestate;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.awt.Graphics2D;
+import java.util.logging.Logger;
 
 import root.GameLoop;
 
+import tools.Log;
+
 public class GameStateHandler {
+	private static final Logger LOGGER = Log.get(GameStateHandler.class);
+
 	private GameState activeState = null;
 	private GameLoop gameLoop = null;
 
@@ -35,6 +40,7 @@ public class GameStateHandler {
 			}
 		}
 		this.activeState = newState;
+		LOGGER.fine("Now in " + newState.getClass().getSimpleName());
 		this.init();
 	}
 
