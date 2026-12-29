@@ -64,9 +64,9 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] First-launch name and color screen
 - [x] Define the message protocol, including a version check
 - [x] Hand network messages safely to the game loop thread
-- [ ] LAN server discovery and the server list
+- [x] LAN server discovery and the server list
 - [ ] Join by IP address, for networks that block discovery
-- [ ] Create server screen (name, duration, map size)
+- [x] Create server screen (name, duration, map size)
 - [ ] Host start, mid-match join, 10-player limit
 - [ ] Run the host's own player through the same path as other clients
 - [ ] Send the host's match config to each player on join

@@ -3,6 +3,7 @@ package config;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertArrayEquals;
 
 import java.nio.file.Path;
 import java.nio.file.Files;
@@ -77,6 +78,15 @@ public class ConfigTest {
 		assertEquals(5, config.respawnDelay.get(), 0);
 		assertTrue(config.selfDamage.get());
 		assertEquals(3, (int) config.dodgeCharges.get());
+	}
+
+	@Test
+	public void durationsAreAList() throws Exception {
+		assertArrayEquals(new int[] {5, 10, 15, 20, 30}, new MatchConfig().getDurationChoices());
+		assertArrayEquals(new int[] {3, 120}, this.load("match.duration-choices = 3 ,120\n").getDurationChoices());
+		for(String text: new String[] {"", "0", "5,", "5;10", "601", "a"}) {
+			assertEquals(5, this.load("match.duration-choices = " + text + "\n").getDurationChoices().length);
+		}
 	}
 
 	@Test

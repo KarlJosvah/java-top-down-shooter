@@ -34,6 +34,7 @@ public class MatchState extends GameState {
 
 	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
+	private final MapSize mapSize;
 	private Match match = null;
 	private Camera camera = null;
 	private double gunRange = 0;
@@ -50,13 +51,17 @@ public class MatchState extends GameState {
 	private boolean isDodgeKeyHeld = false;
 	private boolean isDodgeAsked = false;
 
+	public MatchState(MapSize mapSize) {
+		this.mapSize = mapSize;
+	}
+
 // ======================================================================================================================================================
 	@Override
 	public void init(GameStateHandler stateHandler) {
 		__setGameStateHandler(stateHandler);
-		// TODO Phase 2: the host chooses the size, and sends the map to the other players
+		// TODO Phase 2: the host sends the map to the other players
 		long seed = new Random().nextLong();
-		this.match = new Match(stateHandler.getMatchConfig(), MapSize.RANDOM, seed);
+		this.match = new Match(stateHandler.getMatchConfig(), this.mapSize, seed);
 		this.playerColor = Function.getColorFromHex(stateHandler.getPlayerConfig().color.get());
 		this.camera = new Camera(stateHandler.getMatchConfig());
 		this.gunRange = stateHandler.getMatchConfig().placeholderGunRange.get();

@@ -37,12 +37,7 @@ public class NameState extends MenuState {
 		,"#F1F3F5"
 	};
 
-	// The font of the menus has no small letters
 	private static final Font NAME_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 26);
-	private static final Font HELP_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 13);
-	private static final Color BOX_COLOR = new Color(40, 40, 40);
-	private static final Color HELP_COLOR = Color.LIGHT_GRAY;
-	private static final Color ERROR_COLOR = Function.getColorFromHex("#FA5252");
 	private static final Stroke SELECTED_STROKE = new BasicStroke(3);
 
 	private static final int BOX_WIDTH = 360;
@@ -50,12 +45,10 @@ public class NameState extends MenuState {
 	private static final int SWATCH_SIZE = 28;
 	private static final int SWATCH_SPACE = 38;
 	private static final int PREVIEW_RADIUS = 22;
-	private static final double BLINK_SECONDS = 0.5;
 
-	private String name = "";
+	private final TextField nameField = new TextField(PlayerConfig.MAX_NAME_LENGTH);
 	private int colorIndex = 0;
 	private boolean isNameMissing = false;
-	private double blinkTime = 0;
 
 	// Place of the first color in the last frame, to click on them
 	private int swatchX = 0;
@@ -69,7 +62,7 @@ public class NameState extends MenuState {
 
 	@Override
 	public void tick(double elapsedSecond, long loopID) {
-		this.blinkTime = (this.blinkTime + elapsedSecond) % (NameState.BLINK_SECONDS * 2);
+		this.nameField.tick(elapsedSecond);
 	}
 
 	@Override
@@ -80,30 +73,17 @@ public class NameState extends MenuState {
 
 		g.setFont(this.getMenuFont());
 		g.setColor(MenuState.OPTION_COLOR);
-		NameState.drawCentered(g, this.getTitle(), centerX, centerY - 110);
+		MenuState.drawCentered(g, this.getTitle(), centerX, centerY - 110);
 		g.setColor(MenuState.SELECTED_OPTION_COLOR);
-		NameState.drawCentered(g, NameState.CONTINUE, centerX, centerY + 130);
+		MenuState.drawCentered(g, NameState.CONTINUE, centerX, centerY + 130);
 
-		this.renderName(g, centerX, centerY - 90);
+		this.nameField.render(g, centerX - NameState.BOX_WIDTH / 2, centerY - 90, NameState.BOX_WIDTH, NameState.BOX_HEIGHT, NameState.NAME_FONT, true);
 		this.renderColors(g, centerX, centerY - 22);
 		PlayerRenderer.render(g, centerX, centerY + 50, NameState.PREVIEW_RADIUS, 0, this.getColor(this.colorIndex));
 
-		g.setFont(NameState.HELP_FONT);
-		g.setColor(this.isNameMissing ? NameState.ERROR_COLOR : NameState.HELP_COLOR);
-		NameState.drawCentered(g, this.isNameMissing ? NameState.NO_NAME_TEXT : NameState.HELP_TEXT, centerX, centerY + 158);
-	}
-
-	private void renderName(Graphics2D g, int centerX, int y) {
-		g.setColor(NameState.BOX_COLOR);
-		g.fillRect(centerX - NameState.BOX_WIDTH / 2, y, NameState.BOX_WIDTH, NameState.BOX_HEIGHT);
-		g.setFont(NameState.NAME_FONT);
-		g.setColor(MenuState.OPTION_COLOR);
-		int textWidth = g.getFontMetrics().stringWidth(this.name);
-		int x = centerX - textWidth / 2;
-		g.drawString(this.name, x, y + 31);
-		if(this.blinkTime < NameState.BLINK_SECONDS) {
-			g.fillRect(x + textWidth + 1, y + 9, 2, NameState.BOX_HEIGHT - 18);
-		}
+		g.setFont(MenuState.HELP_FONT);
+		g.setColor(this.isNameMissing ? MenuState.ERROR_COLOR : MenuState.HELP_COLOR);
+		MenuState.drawCentered(g, this.isNameMissing ? NameState.NO_NAME_TEXT : NameState.HELP_TEXT, centerX, centerY + 158);
 	}
 
 	private void renderColors(Graphics2D g, int centerX, int y) {
@@ -124,10 +104,6 @@ public class NameState extends MenuState {
 		}
 	}
 
-	private static void drawCentered(Graphics2D g, String text, int centerX, int y) {
-		g.drawString(text, centerX - g.getFontMetrics().stringWidth(text) / 2, y);
-	}
-
 	private Color getColor(int index) {
 		return Function.getColorFromHex(NameState.COLORS[index]);
 	}
@@ -136,20 +112,15 @@ public class NameState extends MenuState {
 
 	@Override
 	public void keyTyped(char keyChar) {
-		if(PlayerConfig.isNameCharacter(keyChar) && this.name.length() < PlayerConfig.MAX_NAME_LENGTH) {
-			this.name += keyChar;
-			this.nameChanged();
-		}
+		this.nameField.type(keyChar);
 	}
 
 	@Override
 	public void keyPressed(int keyCode) {
+		this.isNameMissing = false;
 		switch(keyCode) {
 			case KeyEvent.VK_BACK_SPACE:
-				if(!this.name.isEmpty()) {
-					this.name = this.name.substring(0, this.name.length() - 1);
-				}
-				this.nameChanged();
+				this.nameField.erase();
 				break;
 			case KeyEvent.VK_LEFT:
 				this.colorIndex = (this.colorIndex + NameState.COLORS.length - 1) % NameState.COLORS.length;
@@ -166,11 +137,6 @@ public class NameState extends MenuState {
 		}
 	}
 
-	private void nameChanged() {
-		this.isNameMissing = false;
-		this.blinkTime = 0;
-	}
-
 	@Override
 	public void mousePressed(int x, int y, int button) {
 		for(int i = 0; i < NameState.COLORS.length; i++) {
@@ -183,7 +149,7 @@ public class NameState extends MenuState {
 
 	@Override
 	protected void optionSelected(String option) {
-		String finalName = this.name.trim();
+		String finalName = this.nameField.getText();
 		if(finalName.isEmpty()) {
 			this.isNameMissing = true;
 			return;

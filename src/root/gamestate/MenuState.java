@@ -22,6 +22,14 @@ public abstract class MenuState extends GameState {
 
 	public static final Color OPTION_COLOR = Color.WHITE;
 	public static final Color SELECTED_OPTION_COLOR = Function.getColorFromHex("#0206BA");
+	protected static final Color HELP_COLOR = Color.LIGHT_GRAY;
+	protected static final Color ERROR_COLOR = Function.getColorFromHex("#FA5252");
+	protected static final Color BOX_COLOR = new Color(40, 40, 40);
+
+	// The font of the menus has no small letters: these are for names and longer texts
+	protected static final Font BIG_TEXT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 30);
+	protected static final Font TEXT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 20);
+	protected static final Font HELP_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 13);
 
 	private static final String COIN_SOUND_FILE_PATH = "pickup-coin-2.wav";
 	private static final String MENU_FONT_FILE_PATH = "Android 101.ttf";
@@ -39,6 +47,18 @@ public abstract class MenuState extends GameState {
 
 	protected final String getTitle() {
 		return this.title;
+	}
+
+	protected final boolean isSelected(String option) {
+		return this.menuOptions[this.selectedIndex].equals(option);
+	}
+
+	protected final Color getOptionColor(String option) {
+		return this.isSelected(option) ? MenuState.SELECTED_OPTION_COLOR : MenuState.OPTION_COLOR;
+	}
+
+	protected static void drawCentered(Graphics2D g, String text, int centerX, int y) {
+		g.drawString(text, centerX - g.getFontMetrics().stringWidth(text) / 2, y);
 	}
 
 	// Called when an option is chosen with Enter
@@ -83,19 +103,17 @@ public abstract class MenuState extends GameState {
 		int yOffset = (renderHeight - fontHeight * (menuOptions.length + 2)) / 2 + g.getFontMetrics().getAscent();
 
 		g.setColor(MenuState.OPTION_COLOR);
-		g.drawString(this.title, (renderWidth - g.getFontMetrics().stringWidth(this.title)) / 2, yOffset);
-		yOffset += fontHeight * 2;
+		MenuState.drawCentered(g, this.title, renderWidth / 2, yOffset);
+		this.renderOptions(g, renderWidth / 2, yOffset + fontHeight * 2);
+	}
 
-		for(int i = 0; i < menuOptions.length; i++) {
-			if(i == this.selectedIndex) {
-				g.setColor(MenuState.SELECTED_OPTION_COLOR);
-			} else {
-				g.setColor(MenuState.OPTION_COLOR);
-			}
-
-			int x = (renderWidth - g.getFontMetrics().stringWidth(menuOptions[i])) / 2;
-			g.drawString(menuOptions[i], x, yOffset);
-			yOffset += fontHeight;
+	// y: of the first option
+	protected final void renderOptions(Graphics2D g, int centerX, int y) {
+		g.setFont(this.menuFont);
+		for(String option: this.menuOptions) {
+			g.setColor(this.getOptionColor(option));
+			MenuState.drawCentered(g, option, centerX, y);
+			y += g.getFontMetrics().getHeight();
 		}
 	}
 
@@ -108,20 +126,20 @@ public abstract class MenuState extends GameState {
 	@Override
 	public void keyPressed(int keyCode) {
 		if(keyCode == KeyEvent.VK_DOWN) {
-			this.coinSound();
+			this.playSound();
 			this.selectedIndex++;
 			if(this.selectedIndex >= this.menuOptions.length) {
 				this.selectedIndex -= this.menuOptions.length;
 			}
 		}else if(keyCode == KeyEvent.VK_UP) {
-			this.coinSound();
+			this.playSound();
 			this.selectedIndex--;
 			if(this.selectedIndex < 0) {
 				this.selectedIndex += this.menuOptions.length;
 			}
 		}
 		if(keyCode == KeyEvent.VK_ENTER) {
-			this.coinSound();
+			this.playSound();
 			this.optionSelected(this.menuOptions[this.selectedIndex]);
 		} else if(keyCode == KeyEvent.VK_ESCAPE) {
 			this.escapePressed();
@@ -155,7 +173,7 @@ public abstract class MenuState extends GameState {
 
 // ======================================================================================================================================================
 
-	private void coinSound() {
+	protected final void playSound() {
 		if(MenuState.coinSound == null) {
 			return;
 		}

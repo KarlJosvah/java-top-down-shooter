@@ -16,11 +16,10 @@ public class LobbyState extends MenuState {
 	protected void optionSelected(String option) {
 		switch(option) {
 			case LobbyState.CREATE_SERVER:
-				// TODO Phase 2: choose the server name, duration and map size first
-				this.changeState(new MatchState());
+				this.changeState(new CreateServerState());
 				break;
 			case LobbyState.JOIN_SERVER:
-				// TODO Phase 2: list the servers of the LAN
+				this.changeState(new ServerListState());
 				break;
 			case LobbyState.QUIT_GAME:
 				this.stateHandler.exit();

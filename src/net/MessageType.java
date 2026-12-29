@@ -5,10 +5,12 @@ import java.io.DataInputStream;
 
 // Any change here, or in what a message contains, needs a new Protocol.VERSION
 enum MessageType {
-	// These three must stay the first ones: they are also read by the other versions of the game
+	// These five must stay the first ones: they are also read by the other versions of the game
 	JOIN_REQUEST(JoinRequest::read),
 	JOIN_REFUSED(JoinRefused::read),
-	JOIN_ACCEPTED(JoinAccepted::read);
+	JOIN_ACCEPTED(JoinAccepted::read),
+	SERVER_QUERY(ServerQuery::read),
+	SERVER_INFO(ServerInfo::read);
 
 	interface Reader {
 		Message read(DataInputStream input) throws IOException;

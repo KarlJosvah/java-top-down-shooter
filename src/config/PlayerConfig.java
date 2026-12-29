@@ -39,6 +39,11 @@ public class PlayerConfig extends Config {
 		return Character.isLetterOrDigit(character) || " _-.'".indexOf(character) >= 0;
 	}
 
+	// 0xRRGGBB
+	public int getColorValue() {
+		return Integer.parseInt(this.color.get().substring(1), 16);
+	}
+
 	public static boolean isValidName(String name) {
 		return !name.trim().isEmpty() && name.length() <= PlayerConfig.MAX_NAME_LENGTH && name.chars().allMatch(character -> PlayerConfig.isNameCharacter((char) character));
 	}

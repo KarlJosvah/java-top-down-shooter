@@ -5,8 +5,12 @@ import java.io.IOException;
 import java.net.Socket;
 import java.net.InetAddress;
 import java.net.ServerSocket;
+import java.net.BindException;
+import java.net.DatagramSocket;
+import java.net.InetSocketAddress;
 
 import java.util.List;
+import java.util.Random;
 import java.util.Iterator;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,6 +29,9 @@ public class Server {
 	// Connections that did not ask to join yet
 	private static final int MAX_GUESTS = 50;
 
+	// Several servers can run on the same computer, on ports that follow each other
+	static final int NB_PORTS = 10;
+
 	private static class Guest {
 		private final Connection connection;
 		private double waitedSecond = 0;
@@ -34,7 +41,11 @@ public class Server {
 		}
 	}
 
+	private final ServerSettings settings;
+	private final int playerLimit;
+	private final long id = new Random().nextLong();
 	private final ServerSocket serverSocket;
+	private final Announcer announcer;
 	private final double timeoutSecond;
 	private final ConcurrentLinkedQueue<Socket> newSockets = new ConcurrentLinkedQueue<Socket>();
 
@@ -42,14 +53,37 @@ public class Server {
 	private final List<RemotePlayer> players = new ArrayList<RemotePlayer>();
 	private int nextPlayerId = 1;
 
-	// address: null to accept the other computers. port: 0 for any free one.
-	public Server(InetAddress address, int port, double timeoutSecond) throws IOException {
+	// address: null to accept the other computers. port: the first one to try.
+	public Server(InetAddress address, int port, double timeoutSecond, ServerSettings settings, int playerLimit) throws IOException {
 		this.timeoutSecond = timeoutSecond;
-		this.serverSocket = new ServerSocket(port, Server.MAX_GUESTS, address);
+		this.settings = settings;
+		this.playerLimit = playerLimit;
+		ServerSocket tcpSocket = null;
+		DatagramSocket udpSocket = null;
+		for(int i = 0; udpSocket == null; i++) {
+			try {
+				// The same number for both: TCP for the players, UDP to be found
+				tcpSocket = new ServerSocket(port + i, Server.MAX_GUESTS, address);
+				udpSocket = new DatagramSocket(new InetSocketAddress(address, port + i));
+			} catch(BindException e) {
+				if(tcpSocket != null) {
+					tcpSocket.close();
+				}
+				if(i == Server.NB_PORTS - 1) {
+					throw e;
+				}
+			}
+		}
+		this.serverSocket = tcpSocket;
+		this.announcer = new Announcer(udpSocket, this.createInfo());
 		Thread acceptThread = new Thread(this::acceptClients, "net-accept");
 		acceptThread.setDaemon(true);
 		acceptThread.start();
 		LOGGER.info("Server open on the port " + this.getPort());
+	}
+
+	private ServerInfo createInfo() {
+		return new ServerInfo(Protocol.VERSION, this.id, this.getPort(), this.players.size(), this.playerLimit, this.settings);
 	}
 
 	private void acceptClients() {
@@ -83,8 +117,12 @@ public class Server {
 			}
 			this.guests.add(new Guest(connection));
 		}
+		int nbPlayers = this.players.size();
 		this.tickGuests(elapsedSecond);
 		this.tickPlayers();
+		if(this.players.size() != nbPlayers) {
+			this.announcer.setInfo(this.createInfo());
+		}
 	}
 
 	private void tickGuests(double elapsedSecond) {
@@ -151,6 +189,10 @@ public class Server {
 
 // ======================================================================================================================================================
 
+	public ServerSettings getSettings() {
+		return this.settings;
+	}
+
 	public int getPort() {
 		return this.serverSocket.getLocalPort();
 	}
@@ -161,6 +203,7 @@ public class Server {
 
 	// Does not wait: what is already sent still leaves in the background
 	public void close() {
+		this.announcer.close();
 		try {
 			this.serverSocket.close();
 		} catch(IOException e) {

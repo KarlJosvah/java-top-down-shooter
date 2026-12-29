@@ -10,6 +10,8 @@ import java.util.Random;
 
 import org.junit.Test;
 
+import game.MapSize;
+
 public class ProtocolTest {
 	private static void checkRefused(byte[] bytes) {
 		try {
@@ -43,6 +45,9 @@ public class ProtocolTest {
 		// If this fails, the other versions of the game cannot be told why they are refused
 		assertEquals("[0, 76, 65, 78, 83, 0, 0, 0, 9", Arrays.toString(Protocol.encode(new JoinRequest(9, "A", 1))).substring(0, 30));
 		assertEquals("[1, 0, 0, 0, " + Protocol.VERSION + ", 0]", Arrays.toString(Protocol.encode(new JoinRefused(JoinRefused.Reason.OTHER_VERSION))));
+		assertEquals("[3, 76, 65, 78, 83]", Arrays.toString(Protocol.encode(new ServerQuery())));
+		byte[] info = Protocol.encode(new ServerInfo(9, 7, 258, 1, 1, new ServerSettings("A", 1, MapSize.SMALL)));
+		assertEquals("[4, 76, 65, 78, 83, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 7, 0, 1, 65, 1, 2]", Arrays.toString(Arrays.copyOf(info, 22)));
 	}
 
 	@Test
@@ -54,7 +59,7 @@ public class ProtocolTest {
 
 	@Test
 	public void cutOrTooLongMessagesAreRefused() {
-		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST)}) {
+		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE))}) {
 			byte[] bytes = Protocol.encode(message);
 			for(int length = 0; length < bytes.length; length++) {
 				ProtocolTest.checkRefused(Arrays.copyOf(bytes, length));

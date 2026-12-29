@@ -20,10 +20,14 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import game.MapSize;
+
 import tools.Log;
 
 // Real connections, but only inside this computer
 public class ServerTest {
+	// Not the ports of the game, which can be running
+	private static final int PORT = 47200;
 	private static final double TIMEOUT = 5;
 	private static final long MAX_WAIT_MILLIS = 5000;
 
@@ -34,7 +38,7 @@ public class ServerTest {
 	public void open() throws Exception {
 		// The bad clients of these tests are expected
 		Log.setLevel(Log.LogLevel.ERROR);
-		this.server = new Server(InetAddress.getLoopbackAddress(), 0, ServerTest.TIMEOUT);
+		this.server = new Server(InetAddress.getLoopbackAddress(), ServerTest.PORT, ServerTest.TIMEOUT, new ServerSettings("Test", 10, MapSize.RANDOM), 10);
 	}
 
 	@After

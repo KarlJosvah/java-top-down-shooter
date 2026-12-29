@@ -25,7 +25,7 @@ Prompt the player only for:
 ### 2.2 Lobby
 | Action | Details |
 |---|---|
-| Create server | Enter a server name and select the match duration. Map size is selectable (random by default). |
+| Create server | Enter a server name (up to 24 characters) and select the match duration. Map size is selectable (random by default). |
 | Join server | Lists all existing servers on the LAN. The host's IP address can also be typed in, for networks that block discovery. |
 
 - The host can start the game at any time.
@@ -342,7 +342,7 @@ The **host's config governs the match** and is sent to players when they join. O
 | `mine` | Trigger distance, arming delay, lifetime |
 | `ricochet` | Bounce count, reflected aim line length, trigger distance, arming delay |
 | `effects` (per bonus / malus) | Strength, duration, area radius and duration, stacking rule, cleared on death (on), on-player visual (on, except 360° FOV) |
-| `network` | Port, tick rate, connection timeout |
+| `network` | Port, tick rate, connection timeout, only this computer (off, to test with several windows) |
 
 ### 9.2 Player preferences (each player's own file)
 

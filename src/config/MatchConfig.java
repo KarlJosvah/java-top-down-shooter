@@ -2,6 +2,8 @@ package config;
 
 import java.nio.file.Path;
 
+import java.util.Arrays;
+
 // Rules of a match. The host's ones are used by everyone.
 public class MatchConfig extends Config {
 	public static final Path FILE = Path.of("config", "match.properties");
@@ -9,6 +11,7 @@ public class MatchConfig extends Config {
 // ======================================================================================================================================================
 
 	public final Setting<Integer> playerLimit = this.addInt("match.player-limit", 10, 2, 10, "Maximum number of players");
+	public final Setting<String> durationChoices = this.addText("match.duration-choices", "5, 10, 15, 20, 30", text -> MatchConfig.areDurations(text), "Durations that the host can choose, in minutes (1 to 600)");
 	public final Setting<Double> respawnDelay = this.addDouble("match.respawn-delay", 5, 0, 60, "Seconds before a dead player respawns");
 	public final Setting<Double> spawnImmunity = this.addDouble("match.spawn-immunity", 2, 0, 60, "Seconds without taking damage after a spawn");
 	public final Setting<Boolean> selfDamage = this.addBoolean("match.self-damage", true, "Players can damage themselves");
@@ -64,7 +67,8 @@ public class MatchConfig extends Config {
 	public final Setting<Boolean> deathDropThrowables = this.addBoolean("death.drop-throwables", false, "Drop throwables on death");
 	public final Setting<Double> deathRecentHitWindow = this.addDouble("death.recent-hit-window", 5, 0, 60, "A menu respawn counts as a death this many seconds after a hit");
 
-	public final Setting<Integer> networkPort = this.addInt("network.port", 46250, 1024, 65535, "TCP port of the server");
+	public final Setting<Integer> networkPort = this.addInt("network.port", 46250, 1024, 65000, "Port of the server, or one of the 9 next ones if it is used. Must be the same for all the players.");
+	public final Setting<Boolean> onlyThisComputer = this.addBoolean("network.only-this-computer", false, "To try several windows on one computer: the other ones are ignored");
 	public final Setting<Double> connectionTimeout = this.addDouble("network.connection-timeout", 5, 1, 60, "Seconds without an answer before giving up");
 
 	public final Setting<Integer> gunSlots = this.addInt("inventory.gun-slots", 2, 1, 2, "Number of gun slots");
@@ -76,6 +80,19 @@ public class MatchConfig extends Config {
 
 	public MatchConfig() {
 		super("Match rules. When you host a game, they apply to every player.");
+	}
+
+	private static boolean areDurations(String text) {
+		return text.matches("\\d{1,3}(\\s*,\\s*\\d{1,3})*") && Arrays.stream(MatchConfig.parseDurations(text)).allMatch(duration -> duration >= 1 && duration <= 600);
+	}
+
+	private static int[] parseDurations(String text) {
+		return Arrays.stream(text.split("\\s*,\\s*")).mapToInt(Integer::parseInt).toArray();
+	}
+
+	// In minutes
+	public int[] getDurationChoices() {
+		return MatchConfig.parseDurations(this.durationChoices.get());
 	}
 
 	public static MatchConfig load() {
