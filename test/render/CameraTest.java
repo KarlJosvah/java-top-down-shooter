@@ -82,6 +82,16 @@ public class CameraTest {
 	}
 
 	@Test
+	public void screenToWorldIsTheOppositeOfTheDrawing() {
+		this.look(1500, 100, 1920, 1080, 1000, 7);
+		for(double progress: new double[] {0, 0.3, 1}) {
+			Point2D world = this.camera.toWorld(300, 900, CameraTest.PLAYER_X, CameraTest.PLAYER_Y, 1920, 1080, progress);
+			Point2D screen = this.camera.getTransform(CameraTest.PLAYER_X, CameraTest.PLAYER_Y, 1920, 1080, progress).transform(world, null);
+			assertEquals(0, screen.distance(300, 900), CameraTest.DELTA);
+		}
+	}
+
+	@Test
 	public void cameraIsDrawnBetweenTwoTicks() {
 		this.look(1280, 360, 1280, 720, 1000, 1);
 		double before = this.camera.getTransform(0, 0, 1280, 720, 0).getTranslateX();

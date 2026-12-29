@@ -25,6 +25,11 @@ public class PlayerRenderer {
 
 // ======================================================================================================================================================
 
+	// From the center of the player to its point, in world pixels
+	static double getPointDistance(Player player) {
+		return PlayerRenderer.POINT_X * player.getRadius();
+	}
+
 	public static void render(Graphics2D g, Player player, Color color, double tickProgress) {
 		Path2D shape = new Path2D.Double();
 		shape.moveTo(PlayerRenderer.BACK_X, -PlayerRenderer.HALF_HEIGHT);

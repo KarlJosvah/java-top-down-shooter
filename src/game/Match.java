@@ -29,9 +29,9 @@ public class Match {
 
 // ======================================================================================================================================================
 
-	// directionX and directionY: -1, 0 or 1
-	public void tick(double elapsedSecond, int directionX, int directionY) {
-		this.player.tick(elapsedSecond, directionX, directionY, this.map);
+	// directionX and directionY: -1, 0 or 1, aimAngle: in radians
+	public void tick(double elapsedSecond, int directionX, int directionY, double aimAngle) {
+		this.player.tick(elapsedSecond, directionX, directionY, aimAngle, this.map);
 	}
 
 // ======================================================================================================================================================

@@ -1,5 +1,9 @@
 package root;
 
+import java.awt.Point;
+import java.awt.Cursor;
+import java.awt.EventQueue;
+import java.awt.image.BufferedImage;
 import java.awt.Canvas;
 import java.awt.Insets;
 import java.awt.Toolkit;
@@ -36,6 +40,7 @@ public class Main extends JFrame {
 	public static final String TITLE = "Top Down Shooter";
 	private static final int MAX_CLOSE_SECONDS = 3;
 	private static final Logger LOGGER = Log.get(Main.class);
+	private static final Cursor HIDDEN_CURSOR = Toolkit.getDefaultToolkit().createCustomCursor(new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB), new Point(0, 0), "hidden");
 
 	public static volatile boolean DEBUG_KEY_LISTENER = false;
 	public static volatile boolean SYNC_TPS_FPS = false;
@@ -165,6 +170,11 @@ public class Main extends JFrame {
 
 	public PlayerConfig getPlayerConfig() {
 		return this.playerConfig;
+	}
+
+	// The cursor is hidden when something else is drawn at its place
+	public void setCursorVisible(boolean isVisible) {
+		EventQueue.invokeLater(() -> this.canvas.setCursor(isVisible ? null : Main.HIDDEN_CURSOR));
 	}
 
 	public MatchConfig getMatchConfig() {

@@ -36,6 +36,10 @@ public class GameLoop {
 		this.init();
 	}
 
+	public void setCursorVisible(boolean isVisible) {
+		this.mainFrame.setCursorVisible(isVisible);
+	}
+
 	public MatchConfig getMatchConfig() {
 		return this.mainFrame.getMatchConfig();
 	}

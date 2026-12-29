@@ -20,9 +20,11 @@ public class PlayerTest {
 	private final GridMap map = new GridMap(20, 20, 40);
 	private final Player player = new Player(400, 400, PlayerTest.SIZE, PlayerTest.SPEED);
 
+	private static final double ANGLE = 1.5;
+
 	private static void move(Player player, GridMap map, int directionX, int directionY, int nbTicks) {
 		for(int i = 0; i < nbTicks; i++) {
-			player.tick(PlayerTest.TICK, directionX, directionY, map);
+			player.tick(PlayerTest.TICK, directionX, directionY, PlayerTest.ANGLE, map);
 		}
 	}
 
@@ -54,9 +56,8 @@ public class PlayerTest {
 				PlayerTest.move(player, this.map, directionX, directionY, 50);
 				double expected = directionX == 0 && directionY == 0 ? 0 : PlayerTest.SPEED / 2;
 				assertEquals(expected, Math.hypot(player.getX() - 400, player.getY() - 400), PlayerTest.DELTA);
-				if(expected > 0) {
-					assertEquals(Math.atan2(directionY, directionX), player.getAngle(), PlayerTest.DELTA);
-				}
+				// Looking somewhere does not depend on moving
+				assertEquals(PlayerTest.ANGLE, player.getAngle(), 0);
 			}
 		}
 	}
@@ -130,7 +131,7 @@ public class PlayerTest {
 	public void aVeryLongTickDoesNotGoThroughAWall() {
 		this.map.addWall(15, 10);
 		this.map.addWall(15, 9);
-		this.player.tick(10, 1, 0, this.map);
+		this.player.tick(10, 1, 0, PlayerTest.ANGLE, this.map);
 		assertTrue(this.player.getX() <= 15 * 40 - PlayerTest.RADIUS + PlayerTest.DELTA);
 	}
 

@@ -48,7 +48,8 @@ public class MouseListenerMain extends MouseAdapter {
 
 	@Override
 	public void mouseEntered(MouseEvent event) {
-		// this.mainFrame.mouseEntered(event.getX(), event.getY());
+		// Also sent when the window opens under the cursor
+		this.mainFrame.mouseMoved(event.getX(), event.getY());
 	}
 
 	@Override

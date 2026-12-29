@@ -1,5 +1,6 @@
 package render;
 
+import java.awt.geom.Point2D;
 import java.awt.geom.AffineTransform;
 
 import config.MatchConfig;
@@ -52,18 +53,31 @@ public class Camera {
 	}
 
 	// Screen pixels for one world pixel. If the screen has another shape than the view, less is shown on one side.
-	private double getScale(int screenWidth, int screenHeight) {
+	public double getScale(int screenWidth, int screenHeight) {
 		return Math.max(screenWidth / this.viewWidth, screenHeight / this.viewHeight);
 	}
 
 	// From the world to the screen. tickProgress: from 0 (previous tick) to 1 (last tick)
 	public AffineTransform getTransform(double playerX, double playerY, int screenWidth, int screenHeight, double tickProgress) {
 		double scale = this.getScale(screenWidth, screenHeight);
-		double centerX = playerX + this.oldOffsetX + (this.offsetX - this.oldOffsetX) * tickProgress;
-		double centerY = playerY + this.oldOffsetY + (this.offsetY - this.oldOffsetY) * tickProgress;
+		Point2D center = this.getCenter(playerX, playerY, tickProgress);
 		AffineTransform result = AffineTransform.getTranslateInstance(screenWidth / 2.0, screenHeight / 2.0);
 		result.scale(scale, scale);
-		result.translate(-centerX, -centerY);
+		result.translate(-center.getX(), -center.getY());
 		return result;
+	}
+
+	// The opposite of getTransform, for one point of the screen
+	public Point2D toWorld(double x, double y, double playerX, double playerY, int screenWidth, int screenHeight, double tickProgress) {
+		double scale = this.getScale(screenWidth, screenHeight);
+		Point2D center = this.getCenter(playerX, playerY, tickProgress);
+		return new Point2D.Double(center.getX() + (x - screenWidth / 2.0) / scale, center.getY() + (y - screenHeight / 2.0) / scale);
+	}
+
+	// Point of the world shown at the center of the screen
+	private Point2D getCenter(double playerX, double playerY, double tickProgress) {
+		double x = playerX + this.oldOffsetX + (this.offsetX - this.oldOffsetX) * tickProgress;
+		double y = playerY + this.oldOffsetY + (this.offsetY - this.oldOffsetY) * tickProgress;
+		return new Point2D.Double(x, y);
 	}
 }

@@ -51,8 +51,8 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Map size presets, random by default, with a solid outer boundary
 - [x] Draw the pentagon player
 - [x] Normalized 8-direction movement and wall collision
-- [ ] Mouse aiming and reticle cursor
-- [ ] Faint fading white aim line
+- [x] Mouse aiming and reticle cursor
+- [x] Faint fading white aim line
 - [x] Camera driven by player position, cursor and gun range (use a placeholder range from the config until guns arrive in Phase 3)
 - [ ] Dodge: Space, 3 charges, cooldowns
 - [x] Run the simulation at a fixed tick rate, independent of rendering

@@ -5,6 +5,8 @@ import java.awt.Graphics2D;
 
 import java.awt.event.KeyEvent;
 
+import java.awt.geom.Point2D;
+
 import java.util.Random;
 import java.util.logging.Logger;
 
@@ -14,6 +16,7 @@ import game.GridMap;
 import game.MapSize;
 
 import render.Camera;
+import render.AimRenderer;
 import render.MapRenderer;
 import render.PlayerRenderer;
 
@@ -25,8 +28,9 @@ import root.gamestate.GameStateHandler;
 
 public class MatchState extends GameState {
 	private static final Logger LOGGER = Log.get(MatchState.class);
-	private static final String HELP_TEXT = "Match - WASD or arrows to move, Esc to end it";
+	private static final String HELP_TEXT = "Match - WASD or arrows to move, mouse to aim, Esc to end it";
 	private static final int HELP_HEIGHT = 24;
+	private static final double MIN_AIM_DISTANCE = 2;
 
 	// TODO Phase 2: the color chosen by the player
 	private static final Color PLAYER_COLOR = Function.getColorFromHex("#37C2FF");
@@ -43,6 +47,7 @@ public class MatchState extends GameState {
 	private boolean hasCursor = false;
 	private int cursorX = 0;
 	private int cursorY = 0;
+	private double aimAngle = 0;
 
 // ======================================================================================================================================================
 	@Override
@@ -54,6 +59,7 @@ public class MatchState extends GameState {
 		this.camera = new Camera(stateHandler.getMatchConfig());
 		this.gunRange = stateHandler.getMatchConfig().placeholderGunRange.get();
 		GridMap map = this.match.getMap();
+		stateHandler.setCursorVisible(false);
 		LOGGER.info("Map of " + map.getWidth() + " x " + map.getHeight() + " tiles, seed " + seed);
 	}
 
@@ -62,10 +68,29 @@ public class MatchState extends GameState {
 		// Opposite keys cancel each other
 		int directionX = this.keyDirection(KeyEvent.VK_D, KeyEvent.VK_RIGHT) - this.keyDirection(KeyEvent.VK_A, KeyEvent.VK_LEFT);
 		int directionY = this.keyDirection(KeyEvent.VK_S, KeyEvent.VK_DOWN) - this.keyDirection(KeyEvent.VK_W, KeyEvent.VK_UP);
-		this.match.tick(elapsedSecond, directionX, directionY);
-		if(this.hasCursor && this.screenWidth > 0 && this.screenHeight > 0) {
+		boolean canAim = this.hasCursor && this.screenWidth > 0 && this.screenHeight > 0;
+		if(canAim) {
+			this.updateAimAngle();
+		}
+		this.match.tick(elapsedSecond, directionX, directionY, this.aimAngle);
+		if(canAim) {
 			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.gunRange);
 		}
+	}
+
+	private void updateAimAngle() {
+		Player player = this.match.getPlayer();
+		Point2D cursor = this.getWorldCursor(1);
+		// Too close to the center of the player, the direction would jump around
+		if(cursor.distance(player.getX(), player.getY()) >= MatchState.MIN_AIM_DISTANCE) {
+			this.aimAngle = Math.atan2(cursor.getY() - player.getY(), cursor.getX() - player.getX());
+		}
+	}
+
+	// Point of the map under the cursor
+	private Point2D getWorldCursor(double tickProgress) {
+		Player player = this.match.getPlayer();
+		return this.camera.toWorld(this.cursorX, this.cursorY, player.getX(tickProgress), player.getY(tickProgress), this.screenWidth, this.screenHeight, tickProgress);
 	}
 
 	// 1 if one of the keys is held, else 0
@@ -83,6 +108,9 @@ public class MatchState extends GameState {
 		Graphics2D worldG = (Graphics2D) g.create(0, 0, renderWidth, renderHeight);
 		worldG.transform(this.camera.getTransform(player.getX(tickProgress), player.getY(tickProgress), renderWidth, renderHeight, tickProgress));
 		MapRenderer.render(worldG, this.match.getMap());
+		if(this.hasCursor) {
+			AimRenderer.renderLine(worldG, player, this.getWorldCursor(tickProgress), tickProgress);
+		}
 		PlayerRenderer.render(worldG, player, MatchState.PLAYER_COLOR, tickProgress);
 		worldG.dispose();
 
@@ -91,10 +119,15 @@ public class MatchState extends GameState {
 		g.fillRect((renderWidth - textWidth) / 2 - 10, 0, textWidth + 20, MatchState.HELP_HEIGHT);
 		g.setColor(Color.WHITE);
 		g.drawString(MatchState.HELP_TEXT, (renderWidth - textWidth) / 2, 16);
+
+		if(this.hasCursor) {
+			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight));
+		}
 	}
 
 	@Override
 	public void closeState() {
+		this.stateHandler.setCursorVisible(true);
 	}
 
 // ======================================================================================================================================================

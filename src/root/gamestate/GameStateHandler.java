@@ -21,11 +21,19 @@ public class GameStateHandler {
 	// Keys still held since a previous state: holding Enter or Esc must not go through several screens
 	private HashSet<Integer> keyIgnored = new HashSet<Integer>();
 
+	private boolean hasCursor = false;
+	private int cursorX = 0;
+	private int cursorY = 0;
+
 // ======================================================================================================================================================
 
 	public GameStateHandler(GameLoop gameLoop, GameState firstState) {
 		this.gameLoop = gameLoop;
 		this.changeState(firstState);
+	}
+
+	public void setCursorVisible(boolean isVisible) {
+		this.gameLoop.setCursorVisible(isVisible);
 	}
 
 	public MatchConfig getMatchConfig() {
@@ -52,6 +60,16 @@ public class GameStateHandler {
 		this.activeState = newState;
 		LOGGER.fine("Now in " + newState.getClass().getSimpleName());
 		this.init();
+		// The new state must not wait for the mouse to move to know where it is
+		if(this.hasCursor) {
+			this.activeState.mouseMoved(this.cursorX, this.cursorY);
+		}
+	}
+
+	private void saveCursor(int x, int y) {
+		this.hasCursor = true;
+		this.cursorX = x;
+		this.cursorY = y;
 	}
 
 	public void closeState() {
@@ -117,10 +135,12 @@ public class GameStateHandler {
 	}
 
 	public void mouseDragged(int x, int y) {
+		this.saveCursor(x, y);
 		this.activeState.mouseDragged(x, y);
 	}
 
 	public void mouseMoved(int x, int y) {
+		this.saveCursor(x, y);
 		this.activeState.mouseMoved(x, y);
 	}
 

@@ -12,6 +12,12 @@ public class GameStateHandlerTest {
 	private static class FakeState extends NewState {
 		private int nbKeyPressed = 0;
 		private int nbClosed = 0;
+		private String cursor = "";
+
+		@Override
+		public void mouseMoved(int x, int y) {
+			this.cursor = x + ", " + y;
+		}
 
 		@Override
 		public void keyPressed(int keyCode) {
@@ -68,6 +74,16 @@ public class GameStateHandlerTest {
 		this.handler.keyPressed(KeyEvent.VK_W);
 
 		assertEquals(1, this.second.nbKeyPressed);
+	}
+
+	@Test
+	public void newStateKnowsWhereTheCursorIs() {
+		this.handler.changeState(this.second);
+		assertEquals("", this.second.cursor);
+		this.handler.mouseMoved(1, 2);
+		this.handler.mouseDragged(30, 40);
+		this.handler.changeState(this.first);
+		assertEquals("30, 40", this.first.cursor);
 	}
 
 	@Test

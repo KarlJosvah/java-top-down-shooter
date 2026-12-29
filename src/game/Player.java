@@ -28,14 +28,14 @@ public class Player {
 // ======================================================================================================================================================
 
 	// directionX and directionY: -1, 0 or 1. Diagonals are not faster.
-	void tick(double elapsedSecond, int directionX, int directionY, GridMap map) {
+	// aimAngle: where to look, in radians
+	void tick(double elapsedSecond, int directionX, int directionY, double aimAngle, GridMap map) {
+		this.angle = aimAngle;
 		this.oldX = this.x;
 		this.oldY = this.y;
 		if(directionX == 0 && directionY == 0) {
 			return;
 		}
-		// TODO Phase 1: face the mouse instead
-		this.angle = Math.atan2(directionY, directionX);
 		double distance = this.speed * elapsedSecond;
 		double length = Math.hypot(directionX, directionY);
 		this.move(directionX / length * distance, directionY / length * distance, map);
