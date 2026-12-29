@@ -96,9 +96,9 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 ## Phase 4: Field of View
 
-- [ ] Vision cone blocked by walls
-- [ ] Make cone angle and range configurable, ready for scopes and 360° FOV
-- [ ] Dim everything outside it and hide enemies, projectiles and items there
+- [x] Vision cone blocked by walls
+- [x] Make cone angle and range configurable, ready for scopes and 360° FOV
+- [x] Dim everything outside it and hide enemies, projectiles and items there
 - [ ] Have the host send each client only what that player can see, plus nearby guns for the pickup prompt
 
 **Done when:** enemies behind walls or outside the cone are never shown.

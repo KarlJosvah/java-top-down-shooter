@@ -15,10 +15,14 @@ import tools.Function;
 
 import game.Score;
 import game.Player;
+import game.Bullet;
 import game.GunState;
 import game.LifeState;
 import game.MatchView;
+import game.FieldOfView;
 import game.PlayerInput;
+
+import config.MatchConfig;
 
 import net.Client;
 import net.MatchEnd;
@@ -27,6 +31,7 @@ import net.PlayerEvent;
 
 import render.Camera;
 import render.AimRenderer;
+import render.FovRenderer;
 import render.MapRenderer;
 import render.BulletRenderer;
 import render.PlayerRenderer;
@@ -201,24 +206,14 @@ public class MatchState extends GameState {
 		Graphics2D worldG = (Graphics2D) g.create(0, 0, renderWidth, renderHeight);
 		worldG.transform(this.camera.getTransform(player.getX(tickProgress), player.getY(tickProgress), renderWidth, renderHeight, tickProgress));
 		MapRenderer.render(worldG, this.match.getMap());
+		MatchConfig config = this.match.getConfig();
+		FieldOfView view = new FieldOfView(this.match.getMap(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), config.fovAngle.get(), config.fovDistance.get());
+		FovRenderer.render(worldG, view, config.darkness.get());
+		this.renderSeen(worldG, view, tickProgress);
 		if(this.hasCursor) {
 			AimRenderer.renderLine(worldG, player, this.getWorldCursor(tickProgress), tickProgress);
 		}
-		// Under the players: a bullet starts at the center of its shooter
-		for(MatchView.BulletView view: this.match.getBullets()) {
-			if(view.isFlying()) {
-				BulletRenderer.render(worldG, view.getBullet(), tickProgress);
-			}
-		}
-		for(Map.Entry<Integer, Player> other: this.match.getOthers().entrySet()) {
-			this.renderPlayer(worldG, other.getKey(), other.getValue(), tickProgress);
-		}
 		this.renderPlayer(worldG, this.session.getClient().getPlayerId(), player, tickProgress);
-		for(MatchView.BulletView view: this.match.getBullets()) {
-			if(view.getImpactProgress() >= 0) {
-				BulletRenderer.renderImpact(worldG, view.getBullet(), view.getImpactProgress());
-			}
-		}
 		this.hitFeedback.renderArrows(worldG, player, tickProgress);
 		worldG.dispose();
 		this.hitFeedback.renderFlash(g, renderWidth, renderHeight);
@@ -240,6 +235,40 @@ public class MatchState extends GameState {
 		if(this.hasCursor) {
 			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight));
 		}
+	}
+
+	// Everything that is hidden outside of the field of view
+	// TODO Phase 5: also the items
+	private void renderSeen(Graphics2D worldG, FieldOfView view, double tickProgress) {
+		boolean isHiding = this.match.getConfig().hideOutsideFov.get();
+		Graphics2D g = (Graphics2D) worldG.create();
+		if(isHiding) {
+			// Someone half behind a wall is half drawn
+			g.clip(view.getShape());
+		}
+		// Under the players: a bullet starts at the center of its shooter
+		for(MatchView.BulletView bullet: this.match.getBullets()) {
+			if(bullet.isFlying()) {
+				BulletRenderer.render(g, bullet.getBullet(), tickProgress);
+			}
+		}
+		for(Map.Entry<Integer, Player> other: this.match.getOthers().entrySet()) {
+			this.renderPlayer(g, other.getKey(), other.getValue(), tickProgress);
+		}
+		g.dispose();
+		// Not cut: half of the circle is on the wall
+		for(MatchView.BulletView bullet: this.match.getBullets()) {
+			if(bullet.getImpactProgress() >= 0 && (!isHiding || MatchState.isImpactSeen(bullet.getBullet(), view))) {
+				BulletRenderer.renderImpact(worldG, bullet.getBullet(), bullet.getImpactProgress());
+			}
+		}
+	}
+
+	// Just before the wall, which is not in the field of view
+	private static boolean isImpactSeen(Bullet bullet, FieldOfView view) {
+		double x = bullet.getX(1) - Math.cos(bullet.getAngle()) * Bullet.RADIUS;
+		double y = bullet.getY(1) - Math.sin(bullet.getAngle()) * Bullet.RADIUS;
+		return view.getShape().contains(x, y);
 	}
 
 	// Hides the match: a dead player cannot watch the others

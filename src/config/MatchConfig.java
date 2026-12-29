@@ -49,6 +49,9 @@ public class MatchConfig extends Config {
 
 	public final GunSettings pistol = new GunSettings(this, "pistol", 500, 1200, 25, 30, 50, 5, false, 12, 1.2, 60);
 
+	public final Setting<Double> fovAngle = this.addDouble("view.fov-angle", 100, 10, 360, "Width of the field of view in degrees, 360 to see all around");
+	public final Setting<Double> fovDistance = this.addDouble("view.fov-distance", 900, 50, 10000, "How far a player sees, in pixels");
+	public final Setting<Double> darkness = this.addDouble("view.darkness", 60, 0, 100, "How dark it is outside the field of view, in percent, 100 for black");
 	public final Setting<Boolean> hideOutsideFov = this.addBoolean("view.hide-outside-fov", true, "Hide enemies, projectiles and items outside the field of view");
 
 	public final Setting<Integer> viewWidth = this.addInt("view.width", 1280, 320, 7680, "Width of the visible part of the map in pixels, the same on every screen");

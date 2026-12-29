@@ -121,9 +121,10 @@ A pentagon: essentially a square plus a triangular point showing the facing dire
   - Range of the active gun
 
 ### 4.6 Field of View
-- Players see only in the direction they are facing.
+- Players see only in the direction they are facing: 100° wide and 900 pixels far by default. Walls hide what is behind them.
 - Everything else is darkened: visibility is greatly reduced, but not fully black.
 - Enemies, projectiles and items outside the FOV are hidden. Only the dimmed map (walls and destructibles) is visible.
+- An enemy partly behind a wall is partly drawn.
 - The gun pickup prompt (see 5.3) depends on distance only, so it also lists nearby guns outside the FOV.
 
 ## 5. Combat
