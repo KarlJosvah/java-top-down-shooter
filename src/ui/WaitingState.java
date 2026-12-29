@@ -6,9 +6,9 @@ import config.PlayerConfig;
 
 import net.Client;
 import net.Protocol;
-import net.FoundServer;
 import net.JoinRefused;
 
+import root.gamestate.GameState;
 import root.gamestate.MenuState;
 import root.gamestate.GameStateHandler;
 
@@ -16,13 +16,18 @@ import root.gamestate.GameStateHandler;
 public class WaitingState extends MenuState {
 	private static final String LEAVE = "Leave";
 
-	private final FoundServer server;
+	private final String host;
+	private final int port;
+	private final GameState previousState;
 	private Session session = null;
 	private boolean isMatchEntered = false;
 
-	public WaitingState(FoundServer server) {
-		super(server.getInfo().getSettings().getName(), WaitingState.LEAVE);
-		this.server = server;
+	// previousState: where to go back
+	public WaitingState(String title, String host, int port, GameState previousState) {
+		super(title, WaitingState.LEAVE);
+		this.host = host;
+		this.port = port;
+		this.previousState = previousState;
 	}
 
 // ======================================================================================================================================================
@@ -31,7 +36,7 @@ public class WaitingState extends MenuState {
 	public void init(GameStateHandler stateHandler) {
 		super.init(stateHandler);
 		PlayerConfig config = stateHandler.getPlayerConfig();
-		Client client = new Client(this.server.getAddress(), this.server.getInfo().getPort(), stateHandler.getMatchConfig().connectionTimeout.get(), config.name.get(), config.getColorValue());
+		Client client = new Client(this.host, this.port, stateHandler.getMatchConfig().connectionTimeout.get(), config.name.get(), config.getColorValue());
 		this.session = new Session(null, client);
 	}
 
@@ -91,7 +96,7 @@ public class WaitingState extends MenuState {
 
 	@Override
 	protected void escapePressed() {
-		this.changeState(new ServerListState());
+		this.changeState(this.previousState);
 	}
 
 	@Override

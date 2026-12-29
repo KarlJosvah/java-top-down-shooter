@@ -26,7 +26,7 @@ Prompt the player only for:
 | Action | Details |
 |---|---|
 | Create server | Enter a server name (up to 24 characters) and select the match duration. Map size is selectable (random by default). |
-| Join server | Lists all existing servers on the LAN. The host's IP address can also be typed in, for networks that block discovery. |
+| Join server | Lists all existing servers on the LAN. The host's IP address can also be typed in, for networks that block discovery. The host sees it on the waiting screen, with the port if it is not the usual one (`192.168.1.20:46251`). |
 
 - The host can start the game at any time.
 - Players can join after the start, up to the limit of 10.

@@ -5,9 +5,11 @@ import java.awt.Color;
 import java.awt.Shape;
 import java.awt.Graphics2D;
 
+import java.util.function.Predicate;
+
 import config.PlayerConfig;
 
-// A box to write a name in
+// A box to write a short text in
 class TextField {
 	private static final Color BOX_COLOR = new Color(40, 40, 40);
 	private static final Color TEXT_COLOR = Color.WHITE;
@@ -15,11 +17,18 @@ class TextField {
 	private static final int MARGIN = 8;
 
 	private final int maxLength;
+	private final Predicate<Character> isAllowed;
 	private String text = "";
 	private double blinkTime = 0;
 
+	// For a name
 	TextField(int maxLength) {
+		this(maxLength, PlayerConfig::isNameCharacter);
+	}
+
+	TextField(int maxLength, Predicate<Character> isAllowed) {
 		this.maxLength = maxLength;
+		this.isAllowed = isAllowed;
 	}
 
 // ======================================================================================================================================================
@@ -53,7 +62,7 @@ class TextField {
 // ======================================================================================================================================================
 
 	void type(char character) {
-		if(PlayerConfig.isNameCharacter(character) && this.text.length() < this.maxLength) {
+		if(this.isAllowed.test(character) && this.text.length() < this.maxLength) {
 			this.text += character;
 			this.blinkTime = 0;
 		}
