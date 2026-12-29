@@ -28,7 +28,7 @@ import root.gamestate.GameStateHandler;
 
 public class MatchState extends GameState {
 	private static final Logger LOGGER = Log.get(MatchState.class);
-	private static final String HELP_TEXT = "Match - WASD or arrows to move, mouse to aim, Esc to end it";
+	private static final String HELP_TEXT = "Match - WASD or arrows to move, mouse to aim, Esc to end it, Space to dodge: ";
 	private static final int HELP_HEIGHT = 24;
 	private static final double MIN_AIM_DISTANCE = 2;
 
@@ -48,6 +48,9 @@ public class MatchState extends GameState {
 	private int cursorX = 0;
 	private int cursorY = 0;
 	private double aimAngle = 0;
+	// Windows repeats a held key: a dodge only starts when Space goes down
+	private boolean isDodgeKeyHeld = false;
+	private boolean isDodgeAsked = false;
 
 // ======================================================================================================================================================
 	@Override
@@ -72,7 +75,9 @@ public class MatchState extends GameState {
 		if(canAim) {
 			this.updateAimAngle();
 		}
-		this.match.tick(elapsedSecond, directionX, directionY, this.aimAngle);
+		this.match.tick(elapsedSecond, directionX, directionY, this.aimAngle, this.isDodgeAsked);
+		this.isDodgeAsked = false;
+		this.isDodgeKeyHeld = this.isKeyDown(KeyEvent.VK_SPACE);
 		if(canAim) {
 			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.gunRange);
 		}
@@ -114,11 +119,13 @@ public class MatchState extends GameState {
 		PlayerRenderer.render(worldG, player, MatchState.PLAYER_COLOR, tickProgress);
 		worldG.dispose();
 
-		int textWidth = g.getFontMetrics().stringWidth(MatchState.HELP_TEXT);
+		// TODO Phase 7: show the dodges in the HUD
+		String helpText = MatchState.HELP_TEXT + player.getDodgeCharges();
+		int textWidth = g.getFontMetrics().stringWidth(helpText);
 		g.setColor(MatchState.HELP_BACKGROUND_COLOR);
 		g.fillRect((renderWidth - textWidth) / 2 - 10, 0, textWidth + 20, MatchState.HELP_HEIGHT);
 		g.setColor(Color.WHITE);
-		g.drawString(MatchState.HELP_TEXT, (renderWidth - textWidth) / 2, 16);
+		g.drawString(helpText, (renderWidth - textWidth) / 2, 16);
 
 		if(this.hasCursor) {
 			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight));
@@ -136,6 +143,9 @@ public class MatchState extends GameState {
 		if(keyCode == KeyEvent.VK_ESCAPE) {
 			// TODO Phase 7: open the pause menu instead
 			this.changeState(new ResultsState());
+		} else if(keyCode == KeyEvent.VK_SPACE && !this.isDodgeKeyHeld) {
+			this.isDodgeKeyHeld = true;
+			this.isDodgeAsked = true;
 		}
 	}
 

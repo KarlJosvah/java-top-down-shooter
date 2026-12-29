@@ -8,6 +8,7 @@ public class Player {
 
 	private final double radius;
 	private final double speed;
+	private final Dodge dodge;
 
 	private double x;
 	private double y;
@@ -16,29 +17,40 @@ public class Player {
 	private double angle = 0;
 
 	// collisionSize: diameter in pixels, speed: pixels per second
-	Player(double x, double y, double collisionSize, double speed) {
+	Player(double x, double y, double collisionSize, double speed, Dodge dodge) {
 		this.x = x;
 		this.y = y;
 		this.oldX = x;
 		this.oldY = y;
 		this.radius = collisionSize / 2;
 		this.speed = speed;
+		this.dodge = dodge;
 	}
 
 // ======================================================================================================================================================
 
 	// directionX and directionY: -1, 0 or 1. Diagonals are not faster.
-	// aimAngle: where to look, in radians
-	void tick(double elapsedSecond, int directionX, int directionY, double aimAngle, GridMap map) {
+	// aimAngle: where to look, in radians, isDodging: starts a dodge in the direction of the movement
+	void tick(double elapsedSecond, int directionX, int directionY, double aimAngle, boolean isDodging, GridMap map) {
 		this.angle = aimAngle;
 		this.oldX = this.x;
 		this.oldY = this.y;
-		if(directionX == 0 && directionY == 0) {
-			return;
-		}
-		double distance = this.speed * elapsedSecond;
+
+		boolean isMoving = directionX != 0 || directionY != 0;
 		double length = Math.hypot(directionX, directionY);
-		this.move(directionX / length * distance, directionY / length * distance, map);
+		this.dodge.tickCooldowns(elapsedSecond);
+		if(isDodging && isMoving) {
+			this.dodge.start(directionX / length, directionY / length);
+		}
+
+		// The direction cannot change during a dodge. When it ends, the rest of the tick is a normal move.
+		double dodgeSecond = this.dodge.use(elapsedSecond);
+		double dodgeDistance = this.dodge.getSpeed() * dodgeSecond;
+		this.move(this.dodge.getDirectionX() * dodgeDistance, this.dodge.getDirectionY() * dodgeDistance, map);
+		if(isMoving) {
+			double distance = this.speed * (elapsedSecond - dodgeSecond);
+			this.move(directionX / length * distance, directionY / length * distance, map);
+		}
 	}
 
 	// Slides along the walls. Small steps, so that a fast move cannot go through a wall.
@@ -115,6 +127,11 @@ public class Player {
 
 	public double getRadius() {
 		return this.radius;
+	}
+
+	// Dodges that can be used now
+	public int getDodgeCharges() {
+		return this.dodge.countCharges();
 	}
 
 	// In radians: 0 is to the right, and it turns clockwise

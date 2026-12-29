@@ -38,6 +38,8 @@ public class MatchConfig extends Config {
 
 	public final Setting<Integer> dodgeCharges = this.addInt("dodge.charges", 3, 0, 20, "Number of dodge charges");
 	public final Setting<Double> dodgeCooldown = this.addDouble("dodge.cooldown", 3, 0, 60, "Seconds before a used charge comes back");
+	public final Setting<Double> dodgeDistance = this.addDouble("dodge.distance", 160, 0, 2000, "Length of a dodge in pixels");
+	public final Setting<Double> dodgeDuration = this.addDouble("dodge.duration", 0.15, 0.01, 2, "Seconds that a dodge takes");
 	public final Setting<Boolean> dodgeInvulnerability = this.addBoolean("dodge.invulnerability", false, "No damage taken during a dodge");
 
 	public final Setting<Boolean> hideOutsideFov = this.addBoolean("view.hide-outside-fov", true, "Hide enemies, projectiles and items outside the field of view");

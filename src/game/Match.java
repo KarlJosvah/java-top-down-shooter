@@ -24,14 +24,14 @@ public class Match {
 			y = 1 + random.nextInt(map.getHeight() - 2);
 		} while(map.isWall(x, y) || map.isWall(x + 1, y) || map.isWall(x, y + 1) || map.isWall(x + 1, y + 1));
 		int size = map.getTileSize();
-		return new Player((x + 1) * size, (y + 1) * size, config.collisionSize.get(), config.movementSpeed.get());
+		return new Player((x + 1) * size, (y + 1) * size, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config));
 	}
 
 // ======================================================================================================================================================
 
-	// directionX and directionY: -1, 0 or 1, aimAngle: in radians
-	public void tick(double elapsedSecond, int directionX, int directionY, double aimAngle) {
-		this.player.tick(elapsedSecond, directionX, directionY, aimAngle, this.map);
+	// directionX and directionY: -1, 0 or 1, aimAngle: in radians, isDodging: true to start a dodge
+	public void tick(double elapsedSecond, int directionX, int directionY, double aimAngle, boolean isDodging) {
+		this.player.tick(elapsedSecond, directionX, directionY, aimAngle, isDodging, this.map);
 	}
 
 // ======================================================================================================================================================

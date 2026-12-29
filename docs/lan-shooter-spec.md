@@ -72,7 +72,7 @@ A pentagon: essentially a square plus a triangular point showing the facing dire
 | Shield | Starts at 20, maximum 50. Absorbs damage before HP and does not regenerate. |
 | Dodge charges | 3, each returning after a 3-second cooldown |
 
-**Dodge:** a quick dash in the movement direction, with no invulnerability.
+**Dodge:** a quick dash in the movement direction, with no invulnerability. The direction cannot change during a dodge. Standing still, Space does nothing and uses no charge.
 
 ### 4.3 Movement and Controls
 2D movement including diagonals (normalized, so diagonals are not faster). No sprint, no jump, limited dodge.

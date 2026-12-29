@@ -18,13 +18,13 @@ public class PlayerTest {
 
 	// 20 x 20 tiles of 40 pixels, empty inside
 	private final GridMap map = new GridMap(20, 20, 40);
-	private final Player player = new Player(400, 400, PlayerTest.SIZE, PlayerTest.SPEED);
+	private final Player player = new Player(400, 400, PlayerTest.SIZE, PlayerTest.SPEED, new Dodge(new MatchConfig()));
 
 	private static final double ANGLE = 1.5;
 
 	private static void move(Player player, GridMap map, int directionX, int directionY, int nbTicks) {
 		for(int i = 0; i < nbTicks; i++) {
-			player.tick(PlayerTest.TICK, directionX, directionY, PlayerTest.ANGLE, map);
+			player.tick(PlayerTest.TICK, directionX, directionY, PlayerTest.ANGLE, false, map);
 		}
 	}
 
@@ -52,7 +52,7 @@ public class PlayerTest {
 	public void allDirectionsHaveTheSameSpeed() {
 		for(int directionX = -1; directionX <= 1; directionX++) {
 			for(int directionY = -1; directionY <= 1; directionY++) {
-				Player player = new Player(400, 400, PlayerTest.SIZE, PlayerTest.SPEED);
+				Player player = new Player(400, 400, PlayerTest.SIZE, PlayerTest.SPEED, new Dodge(new MatchConfig()));
 				PlayerTest.move(player, this.map, directionX, directionY, 50);
 				double expected = directionX == 0 && directionY == 0 ? 0 : PlayerTest.SPEED / 2;
 				assertEquals(expected, Math.hypot(player.getX() - 400, player.getY() - 400), PlayerTest.DELTA);
@@ -113,7 +113,7 @@ public class PlayerTest {
 		for(double speed: new double[] {50, 300, 2000}) {
 			for(long seed = 0; seed < 10; seed++) {
 				GridMap map = MapGenerator.generate(new MatchConfig(), MapSize.SMALL, seed);
-				Player player = new Player(80, 80, PlayerTest.SIZE, speed);
+				Player player = new Player(80, 80, PlayerTest.SIZE, speed, new Dodge(new MatchConfig()));
 				Random random = new Random(seed);
 				for(int i = 0; i < 200; i++) {
 					int directionX = random.nextInt(3) - 1;
@@ -131,8 +131,78 @@ public class PlayerTest {
 	public void aVeryLongTickDoesNotGoThroughAWall() {
 		this.map.addWall(15, 10);
 		this.map.addWall(15, 9);
-		this.player.tick(10, 1, 0, PlayerTest.ANGLE, this.map);
+		this.player.tick(10, 1, 0, PlayerTest.ANGLE, false, this.map);
 		assertTrue(this.player.getX() <= 15 * 40 - PlayerTest.RADIUS + PlayerTest.DELTA);
+	}
+
+	private void dodge(int directionX, int directionY) {
+		this.player.tick(PlayerTest.TICK, directionX, directionY, PlayerTest.ANGLE, true, this.map);
+	}
+
+	@Test
+	public void dodgeIsAFastMoveOfTheRightLength() {
+		// 15 ticks of dodge, without holding the direction after the first one
+		this.dodge(1, 0);
+		PlayerTest.move(this.player, this.map, 0, 0, 13);
+		assertTrue(this.player.getX() < 560 - 1);
+		PlayerTest.move(this.player, this.map, 0, 0, 1);
+		assertEquals(560, this.player.getX(), PlayerTest.DELTA);
+		PlayerTest.move(this.player, this.map, 0, 0, 10);
+		assertEquals(560, this.player.getX(), PlayerTest.DELTA);
+		assertEquals(400, this.player.getY(), PlayerTest.DELTA);
+	}
+
+	@Test
+	public void diagonalDodgeIsNotLonger() {
+		this.dodge(-1, 1);
+		PlayerTest.move(this.player, this.map, 0, 0, 20);
+		assertEquals(160, Math.hypot(this.player.getX() - 400, this.player.getY() - 400), PlayerTest.DELTA);
+	}
+
+	@Test
+	public void directionCannotChangeDuringADodge() {
+		this.dodge(1, 0);
+		PlayerTest.move(this.player, this.map, 0, 1, 14);
+		assertEquals(560, this.player.getX(), PlayerTest.DELTA);
+		assertEquals(400, this.player.getY(), PlayerTest.DELTA);
+		PlayerTest.move(this.player, this.map, 0, 1, 1);
+		assertEquals(403, this.player.getY(), PlayerTest.DELTA);
+	}
+
+	@Test
+	public void dodgeWithoutMovingUsesNothing() {
+		this.dodge(0, 0);
+		assertEquals(400, this.player.getX(), 0);
+		assertEquals(3, this.player.getDodgeCharges());
+	}
+
+	@Test
+	public void eachChargeComesBackAfterItsOwnCooldown() {
+		// Asking during a dodge uses nothing: one dodge starts every 15 ticks, until there are no charges left
+		for(int i = 0; i < 100; i++) {
+			this.dodge(i % 2 == 0 ? 1 : -1, 0);
+			assertEquals(i < 15 ? 2 : i < 30 ? 1 : 0, this.player.getDodgeCharges());
+		}
+		// Used at the ticks 0, 15 and 30, and back 300 ticks later
+		for(int i = 100; i < 400; i++) {
+			PlayerTest.move(this.player, this.map, 0, 0, 1);
+			assertEquals("tick " + i, i < 300 ? 0 : i < 315 ? 1 : i < 330 ? 2 : 3, this.player.getDodgeCharges());
+		}
+	}
+
+	@Test
+	public void dodgeNeverEntersAWall() {
+		for(long seed = 0; seed < 10; seed++) {
+			GridMap map = MapGenerator.generate(new MatchConfig(), MapSize.SMALL, seed);
+			Random random = new Random(seed);
+			Player player = new Player(80, 80, PlayerTest.SIZE, PlayerTest.SPEED, new Dodge(new MatchConfig()));
+			for(int i = 0; i < 4000; i++) {
+				// Always moving to the same side for a while, to meet walls
+				int directionX = (i / 100 + (int) seed) % 3 - 1;
+				player.tick(PlayerTest.TICK, directionX, random.nextInt(3) - 1, PlayerTest.ANGLE, true, map);
+				PlayerTest.checkOutOfWalls(player, map);
+			}
+		}
 	}
 
 	@Test
