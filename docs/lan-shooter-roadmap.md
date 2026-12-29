@@ -13,25 +13,34 @@ Companion to `lan-shooter-spec.md`. Finish each phase's **Done when** check befo
 
 These are proposals, not spec requirements. Confirm them in Phase 0.
 
-| Area                                     | Choice                |
-| ---------------------------------------- | --------------------- |
-| Game loop, state, input                  | `naga-engine`         |
-| Rendering                                | Java2D                |
-| Reliable messages (join, events, scores) | TCP                   |
-| Frequent messages (input, positions)     | UDP                   |
-| Server discovery                         | UDP broadcast         |
-| Sound (flashbang only)                   | `javax.sound.sampled` |
+| Area                                     | Choice                                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| Window                                   | Swing `JFrame` with an AWT `Canvas`                                                     |
+| Game loop                                | Dedicated thread, fixed time step, timed with `System.nanoTime()`                       |
+| Screens (name, lobby, match, results)    | Own small screen manager                                                                |
+| Input                                    | AWT key, mouse, mouse motion and mouse wheel listeners, queued for the game loop thread |
+| Rendering                                | Java2D (`Graphics2D`) with a `BufferStrategy`                                           |
+| Reliable messages (join, events, scores) | TCP (`java.net.Socket`)                                                                 |
+| Frequent messages (input, positions)     | UDP (`java.net.DatagramSocket`)                                                         |
+| Server discovery                         | UDP broadcast                                                                           |
+| Sound (flashbang only)                   | `javax.sound.sampled`                                                                   |
+| Config file                              | `.properties` file (`java.util.Properties`), with section names as key prefixes         |
+| Logging                                  | `java.util.logging`                                                                     |
+| Unit tests                               | JUnit (development only, not shipped with the game)                                     |
 
 ## Phase 0: Foundation
 
-- [ ] Set up the project and build tool, and add `naga-engine-v0.2.0.jar`
+- [ ] Set up the project and build tool, with no runtime dependencies beyond the JDK
 - [ ] Set up version control
-- [ ] Review what `naga-engine` already provides before writing any new system
-- [ ] Learn the engine's loop, state and input APIs with a small test window
-- [ ] Define packages: `core`, `net`, `render`, `ui`, `config`
+- [ ] Define packages: `core`, `input`, `net`, `render`, `ui`, `config`
+- [ ] Create the window, with fullscreen, borderless and windowed modes (windowed lets two clients run on one PC)
+- [ ] Build the game loop: fixed-rate simulation ticks, with rendering at its own rate
+- [ ] Build input handling: keys, mouse buttons, movement and wheel, with Ctrl combinations
+- [ ] Make Tab reach the game (disable focus traversal), and release all held keys when the window loses focus
 - [ ] Create the config loader, with the sections from the spec, defaults and validation
 - [ ] Separate host match rules from each player's controls and display preferences
-- [ ] Set up the screen flow: name, lobby, match, results
+- [ ] Build the screen manager and screen flow: name, lobby, match, results
+- [ ] Shut down cleanly on every exit path, so sockets close and other players are notified
 - [ ] Set up debug logging and a unit test framework
 
 **Done when:** a window opens, runs a fixed-rate loop, reads input and loads the config.

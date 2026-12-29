@@ -2,8 +2,7 @@
 
 ## 1. Overview
 
-- **Language:** Java
-- **Engine:** `@lib/naga-engine-v0.2.0.jar`
+- **Language:** Java, using only the standard library (JDK)
 - **Genre:** Top-down 2D shooter, played over LAN
 - **Art style:** Basic low-poly shapes only
 - **Max players:** 10
@@ -12,7 +11,7 @@
 - **Sound:** no sound effects for now, except the flashbang's high-pitched tone
 
 ### Technical Notes
-`naga-engine` currently provides only game state handling, the game loop lifecycle and input handling. Everything else, including rendering and LAN networking, must be built as part of the game. (review what's available first)
+Everything is built from scratch as part of the game: window, game loop, screen handling, input, rendering, sound and LAN networking. No game engine or external runtime library is used.
 
 ## 2. Game Flow
 
@@ -337,4 +336,4 @@ The **host's config governs the match** and is sent to players when they join. O
 | Section | Settings |
 |---|---|
 | `controls` | Key and mouse bindings |
-| `display` | Window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength |
+| `display` | Window mode (fullscreen, borderless or windowed), window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength |
