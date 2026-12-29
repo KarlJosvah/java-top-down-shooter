@@ -166,7 +166,6 @@ public class Server {
 			return;
 		}
 		JoinRequest request = (JoinRequest) message;
-		// TODO Phase 2: also refuse when the name is taken
 		if(request.getVersion() != Protocol.VERSION) {
 			this.refuse(connection, JoinRefused.Reason.OTHER_VERSION);
 		} else if(!PlayerConfig.isValidName(request.getName())) {
@@ -174,7 +173,7 @@ public class Server {
 		} else if(this.players.size() >= this.playerLimit) {
 			this.refuse(connection, JoinRefused.Reason.SERVER_FULL);
 		} else {
-			RemotePlayer player = new RemotePlayer(this.nextPlayerId++, request.getName(), request.getColor(), connection, this.keyRandom.nextLong());
+			RemotePlayer player = new RemotePlayer(this.nextPlayerId++, this.createFreeName(request.getName()), request.getColor(), connection, this.keyRandom.nextLong());
 			connection.send(new JoinAccepted(player.getId(), player.getKey()));
 			for(RemotePlayer other: this.players) {
 				connection.send(other.createInfo());
@@ -187,6 +186,27 @@ public class Server {
 			}
 			LOGGER.info(player.getName() + " joined from " + connection);
 		}
+	}
+
+	// Two players never have the same name: the second Bob becomes Bob 2
+	private String createFreeName(String wantedName) {
+		String name = wantedName.trim();
+		String result = name;
+		for(int number = 2; this.isNameTaken(result); number++) {
+			String end = " " + number;
+			int length = Math.min(name.length(), PlayerConfig.MAX_NAME_LENGTH - end.length());
+			result = name.substring(0, length).trim() + end;
+		}
+		return result;
+	}
+
+	private boolean isNameTaken(String name) {
+		for(RemotePlayer player: this.players) {
+			if(player.getName().equalsIgnoreCase(name)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void sendToAll(Message message) {

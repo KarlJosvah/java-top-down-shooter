@@ -6,6 +6,7 @@ import config.PlayerConfig;
 
 import net.Client;
 import net.Protocol;
+import net.PlayerInfo;
 import net.JoinRefused;
 
 import root.gamestate.GameState;
@@ -62,7 +63,10 @@ public class WaitingState extends MenuState {
 		g.setFont(MenuState.TEXT_FONT);
 		g.setColor(isFine ? MenuState.HELP_COLOR : MenuState.ERROR_COLOR);
 		MenuState.drawCentered(g, this.getStatusText(), centerX, centerY - 10);
-		this.renderOptions(g, centerX, centerY + 60);
+		g.setFont(MenuState.HELP_FONT);
+		g.setColor(MenuState.HELP_COLOR);
+		MenuState.drawCentered(g, this.getDetailText(), centerX, centerY + 15);
+		this.renderOptions(g, centerX, centerY + 75);
 	}
 
 	private String getStatusText() {
@@ -78,6 +82,22 @@ public class WaitingState extends MenuState {
 			default:
 				return "The server is closed.";
 		}
+	}
+
+	// Under the status, can be empty
+	private String getDetailText() {
+		Client client = this.session.getClient();
+		if(client.getState() == Client.State.FAILED) {
+			return "Is it still open? Is the address right? Does the firewall of the host allow Java?";
+		}
+		if(client.getState() == Client.State.REFUSED && client.getRefusal().getReason() == JoinRefused.Reason.SERVER_FULL) {
+			return "Try again when a player has left.";
+		}
+		PlayerInfo own = client.getPlayer(client.getPlayerId());
+		if(client.getState() == Client.State.JOINED && own != null && !own.getName().equals(this.stateHandler.getPlayerConfig().name.get().trim())) {
+			return "Your name is already used here: you are " + own.getName() + ".";
+		}
+		return "";
 	}
 
 	private static String getRefusalText(JoinRefused refusal) {

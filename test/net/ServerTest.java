@@ -96,6 +96,24 @@ public class ServerTest {
 	}
 
 	@Test
+	public void sameNamesGetANumber() throws Exception {
+		String[] wanted = {"Bob", "bob", " Bob ", "Bob 2", "Abcdefghijklmnop", "Abcdefghijklmnop", "Abcdefghijklm op", "abcdefghijklm op"};
+		String[] given = {"Bob", "bob 2", "Bob 3", "Bob 2 2", "Abcdefghijklmnop", "Abcdefghijklmn 2", "Abcdefghijklm op", "abcdefghijklm 2"};
+		for(int i = 0; i < wanted.length; i++) {
+			Client client = this.join(wanted[i]);
+			// Also told to the player
+			this.waitFor(() -> client.getPlayer(client.getPlayerId()) != null);
+			assertEquals(given[i], client.getPlayer(client.getPlayerId()).getName());
+		}
+		// A name is free again when its player leaves
+		this.clients.get(0).close();
+		this.waitFor(() -> this.server.getPlayers().size() == wanted.length - 1);
+		Client next = this.join("Bob");
+		this.waitFor(() -> next.getPlayer(next.getPlayerId()) != null);
+		assertEquals("Bob", next.getPlayer(next.getPlayerId()).getName());
+	}
+
+	@Test
 	public void nothingChangesOutsideOfTheTicks() throws Exception {
 		Client client = this.join("Bob");
 		this.waitFor(() -> this.server.getPlayers().size() == 1);

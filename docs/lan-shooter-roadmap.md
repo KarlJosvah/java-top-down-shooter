@@ -70,7 +70,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Host start, mid-match join, 10-player limit
 - [x] Run the host's own player through the same path as other clients
 - [x] Send the host's match config to each player on join
-- [ ] Handle server full, failed joins and duplicate names
+- [x] Handle server full, failed joins and duplicate names
 - [x] Sync map, input and player state
 - [x] Client smoothing (interpolation, then prediction of own movement)
 - [ ] Ping measurement, disconnects and host quit

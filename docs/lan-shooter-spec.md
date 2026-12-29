@@ -30,6 +30,7 @@ Prompt the player only for:
 
 - The host can start the game at any time.
 - Players can join after the start, up to the limit of 10.
+- If a name is already used on the server, the new player gets a number: the second `Bob` becomes `Bob 2`.
 - The selected time is the match duration. When it ends, the server closes, the scoreboard is shown, and players are prompted to return to the lobby.
 - If the host quits, the match ends and the same scoreboard is shown with a message that the host quit. There is no host transfer.
 
