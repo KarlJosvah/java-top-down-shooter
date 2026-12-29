@@ -6,6 +6,8 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 
+import config.MatchConfig;
+
 import tools.Function;
 import tools.AssetsLoader;
 
@@ -31,6 +33,10 @@ public class GameLoop {
 	public GameLoop(Main mainFrame) {
 		this.mainFrame = mainFrame;
 		this.init();
+	}
+
+	public MatchConfig getMatchConfig() {
+		return this.mainFrame.getMatchConfig();
 	}
 
 	public void exit() {

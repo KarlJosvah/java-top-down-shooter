@@ -7,6 +7,8 @@ import java.util.logging.Logger;
 
 import root.GameLoop;
 
+import config.MatchConfig;
+
 import tools.Log;
 
 public class GameStateHandler {
@@ -24,6 +26,10 @@ public class GameStateHandler {
 	public GameStateHandler(GameLoop gameLoop, GameState firstState) {
 		this.gameLoop = gameLoop;
 		this.changeState(firstState);
+	}
+
+	public MatchConfig getMatchConfig() {
+		return this.gameLoop.getMatchConfig();
 	}
 
 	public void exit() {

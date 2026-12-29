@@ -13,6 +13,19 @@ public class MatchConfig extends Config {
 	public final Setting<Double> spawnImmunity = this.addDouble("match.spawn-immunity", 2, 0, 60, "Seconds without taking damage after a spawn");
 	public final Setting<Boolean> selfDamage = this.addBoolean("match.self-damage", true, "Players can damage themselves");
 
+	public final Setting<Integer> smallMapWidth = this.addInt("map.small-width", 40, 20, 200, "Width of a small map, in tiles");
+	public final Setting<Integer> smallMapHeight = this.addInt("map.small-height", 30, 20, 200, "Height of a small map, in tiles");
+	public final Setting<Integer> mediumMapWidth = this.addInt("map.medium-width", 60, 20, 200, "Width of a medium map, in tiles");
+	public final Setting<Integer> mediumMapHeight = this.addInt("map.medium-height", 45, 20, 200, "Height of a medium map, in tiles");
+	public final Setting<Integer> largeMapWidth = this.addInt("map.large-width", 80, 20, 200, "Width of a large map, in tiles");
+	public final Setting<Integer> largeMapHeight = this.addInt("map.large-height", 60, 20, 200, "Height of a large map, in tiles");
+	public final Setting<Integer> randomMapWidthMin = this.addInt("map.random-width-min", 40, 20, 200, "Minimum width of a random map, in tiles");
+	public final Setting<Integer> randomMapWidthMax = this.addInt("map.random-width-max", 80, 20, 200, "Maximum width of a random map, in tiles");
+	public final Setting<Integer> randomMapHeightMin = this.addInt("map.random-height-min", 30, 20, 200, "Minimum height of a random map, in tiles");
+	public final Setting<Integer> randomMapHeightMax = this.addInt("map.random-height-max", 60, 20, 200, "Maximum height of a random map, in tiles");
+	public final Setting<Double> wallDensity = this.addDouble("map.wall-density", 8, 0, 15, "Percentage of the map covered by walls");
+	public final Setting<Integer> tileSize = this.addInt("map.tile-size", 40, 10, 200, "Side of a tile, in pixels");
+
 	public final Setting<Boolean> destructiblesBlockVision = this.addBoolean("destructibles.block-vision", true, "Destructibles block the field of view");
 	public final Setting<Boolean> destructiblesBlockBullets = this.addBoolean("destructibles.block-bullets", true, "Destructibles block bullets");
 
@@ -59,6 +72,8 @@ public class MatchConfig extends Config {
 
 	@Override
 	protected void validate() {
+		this.checkOrder(this.randomMapWidthMin, this.randomMapWidthMax);
+		this.checkOrder(this.randomMapHeightMin, this.randomMapHeightMax);
 		this.checkOrder(this.startingShield, this.maximumShield);
 		this.checkOrder(this.ammoCategoriesMin, this.ammoCategoriesMax);
 		this.checkOrder(this.dropsMin, this.dropsMax);

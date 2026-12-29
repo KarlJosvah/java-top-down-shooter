@@ -32,7 +32,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 - [x] Set up the project and build scripts (`run.bat` and `test.bat`), with no runtime dependencies beyond the JDK
 - [x] Set up version control
-- [ ] Define packages: keep `root`, `root.gamestate`, `root.listener` and `tools`, and add `net`, `render`, `ui` and `config`
+- [ ] Define packages: keep `root`, `root.gamestate`, `root.listener` and `tools`, and add `net`, `render`, `ui`, `config` and `game` (match logic, without drawing)
 - [x] Create the window, with fullscreen, borderless and windowed modes (windowed lets two clients run on one PC)
 - [x] Build the game loop: fixed-rate simulation ticks, with rendering at its own rate
 - [x] Build input handling: keys, mouse buttons, movement and wheel, with Ctrl combinations
@@ -47,8 +47,8 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 ## Phase 1: Movement and Map
 
-- [ ] Generate the grid map with walls, ensuring all open areas are connected
-- [ ] Map size presets, random by default, with a solid outer boundary
+- [x] Generate the grid map with walls, ensuring all open areas are connected
+- [x] Map size presets, random by default, with a solid outer boundary
 - [ ] Draw the pentagon player
 - [ ] Normalized 8-direction movement and wall collision
 - [ ] Mouse aiming and reticle cursor

@@ -51,6 +51,7 @@ Prompt the player only for:
 ## 3. Map
 
 - Finite grid, generated at the start of each game.
+- The outer boundary is solid. Gaps between walls are at least 2 tiles wide, so a player can reach every open area.
 - **Walls:** permanent obstacles that block vision and bullets.
 - **Destructibles:**
   - Block vision and bullets until destroyed. Bullets can destroy them.
