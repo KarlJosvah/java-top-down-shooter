@@ -8,6 +8,9 @@ import tools.Log.LogLevel;
 public class PlayerConfig extends Config {
 	public static final Path FILE = Path.of("config", "player.properties");
 
+	public static final int MAX_NAME_LENGTH = 16;
+	public static final String DEFAULT_COLOR = "#37C2FF";
+
 	public enum WindowMode {
 		FULLSCREEN,
 		BORDERLESS,
@@ -15,6 +18,9 @@ public class PlayerConfig extends Config {
 	}
 
 // ======================================================================================================================================================
+
+	public final Setting<String> name = this.addText("profile.name", "", text -> text.isEmpty() || PlayerConfig.isValidName(text), "Your name, up to " + PlayerConfig.MAX_NAME_LENGTH + " characters. Asked at launch if empty.");
+	public final Setting<String> color = this.addText("profile.color", PlayerConfig.DEFAULT_COLOR, text -> text.matches("#[0-9a-fA-F]{6}"), "Your color, like " + PlayerConfig.DEFAULT_COLOR);
 
 	public final Setting<WindowMode> windowMode = this.addChoice("display.window-mode", WindowMode.FULLSCREEN, "How the game is shown");
 	public final Setting<Integer> windowWidth = this.addInt("display.window-width", 1280, 640, 7680, "Width in pixels, in windowed mode");
@@ -26,6 +32,15 @@ public class PlayerConfig extends Config {
 
 	public PlayerConfig() {
 		super("Your own preferences. They only apply to you.");
+	}
+
+	// Letters of any language, numbers, spaces and a few signs
+	public static boolean isNameCharacter(char character) {
+		return Character.isLetterOrDigit(character) || " _-.'".indexOf(character) >= 0;
+	}
+
+	public static boolean isValidName(String name) {
+		return !name.trim().isEmpty() && name.length() <= PlayerConfig.MAX_NAME_LENGTH && name.chars().allMatch(character -> PlayerConfig.isNameCharacter((char) character));
 	}
 
 	public static PlayerConfig load() {

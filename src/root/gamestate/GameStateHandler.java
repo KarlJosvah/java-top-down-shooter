@@ -8,6 +8,7 @@ import java.util.logging.Logger;
 import root.GameLoop;
 
 import config.MatchConfig;
+import config.PlayerConfig;
 
 import tools.Log;
 
@@ -34,6 +35,10 @@ public class GameStateHandler {
 
 	public void setCursorVisible(boolean isVisible) {
 		this.gameLoop.setCursorVisible(isVisible);
+	}
+
+	public PlayerConfig getPlayerConfig() {
+		return this.gameLoop.getPlayerConfig();
 	}
 
 	public MatchConfig getMatchConfig() {
@@ -102,6 +107,10 @@ public class GameStateHandler {
 		if(!this.keyIgnored.contains(keyCode)) {
 			this.activeState.keyPressed(keyCode);
 		}
+	}
+
+	public void keyTyped(char keyChar) {
+		this.activeState.keyTyped(keyChar);
 	}
 
 	public void keyReleased(int keyCode) {

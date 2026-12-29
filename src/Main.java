@@ -301,6 +301,10 @@ public class Main extends JFrame {
 		this.inputQueue.add(() -> this.handleKeyPressed(keyCode, keyChar));
 	}
 
+	public void keyTyped(char keyChar) {
+		this.inputQueue.add(() -> this.gameLoop.keyTyped(keyChar));
+	}
+
 	public void keyReleased(int keyCode) {
 		this.inputQueue.add(() -> this.gameLoop.keyReleased(keyCode));
 	}

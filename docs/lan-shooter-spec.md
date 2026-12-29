@@ -19,8 +19,8 @@ The mockup `In-game@1x.png` is a layout guide only. Where it differs from this d
 
 ### 2.1 First Launch
 Prompt the player only for:
-- Name
-- Color (applied to their pentagon)
+- Name (up to 16 characters: letters, numbers, spaces and _ - . ')
+- Color (applied to their pentagon), from 10 choices
 
 ### 2.2 Lobby
 | Action | Details |
@@ -348,6 +348,7 @@ The **host's config governs the match** and is sent to players when they join. O
 
 | Section | Settings |
 |---|---|
+| `profile` | Name, color |
 | `controls` | Key and mouse bindings |
 | `display` | Window mode (fullscreen, borderless or windowed), window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength |
 | `debug` | Log level |

@@ -5,6 +5,7 @@ import java.io.StringReader;
 
 import java.nio.file.Path;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.charset.StandardCharsets;
 
@@ -14,6 +15,9 @@ import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Properties;
 import java.util.LinkedHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 
 import tools.Log;
@@ -23,6 +27,7 @@ public abstract class Config {
 	private static final Logger LOGGER = Log.get(Config.class);
 
 	private final String title;
+	private Path file = null;
 	private final Map<String, Setting<?>> settings = new LinkedHashMap<String, Setting<?>>();
 
 	protected Config(String title) {
@@ -86,6 +91,15 @@ public abstract class Config {
 		});
 	}
 
+	protected final Setting<String> addText(String key, String defaultValue, Predicate<String> isValid, String description) {
+		return this.add(key, defaultValue, description, text -> {
+			if(!isValid.test(text)) {
+				throw new IllegalArgumentException("is not valid");
+			}
+			return text;
+		});
+	}
+
 	private <T> Setting<T> add(String key, T defaultValue, String description, java.util.function.Function<String, T> parser) {
 		Setting<T> setting = new Setting<T>(key, defaultValue, description, parser);
 		if(this.settings.put(key, setting) != null) {
@@ -118,6 +132,7 @@ public abstract class Config {
 
 	// Never fails: anything missing or not valid uses its default. Missing settings are added to the file.
 	public final void load(Path file) {
+		this.file = file;
 		for(Setting<?> setting: this.settings.values()) {
 			setting.reset();
 		}
@@ -161,6 +176,34 @@ public abstract class Config {
 
 		if(!missing.isEmpty()) {
 			this.writeMissing(file, isNewFile, text, missing);
+		}
+	}
+
+	// Changes a setting, and only its line in the file, to keep what the user wrote.
+	// If the file cannot be written, the value is still used until the game closes.
+	public final <T> void save(Setting<T> setting, T value) {
+		setting.parse(value.toString());
+		if(this.file == null) {
+			return;
+		}
+		String line = setting.getKey() + " = " + setting.get().toString().replace("\\", "\\\\");
+		// The line can use = or : or a space, and a \ at its end continues it on the next one
+		Pattern oldLine = Pattern.compile("(?m)^(\uFEFF?)[ \\t\\f]*" + Pattern.quote(setting.getKey()) + "(?=[ \\t\\f=:\\r\\n]|$)(?:\\\\(?:\\r?\\n|.)|[^\\\\\\r\\n])*");
+		Path newFile = this.file.resolveSibling(this.file.getFileName() + ".tmp");
+		try {
+			String text = Files.exists(this.file) ? new String(Files.readAllBytes(this.file), StandardCharsets.UTF_8) : "";
+			Matcher matcher = oldLine.matcher(text);
+			if(matcher.find()) {
+				text = matcher.replaceAll("$1" + Matcher.quoteReplacement(line));
+			} else {
+				text += (text.isEmpty() || text.endsWith("\n") ? "" : System.lineSeparator()) + line + System.lineSeparator();
+			}
+			// Written next to it first: the settings are not lost if the game stops in the middle
+			Files.createDirectories(this.file.toAbsolutePath().getParent());
+			Files.write(newFile, text.getBytes(StandardCharsets.UTF_8));
+			Files.move(newFile, this.file, StandardCopyOption.REPLACE_EXISTING);
+		} catch(IOException e) {
+			LOGGER.warning("Could not save " + setting.getKey() + " in " + this.file + ": " + e);
 		}
 	}
 

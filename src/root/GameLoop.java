@@ -7,6 +7,7 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 
 import config.MatchConfig;
+import config.PlayerConfig;
 
 import tools.Function;
 import tools.AssetsLoader;
@@ -14,6 +15,7 @@ import tools.AssetsLoader;
 import root.gamestate.GameStateHandler;
 
 import ui.NameState;
+import ui.LobbyState;
 
 public class GameLoop {
 	public static final int TICK_SPEED = 100;
@@ -38,6 +40,10 @@ public class GameLoop {
 
 	public void setCursorVisible(boolean isVisible) {
 		this.mainFrame.setCursorVisible(isVisible);
+	}
+
+	public PlayerConfig getPlayerConfig() {
+		return this.mainFrame.getPlayerConfig();
 	}
 
 	public MatchConfig getMatchConfig() {
@@ -77,6 +83,10 @@ public class GameLoop {
 		this.stateHandler.keyPressed(keyCode);
 	}
 
+	public void keyTyped(char keyChar) {
+		this.stateHandler.keyTyped(keyChar);
+	}
+
 	public void keyReleased(int keyCode) {
 		this.stateHandler.keyReleased(keyCode);
 	}
@@ -112,7 +122,8 @@ public class GameLoop {
 // ======================================================================================================================================================
 
 	public void init() {
-		this.stateHandler = new GameStateHandler(this, new NameState());
+		boolean isFirstLaunch = this.getPlayerConfig().name.get().isEmpty();
+		this.stateHandler = new GameStateHandler(this, isFirstLaunch ? new NameState() : new LobbyState());
 		try {
 			this.fpsFont = AssetsLoader.loadFont("Android 101.ttf", Font.BOLD, 12);
 		} catch(Exception e) {

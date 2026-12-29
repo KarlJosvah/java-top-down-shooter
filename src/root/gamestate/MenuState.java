@@ -33,6 +33,14 @@ public abstract class MenuState extends GameState {
 		this.menuOptions = menuOptions;
 	}
 
+	protected final Font getMenuFont() {
+		return this.menuFont;
+	}
+
+	protected final String getTitle() {
+		return this.title;
+	}
+
 	// Called when an option is chosen with Enter
 	protected abstract void optionSelected(String option);
 

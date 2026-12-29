@@ -30,6 +30,9 @@ public abstract class GameState {
 	}
 
 	public abstract void keyPressed(int keyCode);
+	// To write text: keyChar is what the keyboard writes. Only for the states that need it.
+	public void keyTyped(char keyChar) {
+	}
 	public abstract void mouseClicked(int x, int y, int button);
 	public abstract void mousePressed(int x, int y, int button);
 	public abstract void mouseReleased(int x, int y, int button);

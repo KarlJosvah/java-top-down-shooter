@@ -32,14 +32,12 @@ public class MatchState extends GameState {
 	private static final int HELP_HEIGHT = 24;
 	private static final double MIN_AIM_DISTANCE = 2;
 
-	// TODO Phase 2: the color chosen by the player
-	private static final Color PLAYER_COLOR = Function.getColorFromHex("#37C2FF");
-
 	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
 	private Match match = null;
 	private Camera camera = null;
 	private double gunRange = 0;
+	private Color playerColor = null;
 
 	// Size of the last frame
 	private int screenWidth = 0;
@@ -59,6 +57,7 @@ public class MatchState extends GameState {
 		// TODO Phase 2: the host chooses the size, and sends the map to the other players
 		long seed = new Random().nextLong();
 		this.match = new Match(stateHandler.getMatchConfig(), MapSize.RANDOM, seed);
+		this.playerColor = Function.getColorFromHex(stateHandler.getPlayerConfig().color.get());
 		this.camera = new Camera(stateHandler.getMatchConfig());
 		this.gunRange = stateHandler.getMatchConfig().placeholderGunRange.get();
 		GridMap map = this.match.getMap();
@@ -116,7 +115,7 @@ public class MatchState extends GameState {
 		if(this.hasCursor) {
 			AimRenderer.renderLine(worldG, player, this.getWorldCursor(tickProgress), tickProgress);
 		}
-		PlayerRenderer.render(worldG, player, MatchState.PLAYER_COLOR, tickProgress);
+		PlayerRenderer.render(worldG, player, this.playerColor, tickProgress);
 		worldG.dispose();
 
 		// TODO Phase 7: show the dodges in the HUD

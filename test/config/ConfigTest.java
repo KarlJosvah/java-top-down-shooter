@@ -101,6 +101,59 @@ public class ConfigTest {
 		assertEquals(300, (int) this.load("\uFEFFplayer.hp=300\n").playerHp.get());
 	}
 
+	private PlayerConfig loadPlayer(String text) throws Exception {
+		PlayerConfig result = new PlayerConfig();
+		result.load(this.write(text));
+		return result;
+	}
+
+	private String readFile() throws Exception {
+		return Files.readString(this.folder.getRoot().toPath().resolve("test.properties"));
+	}
+
+	@Test
+	public void savingOnlyChangesItsLine() throws Exception {
+		this.loadPlayer("# note about profile.name\r\nprofile.name=Old\r\ndisplay.window-width =  900\r\nunknown.key = 1\r\n");
+		String before = this.readFile();
+		PlayerConfig config = this.loadPlayer(before);
+		config.save(config.name, "Zo\u00E9 O'Neil-2");
+
+		assertEquals("Zo\u00E9 O'Neil-2", config.name.get());
+		assertEquals(before.replace("profile.name=Old", "profile.name = Zo\u00E9 O'Neil-2"), this.readFile());
+		assertEquals("Zo\u00E9 O'Neil-2", this.loadPlayer(this.readFile()).name.get());
+		assertEquals(1, this.folder.getRoot().list().length);
+	}
+
+	@Test
+	public void savingFindsEveryKindOfLine() throws Exception {
+		for(String line: new String[] {"profile.name:Old", "  profile.name Old", "profile.name", "profile.name = O\\\n   ld", "\uFEFFprofile.name = Old", "profile.name = Old\nprofile.name = Older"}) {
+			PlayerConfig config = this.loadPlayer(line + "\ndisplay.window-width = 900\n");
+			config.save(config.name, "New");
+			PlayerConfig loaded = this.loadPlayer(this.readFile());
+			assertEquals(line, "New", loaded.name.get());
+			assertEquals(line, 900, (int) loaded.windowWidth.get());
+			assertFalse(line, this.readFile().contains("Old") || this.readFile().contains("ld\n"));
+		}
+	}
+
+	@Test
+	public void savingWorksWhenTheFileIsGone() throws Exception {
+		PlayerConfig config = this.loadPlayer("");
+		Files.delete(this.folder.getRoot().toPath().resolve("test.properties"));
+		config.save(config.color, "#123ABC");
+		assertEquals("#123ABC", this.loadPlayer(this.readFile()).color.get());
+	}
+
+	@Test
+	public void invalidNamesAndColorsUseTheDefaults() throws Exception {
+		for(String name: new String[] {"a name that is too long", "a<b", "tab\\tbed"}) {
+			assertEquals("", this.loadPlayer("profile.name = " + name + "\n").name.get());
+		}
+		for(String color: new String[] {"", "red", "#12345", "#1234567", "#GGGGGG"}) {
+			assertEquals(PlayerConfig.DEFAULT_COLOR, this.loadPlayer("profile.color = " + color + "\n").color.get());
+		}
+	}
+
 	@Test
 	public void choicesIgnoreTheCase() throws Exception {
 		PlayerConfig config = new PlayerConfig();

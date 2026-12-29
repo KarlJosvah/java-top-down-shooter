@@ -61,7 +61,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 ## Phase 2: LAN Multiplayer
 
-- [ ] First-launch name and color screen
+- [x] First-launch name and color screen
 - [ ] Define the message protocol, including a version check
 - [ ] Hand network messages safely to the game loop thread
 - [ ] LAN server discovery and the server list
