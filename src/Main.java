@@ -1,10 +1,18 @@
 package root;
 
 import java.awt.Canvas;
+import java.awt.Insets;
+import java.awt.Toolkit;
 import java.awt.Graphics;
+import java.awt.Dimension;
+import java.awt.Rectangle;
+import java.awt.GraphicsDevice;
+import java.awt.GraphicsConfiguration;
 import java.awt.image.BufferStrategy;
 
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowEvent;
+import java.awt.event.WindowAdapter;
 
 import java.util.concurrent.ConcurrentLinkedQueue;
 
@@ -16,14 +24,10 @@ import root.listener.MouseListenerMain;
 
 import config.MatchConfig;
 import config.PlayerConfig;
-
-import tools.Function;
+import config.PlayerConfig.WindowMode;
 
 public class Main extends JFrame {
 	public static final String TITLE = "Top Down Shooter";
-	public static final int WIDTH = (int) Function.getScreenResolution().getWidth();
-	public static final int HEIGHT = (int) Function.getScreenResolution().getHeight();
-	// 16:9
 
 	public static volatile boolean DEBUG_KEY_LISTENER = false;
 	public static volatile boolean SYNC_TPS_FPS = false;
@@ -51,8 +55,7 @@ public class Main extends JFrame {
 	public Main() {
 		this.init();
 		this.config();
-		this.setVisible(true);
-		// Function.showOnScreen(1, this);
+		this.showWindow();
 		this.canvas.createBufferStrategy(2);
 		this.bufferStrategy = this.canvas.getBufferStrategy();
 		this.canvas.requestFocus();
@@ -62,13 +65,9 @@ public class Main extends JFrame {
 	private void init() {
 		this.setTitle(Main.TITLE);
 		this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-		this.setSize(Main.WIDTH, Main.HEIGHT);
 		this.setResizable(false);
-		this.setLocationRelativeTo(null);
-		this.setLayout(null);
-		this.setUndecorated(true);
+		this.setUndecorated(this.playerConfig.windowMode.get() != WindowMode.WINDOWED);
 
-		this.canvas.setBounds(0, 0, Main.WIDTH, Main.HEIGHT);
 		this.canvas.setBackground(GameLoop.DEFAULT_BG_COLOR);
 		this.canvas.setIgnoreRepaint(true);
 		this.add(this.canvas);
@@ -79,10 +78,58 @@ public class Main extends JFrame {
 		this.canvas.setFocusTraversalKeysEnabled(false);
 		this.canvas.addKeyListener(new KeyListenerMain(this));
 		this.canvas.addFocusListener(new FocusListenerMain(this));
+		// The canvas gets the keys each time the window becomes active, whatever the window mode
+		this.addWindowFocusListener(new WindowAdapter() {
+			@Override
+			public void windowGainedFocus(WindowEvent event) {
+				Main.this.canvas.requestFocusInWindow();
+			}
+		});
 		MouseListenerMain mouseListener = new MouseListenerMain(this);
 		this.canvas.addMouseListener(mouseListener);
 		this.canvas.addMouseMotionListener(mouseListener);
 		this.canvas.addMouseWheelListener(mouseListener);
+	}
+
+	// The canvas always fills the inside of the window
+	private void showWindow() {
+		GraphicsDevice screen = this.getGraphicsConfiguration().getDevice();
+		switch(this.playerConfig.windowMode.get()) {
+			case WINDOWED:
+				this.sizeToWindowed();
+				this.setVisible(true);
+				break;
+			case FULLSCREEN:
+				if(screen.isFullScreenSupported()) {
+					screen.setFullScreenWindow(this);
+					break;
+				}
+				// Not supported by this screen: use borderless instead
+			case BORDERLESS:
+			default:
+				this.setBounds(this.getGraphicsConfiguration().getBounds());
+				this.setVisible(true);
+				break;
+		}
+	}
+
+	// The configured size is the size of the game itself, without the title bar and borders
+	private void sizeToWindowed() {
+		int width = this.playerConfig.windowWidth.get();
+		int height = this.playerConfig.windowHeight.get();
+		this.canvas.setPreferredSize(new Dimension(width, height));
+		this.pack();
+
+		// Shrink it if it does not fit on the screen, without covering the taskbar
+		GraphicsConfiguration configuration = this.getGraphicsConfiguration();
+		Rectangle bounds = configuration.getBounds();
+		Insets taskbar = Toolkit.getDefaultToolkit().getScreenInsets(configuration);
+		Insets borders = this.getInsets();
+		int maxWidth = bounds.width - taskbar.left - taskbar.right - borders.left - borders.right;
+		int maxHeight = bounds.height - taskbar.top - taskbar.bottom - borders.top - borders.bottom;
+		this.canvas.setPreferredSize(new Dimension(Math.min(width, maxWidth), Math.min(height, maxHeight)));
+		this.pack();
+		this.setLocationRelativeTo(null);
 	}
 
 	public PlayerConfig getPlayerConfig() {
@@ -172,7 +219,7 @@ public class Main extends JFrame {
 	private void renderFrame() {
 		Graphics g = this.bufferStrategy.getDrawGraphics();
 		try {
-			g.drawImage(this.gameLoop.render(), 0, 0, null);
+			g.drawImage(this.gameLoop.render(this.canvas.getWidth(), this.canvas.getHeight()), 0, 0, null);
 		} finally {
 			g.dispose();
 		}

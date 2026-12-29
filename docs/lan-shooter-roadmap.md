@@ -33,7 +33,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Set up the project and build tool, with no runtime dependencies beyond the JDK
 - [x] Set up version control
 - [ ] Define packages: keep `root`, `root.gamestate`, `root.listener` and `tools`, and add `net`, `render`, `ui` and `config`
-- [ ] Create the window, with fullscreen, borderless and windowed modes (windowed lets two clients run on one PC)
+- [x] Create the window, with fullscreen, borderless and windowed modes (windowed lets two clients run on one PC)
 - [x] Build the game loop: fixed-rate simulation ticks, with rendering at its own rate
 - [x] Build input handling: keys, mouse buttons, movement and wheel, with Ctrl combinations
 - [x] Make Tab reach the game (disable focus traversal), and release all held keys when the window loses focus

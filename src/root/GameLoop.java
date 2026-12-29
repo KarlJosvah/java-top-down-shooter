@@ -85,7 +85,6 @@ public class GameLoop {
 
 	public void init() {
 		this.stateHandler = new GameStateHandler(this);
-		this.renderImg = new BufferedImage(Main.WIDTH, Main.HEIGHT, BufferedImage.TYPE_INT_RGB);
 		try {
 			this.fpsFont = AssetsLoader.loadFont("Android 101.ttf", Font.BOLD, 12);
 		} catch(Exception e) {
@@ -101,7 +100,10 @@ public class GameLoop {
 
 // ======================================================================================================================================================
 
-	public BufferedImage render() {
+	public BufferedImage render(int width, int height) {
+		if(this.renderImg == null || this.renderImg.getWidth() != width || this.renderImg.getHeight() != height) {
+			this.renderImg = new BufferedImage(Math.max(1, width), Math.max(1, height), BufferedImage.TYPE_INT_RGB);
+		}
 		Graphics2D g = this.renderImg.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		g.setColor(GameLoop.DEFAULT_BG_COLOR);
