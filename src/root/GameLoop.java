@@ -11,6 +11,8 @@ import tools.AssetsLoader;
 
 import root.gamestate.GameStateHandler;
 
+import ui.NameState;
+
 public class GameLoop {
 	public static final int TICK_SPEED = 100;
 	public static final int TARGET_FPS = 60;
@@ -89,7 +91,7 @@ public class GameLoop {
 // ======================================================================================================================================================
 
 	public void init() {
-		this.stateHandler = new GameStateHandler(this);
+		this.stateHandler = new GameStateHandler(this, new NameState());
 		try {
 			this.fpsFont = AssetsLoader.loadFont("Android 101.ttf", Font.BOLD, 12);
 		} catch(Exception e) {

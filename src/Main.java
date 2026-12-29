@@ -314,9 +314,6 @@ public class Main extends JFrame {
 
 	private void handleKeyPressed(int keyCode, char keyChar) {
 		switch(keyCode) {
-			case KeyEvent.VK_ESCAPE:
-				this.exit();
-				break;
 			case KeyEvent.VK_F7:
 				break;
 			case KeyEvent.VK_F1:

@@ -17,11 +17,11 @@ public abstract class GameState {
 
 // ======================================================================================================================================================
 
-	abstract void init(GameStateHandler stateHandler);
-	abstract void tick(double elapsedSecond, long loopID);
-	abstract void render(Graphics2D g, int renderWidth, int renderHeight);
+	public abstract void init(GameStateHandler stateHandler);
+	public abstract void tick(double elapsedSecond, long loopID);
+	public abstract void render(Graphics2D g, int renderWidth, int renderHeight);
 	// Called when leaving this state, and on every kind of exit: close sockets, files... here, without blocking
-	abstract void closeState();
+	public abstract void closeState();
 
 // ======================================================================================================================================================
 
@@ -29,14 +29,14 @@ public abstract class GameState {
 		return this.stateHandler.isKeyDown(keyCode);
 	}
 
-	abstract void keyPressed(int keyCode);
-	abstract void mouseClicked(int x, int y, int button);
-	abstract void mousePressed(int x, int y, int button);
-	abstract void mouseReleased(int x, int y, int button);
-	abstract void mouseDragged(int x, int y);
-	abstract void mouseMoved(int x, int y);
+	public abstract void keyPressed(int keyCode);
+	public abstract void mouseClicked(int x, int y, int button);
+	public abstract void mousePressed(int x, int y, int button);
+	public abstract void mouseReleased(int x, int y, int button);
+	public abstract void mouseDragged(int x, int y);
+	public abstract void mouseMoved(int x, int y);
 	// rotation: negative = scroll up, positive = scroll down
-	abstract void mouseWheelMoved(int rotation);
+	public abstract void mouseWheelMoved(int rotation);
 
 // ======================================================================================================================================================
 
@@ -51,6 +51,10 @@ public abstract class GameState {
 // ======================================================================================================================================================
 
 	protected final void renderMouseHover(Graphics2D g) {
+		if(this.mousePositionX < 0 || this.mousePositionY < 0) {
+			// The mouse has not moved since this state started
+			return;
+		}
 		Graphics2D g2d = (Graphics2D) g.create();
 
 		int x = this.mousePositionX;

@@ -1,7 +1,5 @@
 package tools;
 
-import java.lang.NullPointerException;
-
 import java.io.File;
 import java.io.IOException;
 import java.io.FileNotFoundException;
@@ -24,7 +22,7 @@ public class AssetsLoader {
 	public static final String IMG_FILE_PATH = "./assets/img/";
 	public static final String FONT_FILE_PATH = "./assets/fonts/";
 	public static final String TEXT_FILE_PATH = "./assets/text/";
-	public static final String CLIP_FILE_PATH = "../../assets/sounds/";
+	public static final String CLIP_FILE_PATH = "./assets/sounds/";
 
 // ======================================================================================================================================================
 
@@ -91,16 +89,14 @@ public class AssetsLoader {
 	 * @throws javax.sound.sampled.LineUnavailableException.LineUnavailableException
 	 * @throws javax.sound.sampled.UnsupportedAudioFileException.UnsupportedAudioFileException
 	 * @throws java.io.FileNotFoundException.IOException
-	 * @throws java.lang.NullPointerException.NullPointerException
 	*/
-	public static Clip loadClip(String filePath, double volume, Object source) throws LineUnavailableException, UnsupportedAudioFileException, IOException, NullPointerException {
+	public static Clip loadClip(String filePath, double volume) throws LineUnavailableException, UnsupportedAudioFileException, IOException {
 		Clip result = null;
 
 		result = AudioSystem.getClip();
-		AudioInputStream inputStream = AudioSystem.getAudioInputStream(
-			source.getClass().getResourceAsStream(AssetsLoader.CLIP_FILE_PATH + filePath)
-		);
-		result.open(inputStream);
+		try(AudioInputStream inputStream = AudioSystem.getAudioInputStream(new File(AssetsLoader.CLIP_FILE_PATH + filePath))) {
+			result.open(inputStream);
+		}
 
 		Function.changeClipVolume(result, volume);
 

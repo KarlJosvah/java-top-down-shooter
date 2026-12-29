@@ -39,7 +39,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Make Tab reach the game (disable focus traversal), and release all held keys when the window loses focus
 - [x] Create the config loader, with the sections from the spec, defaults and validation
 - [x] Separate host match rules from each player's controls and display preferences
-- [ ] Build the screen manager and screen flow: name, lobby, match, results
+- [x] Build the screen manager and screen flow: name, lobby, match, results
 - [x] Shut down cleanly on every exit path, so sockets close and other players are notified
 - [ ] Set up debug logging and a unit test framework
 

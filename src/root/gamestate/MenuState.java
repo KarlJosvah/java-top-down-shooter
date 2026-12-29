@@ -13,9 +13,11 @@ import tools.AssetsLoader;
 
 import root.Main;
 
-public class MenuState extends GameState {
+// A title and a list of options: base of the menu screens
+public abstract class MenuState extends GameState {
 	private Font menuFont = null;
-	private String[] menuOptions = null;
+	private final String title;
+	private final String[] menuOptions;
 	private int selectedIndex = 0;
 
 	public static final Color OPTION_COLOR = Color.WHITE;
@@ -26,8 +28,16 @@ public class MenuState extends GameState {
 	// Loaded once and never closed: in Java 11, closing a sound that has just played can block for 2 seconds
 	private static Clip coinSound = null;
 
-	public MenuState() {
+	public MenuState(String title, String... menuOptions) {
+		this.title = title;
+		this.menuOptions = menuOptions;
 	}
+
+	// Called when an option is chosen with Enter
+	protected abstract void optionSelected(String option);
+
+	// Called when Esc is pressed
+	protected abstract void escapePressed();
 
 // ======================================================================================================================================================
 
@@ -39,18 +49,11 @@ public class MenuState extends GameState {
 		} catch(Exception e) {
 			Main.throwException(e);
 		}
-		String[] options = {
-			"Continue"
-			,"New Game"
-			,"Settings"
-			,"Quit Game"
-		};
-		this.menuOptions = options;
 		this.selectedIndex = 0;
 
 		if(MenuState.coinSound == null) {
 			try {
-				MenuState.coinSound = AssetsLoader.loadClip(MenuState.COIN_SOUND_FILE_PATH, 80, this);
+				MenuState.coinSound = AssetsLoader.loadClip(MenuState.COIN_SOUND_FILE_PATH, 80);
 			} catch(Exception e) {
 				Main.throwException(e);
 			}
@@ -68,7 +71,12 @@ public class MenuState extends GameState {
 		g.setFont(this.menuFont);
 
 		int fontHeight = g.getFontMetrics().getHeight();
-		int yOffset = (renderHeight - fontHeight * (menuOptions.length)) / 2;
+		// Centered block: the title, an empty line, then the options
+		int yOffset = (renderHeight - fontHeight * (menuOptions.length + 2)) / 2 + g.getFontMetrics().getAscent();
+
+		g.setColor(MenuState.OPTION_COLOR);
+		g.drawString(this.title, (renderWidth - g.getFontMetrics().stringWidth(this.title)) / 2, yOffset);
+		yOffset += fontHeight * 2;
 
 		for(int i = 0; i < menuOptions.length; i++) {
 			if(i == this.selectedIndex) {
@@ -89,7 +97,8 @@ public class MenuState extends GameState {
 	public void closeState() {
 	}
 
-	@Override void keyPressed(int keyCode) {
+	@Override
+	public void keyPressed(int keyCode) {
 		if(keyCode == KeyEvent.VK_DOWN) {
 			this.coinSound();
 			this.selectedIndex++;
@@ -105,7 +114,9 @@ public class MenuState extends GameState {
 		}
 		if(keyCode == KeyEvent.VK_ENTER) {
 			this.coinSound();
-			this.changeState();
+			this.optionSelected(this.menuOptions[this.selectedIndex]);
+		} else if(keyCode == KeyEvent.VK_ESCAPE) {
+			this.escapePressed();
 		}
 	}
 
@@ -143,23 +154,5 @@ public class MenuState extends GameState {
 		MenuState.coinSound.stop();
 		MenuState.coinSound.setFramePosition(0);
 		MenuState.coinSound.start();
-	}
-
-// ======================================================================================================================================================
-
-	private void changeState() {
-		switch(this.menuOptions[this.selectedIndex]) {
-			case "Continue":
-				break;
-			case "New Game":
-				break;
-			case "Settings":
-				break;
-			case "Quit Game":
-				super.stateHandler.exit();
-				break;
-			default:
-				break;
-		}
 	}
 }

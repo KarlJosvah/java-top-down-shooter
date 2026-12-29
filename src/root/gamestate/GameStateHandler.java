@@ -1,6 +1,7 @@
 package root.gamestate;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.awt.Graphics2D;
 
 import root.GameLoop;
@@ -10,12 +11,14 @@ public class GameStateHandler {
 	private GameLoop gameLoop = null;
 
 	private HashMap<Integer, Boolean> keyUsed = new HashMap<Integer, Boolean>();
+	// Keys still held since a previous state: holding Enter or Esc must not go through several screens
+	private HashSet<Integer> keyIgnored = new HashSet<Integer>();
 
 // ======================================================================================================================================================
 
-	public GameStateHandler(GameLoop gameLoop) {
+	public GameStateHandler(GameLoop gameLoop, GameState firstState) {
 		this.gameLoop = gameLoop;
-		this.changeState(new MenuState());
+		this.changeState(firstState);
 	}
 
 	public void exit() {
@@ -26,6 +29,11 @@ public class GameStateHandler {
 
 	public void changeState(GameState newState)	 {
 		this.closeState();
+		for(Integer keyCode: this.keyUsed.keySet()) {
+			if(this.isKeyDown(keyCode)) {
+				this.keyIgnored.add(keyCode);
+			}
+		}
 		this.activeState = newState;
 		this.init();
 	}
@@ -56,17 +64,21 @@ public class GameStateHandler {
 // ======================================================================================================================================================
 
 	public void keyPressed(int keyCode) {
-		this.activeState.keyPressed(keyCode);
 		this.keyUsed.put(keyCode, true);
+		if(!this.keyIgnored.contains(keyCode)) {
+			this.activeState.keyPressed(keyCode);
+		}
 	}
 
 	public void keyReleased(int keyCode) {
 		this.keyUsed.put(keyCode, false);
+		this.keyIgnored.remove(keyCode);
 	}
 
 	// The window does not receive key releases while it is not focused
 	public void releaseAllKeys() {
 		this.keyUsed.clear();
+		this.keyIgnored.clear();
 	}
 
 	public boolean isKeyDown(int keyCode) {
