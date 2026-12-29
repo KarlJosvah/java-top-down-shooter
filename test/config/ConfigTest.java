@@ -88,6 +88,15 @@ public class ConfigTest {
 	}
 
 	@Test
+	public void playerMustFitBetweenTheWalls() throws Exception {
+		MatchConfig config = this.load("map.tile-size=30\nplayer.collision-size=60\n");
+
+		assertEquals(40, (int) config.tileSize.get());
+		assertEquals(44, (int) config.collisionSize.get());
+		assertEquals(59, (int) this.load("map.tile-size=30\nplayer.collision-size=59\n").collisionSize.get());
+	}
+
+	@Test
 	public void markOfNotepadIsIgnored() throws Exception {
 		assertEquals(300, (int) this.load("\uFEFFplayer.hp=300\n").playerHp.get());
 	}

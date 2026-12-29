@@ -32,6 +32,8 @@ public class MatchConfig extends Config {
 	public final Setting<Integer> playerHp = this.addInt("player.hp", 200, 1, 10000, "HP of a player");
 	public final Setting<Integer> startingShield = this.addInt("player.starting-shield", 20, 0, 10000, "Shield after a spawn, up to player.maximum-shield");
 	public final Setting<Integer> maximumShield = this.addInt("player.maximum-shield", 50, 0, 10000, "Maximum shield");
+	public final Setting<Double> movementSpeed = this.addDouble("player.movement-speed", 300, 10, 2000, "Pixels per second");
+	public final Setting<Integer> collisionSize = this.addInt("player.collision-size", 44, 10, 200, "Diameter of a player in pixels, smaller than 2 x map.tile-size");
 	public final Setting<Boolean> shieldRegeneration = this.addBoolean("player.shield-regeneration", false, "The shield comes back over time");
 
 	public final Setting<Integer> dodgeCharges = this.addInt("dodge.charges", 3, 0, 20, "Number of dodge charges");
@@ -74,6 +76,10 @@ public class MatchConfig extends Config {
 	protected void validate() {
 		this.checkOrder(this.randomMapWidthMin, this.randomMapWidthMax);
 		this.checkOrder(this.randomMapHeightMin, this.randomMapHeightMax);
+		// The smallest gaps between walls are 2 tiles wide
+		if(this.collisionSize.get() >= this.tileSize.get() * 2) {
+			this.resetBoth(this.collisionSize, this.tileSize, "does not fit between the walls with");
+		}
 		this.checkOrder(this.startingShield, this.maximumShield);
 		this.checkOrder(this.ammoCategoriesMin, this.ammoCategoriesMax);
 		this.checkOrder(this.dropsMin, this.dropsMax);

@@ -103,10 +103,15 @@ public abstract class Config {
 	// Both settings go back to their defaults if min is greater than max
 	protected final <T extends Comparable<T>> void checkOrder(Setting<T> min, Setting<T> max) {
 		if(min.get().compareTo(max.get()) > 0) {
-			LOGGER.warning(this.title + ": " + min.getKey() + " (" + min.get() + ") is greater than " + max.getKey() + " (" + max.get() + "), using the defaults for both");
-			min.reset();
-			max.reset();
+			this.resetBoth(min, max, "is greater than");
 		}
+	}
+
+	// problem: written between the two settings, like "is greater than"
+	protected final void resetBoth(Setting<?> first, Setting<?> second, String problem) {
+		LOGGER.warning(this.title + ": " + first.getKey() + " (" + first.get() + ") " + problem + " " + second.getKey() + " (" + second.get() + "), using the defaults for both");
+		first.reset();
+		second.reset();
 	}
 
 // ======================================================================================================================================================

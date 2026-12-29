@@ -1,0 +1,109 @@
+package game;
+
+// Position in world pixels. For the walls, a player is a circle: turning never gets it stuck.
+public class Player {
+	// Differences smaller than this are only rounding errors
+	private static final double EPSILON = 1E-9;
+	private static final int MAX_PUSHES = 8;
+
+	private final double radius;
+	private final double speed;
+
+	private double x;
+	private double y;
+	private double angle = 0;
+
+	// collisionSize: diameter in pixels, speed: pixels per second
+	Player(double x, double y, double collisionSize, double speed) {
+		this.x = x;
+		this.y = y;
+		this.radius = collisionSize / 2;
+		this.speed = speed;
+	}
+
+// ======================================================================================================================================================
+
+	// directionX and directionY: -1, 0 or 1. Diagonals are not faster.
+	void tick(double elapsedSecond, int directionX, int directionY, GridMap map) {
+		if(directionX == 0 && directionY == 0) {
+			return;
+		}
+		// TODO Phase 1: face the mouse instead
+		this.angle = Math.atan2(directionY, directionX);
+		double distance = this.speed * elapsedSecond;
+		double length = Math.hypot(directionX, directionY);
+		this.move(directionX / length * distance, directionY / length * distance, map);
+	}
+
+	// Slides along the walls. Small steps, so that a fast move cannot go through a wall.
+	private void move(double moveX, double moveY, GridMap map) {
+		int nbSteps = (int) Math.ceil(Math.hypot(moveX, moveY) / (this.radius / 2));
+		for(int i = 0; i < nbSteps; i++) {
+			double oldX = this.x;
+			double oldY = this.y;
+			this.x += moveX / nbSteps;
+			this.y += moveY / nbSteps;
+			if(!this.leaveWalls(map)) {
+				this.x = oldX;
+				this.y = oldY;
+				return;
+			}
+		}
+	}
+
+	// Pushes the player out of the walls, the deepest one first: this way, it does not
+	// catch on the line between two tiles of the same wall. False if there is no room.
+	private boolean leaveWalls(GridMap map) {
+		int size = map.getTileSize();
+		for(int i = 0; i < Player.MAX_PUSHES; i++) {
+			double deepest = Player.EPSILON;
+			double pushX = 0;
+			double pushY = 0;
+			for(int tileX = (int) Math.floor((this.x - this.radius) / size); tileX <= Math.floor((this.x + this.radius) / size); tileX++) {
+				for(int tileY = (int) Math.floor((this.y - this.radius) / size); tileY <= Math.floor((this.y + this.radius) / size); tileY++) {
+					if(!map.isWall(tileX, tileY)) {
+						continue;
+					}
+					// From the closest point of the tile to the center of the player
+					double fromX = this.x - Math.max(tileX * size, Math.min(this.x, (tileX + 1) * size));
+					double fromY = this.y - Math.max(tileY * size, Math.min(this.y, (tileY + 1) * size));
+					double distance = Math.hypot(fromX, fromY);
+					if(distance == 0) {
+						return false;
+					}
+					double depth = this.radius - distance;
+					if(depth > deepest) {
+						deepest = depth;
+						pushX = fromX / distance * depth;
+						pushY = fromY / distance * depth;
+					}
+				}
+			}
+			if(deepest == Player.EPSILON) {
+				return true;
+			}
+			this.x += pushX;
+			this.y += pushY;
+		}
+		return false;
+	}
+
+// ======================================================================================================================================================
+
+	public double getX() {
+		return this.x;
+	}
+
+	public double getY() {
+		return this.y;
+	}
+
+	public double getRadius() {
+		return this.radius;
+	}
+
+	// In radians: 0 is to the right, and it turns clockwise
+	public double getAngle() {
+		return this.angle;
+	}
+}

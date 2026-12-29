@@ -49,8 +49,8 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 - [x] Generate the grid map with walls, ensuring all open areas are connected
 - [x] Map size presets, random by default, with a solid outer boundary
-- [ ] Draw the pentagon player
-- [ ] Normalized 8-direction movement and wall collision
+- [x] Draw the pentagon player
+- [x] Normalized 8-direction movement and wall collision
 - [ ] Mouse aiming and reticle cursor
 - [ ] Faint fading white aim line
 - [ ] Camera driven by player position, cursor and gun range (use a placeholder range from the config until guns arrive in Phase 3)
