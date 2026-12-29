@@ -53,6 +53,40 @@ public class GridMap {
 		return x < 0 || y < 0 || x >= this.width || y >= this.height || this.walls[x][y];
 	}
 
+	// From a point to the first wall in a direction of length 1, or maxDistance if there is none before.
+	// Goes from tile to tile, so nothing can be missed.
+	public double getWallDistance(double x, double y, double directionX, double directionY, double maxDistance) {
+		int tileX = (int) Math.floor(x / this.tileSize);
+		int tileY = (int) Math.floor(y / this.tileSize);
+		// Distance to the next vertical and horizontal line of the grid, then between two of them
+		double nextX = GridMap.getLineDistance(x, tileX, directionX, this.tileSize);
+		double nextY = GridMap.getLineDistance(y, tileY, directionY, this.tileSize);
+		double distance = 0;
+		while(!this.isWall(tileX, tileY)) {
+			if(nextX < nextY) {
+				distance = nextX;
+				nextX += this.tileSize / Math.abs(directionX);
+				tileX += directionX > 0 ? 1 : -1;
+			} else {
+				distance = nextY;
+				nextY += this.tileSize / Math.abs(directionY);
+				tileY += directionY > 0 ? 1 : -1;
+			}
+			if(distance >= maxDistance) {
+				return maxDistance;
+			}
+		}
+		return distance;
+	}
+
+	private static double getLineDistance(double position, int tile, double direction, int tileSize) {
+		if(direction == 0) {
+			return Double.POSITIVE_INFINITY;
+		}
+		double line = (direction > 0 ? tile + 1 : tile) * tileSize;
+		return (line - position) / direction;
+	}
+
 // ======================================================================================================================================================
 
 	public int getWidth() {

@@ -81,9 +81,9 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 ## Phase 3: Combat and Match Loop
 
-- [ ] Pistol: shooting, magazine, reload (R and automatic)
-- [ ] Left mouse firing, with per-gun hold or single-shot behavior
-- [ ] Travelling projectiles with per-gun bullet speed, and host-side hit detection that fast bullets cannot skip past
+- [x] Pistol: shooting, magazine, reload (R and automatic)
+- [x] Left mouse firing, with per-gun hold or single-shot behavior
+- [x] Travelling projectiles with per-gun bullet speed, and host-side hit detection that fast bullets cannot skip past
 - [ ] Spawn placement far from other players; on respawn, also far from the player's death location
 - [ ] HP and shield, with shield absorbing first
 - [ ] Knockback, hit flash and red direction arrow

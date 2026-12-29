@@ -21,6 +21,41 @@ public class MatchView {
 	private static final int MAX_CLOCK_ERROR = 50;
 	private static final double CLOCK_CORRECTION = 0.1;
 
+	// A stopped bullet is remembered for this long: the next snapshots still have it, and it must not leave again
+	private static final int MEMORY_TICKS = Match.REPEAT_TICKS * 4;
+	public static final int IMPACT_TICKS = 15;
+
+	public static class BulletView {
+		private final Bullet bullet;
+		private int stoppedTicks = 0;
+		private boolean isStarted = false;
+
+		private BulletView(Bullet bullet) {
+			this.bullet = bullet;
+		}
+
+		private void tick() {
+			if(this.isStarted && this.bullet.isStopped()) {
+				this.stoppedTicks++;
+			}
+		}
+
+		public Bullet getBullet() {
+			return this.bullet;
+		}
+
+		public boolean isFlying() {
+			return this.isStarted && !this.bullet.isStopped();
+		}
+
+		// From 0 to 1 after it touched something, else -1
+		public double getImpactProgress() {
+			boolean isVisible = this.bullet.isStopped() && this.bullet.isStoppedByObject() && this.stoppedTicks <= MatchView.IMPACT_TICKS;
+			return isVisible ? (double) this.stoppedTicks / MatchView.IMPACT_TICKS : -1;
+		}
+	}
+
+	private final int playerId;
 	private final MatchConfig config;
 	private final GridMap map;
 	private final double delayTicks;
@@ -32,12 +67,17 @@ public class MatchView {
 
 	private final ArrayDeque<Snapshot> snapshots = new ArrayDeque<Snapshot>();
 	private final Map<Integer, Player> others = new LinkedHashMap<Integer, Player>();
+	// The own bullets are not in the snapshots yet when they leave: they are calculated here, like the own player.
+	// The others follow the clock of the host. By number of input for the own ones, by shooter and input for the others.
+	private final Map<Integer, BulletView> ownBullets = new LinkedHashMap<Integer, BulletView>();
+	private final Map<Long, BulletView> otherBullets = new LinkedHashMap<Long, BulletView>();
 	private int lastTick = -1;
 	private double hostTick = 0;
 	private double shownTick = 0;
 
-	// config: the one of the host
-	public MatchView(MatchConfig config, GridMap map) {
+	// playerId: the own one, config: the one of the host
+	public MatchView(int playerId, MatchConfig config, GridMap map) {
+		this.playerId = playerId;
 		this.config = config;
 		this.map = map;
 		this.delayTicks = config.smoothingDelay.get() * Match.TICK_SPEED;
@@ -67,10 +107,30 @@ public class MatchView {
 			this.pendingInputs.poll();
 			this.firstPendingInput++;
 		}
+		this.addBullets(snapshot);
 		this.correction = snapshot.getOwnState();
 		if(this.player == null) {
 			this.player = Match.createPlayer(this.config, this.correction.x, this.correction.y);
 		}
+	}
+
+	private void addBullets(Snapshot snapshot) {
+		for(Shot shot: snapshot.getShots()) {
+			long key = MatchView.getKey(shot.shooterId, shot.inputNumber);
+			if(shot.shooterId != this.playerId && !this.otherBullets.containsKey(key)) {
+				this.otherBullets.put(key, new BulletView(new Bullet(shot, this.config.pistol, this.map)));
+			}
+		}
+		for(Hit hit: snapshot.getHits()) {
+			BulletView view = hit.shooterId == this.playerId ? this.ownBullets.get(hit.inputNumber) : this.otherBullets.get(MatchView.getKey(hit.shooterId, hit.inputNumber));
+			if(view != null) {
+				view.bullet.stopAt(hit.distance);
+			}
+		}
+	}
+
+	private static long getKey(int shooterId, int inputNumber) {
+		return (long) shooterId << 32 | inputNumber & 0xFFFFFFFFL;
 	}
 
 	// Called once per tick
@@ -80,6 +140,7 @@ public class MatchView {
 		}
 		this.tickPlayer(input);
 		this.tickOthers();
+		this.tickOtherBullets();
 	}
 
 	private void tickPlayer(PlayerInput input) {
@@ -94,11 +155,38 @@ public class MatchView {
 				this.player.tick(Match.TICK_SECOND, pending, this.map);
 			}
 		}
+		this.tickOwnBullets();
 		if(this.pendingInputs.size() < MatchView.MAX_PENDING_INPUTS) {
 			this.pendingInputs.add(input);
-			this.player.tick(Match.TICK_SECOND, input, this.map);
+			// Only here: the inputs that are done again have already shot
+			if(this.player.tick(Match.TICK_SECOND, input, this.map)) {
+				int inputNumber = this.firstPendingInput + this.pendingInputs.size() - 1;
+				Shot shot = new Shot(this.playerId, inputNumber, 0, this.player.getX(), this.player.getY(), input.getAimAngle());
+				BulletView view = new BulletView(new Bullet(shot, this.config.pistol, this.map));
+				view.isStarted = true;
+				this.ownBullets.put(inputNumber, view);
+			}
 		}
 		this.player.setOldPosition(oldX, oldY);
+	}
+
+	private void tickOwnBullets() {
+		for(BulletView view: this.ownBullets.values()) {
+			view.tick();
+			view.bullet.tick(Match.TICK_SECOND);
+		}
+		this.ownBullets.values().removeIf(view -> view.stoppedTicks > MatchView.MEMORY_TICKS);
+	}
+
+	// At the same moment of the match as the other players
+	private void tickOtherBullets() {
+		for(BulletView view: this.otherBullets.values()) {
+			double age = this.shownTick - view.bullet.getShot().tick;
+			view.isStarted = age >= 0;
+			view.tick();
+			view.bullet.moveTo(Math.max(0, age) * Match.TICK_SECOND * view.bullet.getSpeed());
+		}
+		this.otherBullets.values().removeIf(view -> view.stoppedTicks > MatchView.MEMORY_TICKS);
 	}
 
 	private void tickOthers() {
@@ -150,6 +238,13 @@ public class MatchView {
 	// By player id
 	public Map<Integer, Player> getOthers() {
 		return Collections.unmodifiableMap(this.others);
+	}
+
+	// Flying, or stopped a short time ago
+	public List<BulletView> getBullets() {
+		List<BulletView> result = new ArrayList<BulletView>(this.ownBullets.values());
+		result.addAll(this.otherBullets.values());
+		return result;
 	}
 
 	// All the inputs that the host may not have: they are sent again until it answers

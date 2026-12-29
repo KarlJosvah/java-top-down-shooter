@@ -5,8 +5,13 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 
 import java.util.Map;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
+import game.Hit;
+import game.Shot;
+import game.GunState;
 import game.Snapshot;
 import game.PlayerState;
 
@@ -42,6 +47,11 @@ class SnapshotMessage extends Message {
 		for(double cooldown: cooldowns) {
 			output.writeDouble(cooldown);
 		}
+		output.writeInt(own.gun.magazine);
+		output.writeInt(own.gun.ammo);
+		output.writeDouble(own.gun.cooldown);
+		output.writeDouble(own.gun.reloadLeft);
+		output.writeBoolean(own.gun.wasTriggerHeld);
 
 		output.writeByte(this.snapshot.getOthers().size());
 		for(Map.Entry<Integer, Snapshot.Position> entry: this.snapshot.getOthers().entrySet()) {
@@ -49,6 +59,25 @@ class SnapshotMessage extends Message {
 			output.writeFloat((float) entry.getValue().x);
 			output.writeFloat((float) entry.getValue().y);
 			output.writeFloat((float) entry.getValue().angle);
+		}
+
+		output.writeByte(this.snapshot.getShots().size());
+		for(Shot shot: this.snapshot.getShots()) {
+			output.writeInt(shot.shooterId);
+			output.writeInt(shot.inputNumber);
+			// Its age, smaller to send
+			output.writeByte(this.snapshot.getTick() - shot.tick);
+			output.writeFloat((float) shot.x);
+			output.writeFloat((float) shot.y);
+			output.writeFloat((float) shot.angle);
+		}
+		output.writeByte(this.snapshot.getHits().size());
+		for(Hit hit: this.snapshot.getHits()) {
+			output.writeInt(hit.shooterId);
+			output.writeInt(hit.inputNumber);
+			output.writeByte(this.snapshot.getTick() - hit.tick);
+			output.writeInt(hit.targetId);
+			output.writeFloat((float) hit.distance);
 		}
 	}
 
@@ -64,6 +93,7 @@ class SnapshotMessage extends Message {
 		for(int i = 0; i < cooldowns.length; i++) {
 			cooldowns[i] = Protocol.checkFinite(input.readDouble());
 		}
+		GunState gun = new GunState(input.readInt(), input.readInt(), Protocol.checkFinite(input.readDouble()), Protocol.checkFinite(input.readDouble()), input.readBoolean());
 
 		int nbOthers = input.readUnsignedByte();
 		Map<Integer, Snapshot.Position> others = new LinkedHashMap<Integer, Snapshot.Position>();
@@ -73,7 +103,34 @@ class SnapshotMessage extends Message {
 			double y = Protocol.checkFinite(input.readFloat());
 			others.put(id, new Snapshot.Position(x, y, Protocol.checkFinite(input.readFloat())));
 		}
-		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns), others));
+		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, gun), others, SnapshotMessage.readShots(input, tick), SnapshotMessage.readHits(input, tick)));
+	}
+
+	private static List<Shot> readShots(DataInputStream input, int tick) throws IOException {
+		List<Shot> result = new ArrayList<Shot>();
+		int nbShots = input.readUnsignedByte();
+		for(int i = 0; i < nbShots; i++) {
+			int shooterId = input.readInt();
+			int inputNumber = input.readInt();
+			int age = input.readUnsignedByte();
+			double x = Protocol.checkFinite(input.readFloat());
+			double y = Protocol.checkFinite(input.readFloat());
+			result.add(new Shot(shooterId, inputNumber, tick - age, x, y, Protocol.checkFinite(input.readFloat())));
+		}
+		return result;
+	}
+
+	private static List<Hit> readHits(DataInputStream input, int tick) throws IOException {
+		List<Hit> result = new ArrayList<Hit>();
+		int nbHits = input.readUnsignedByte();
+		for(int i = 0; i < nbHits; i++) {
+			int shooterId = input.readInt();
+			int inputNumber = input.readInt();
+			int age = input.readUnsignedByte();
+			int targetId = input.readInt();
+			result.add(new Hit(shooterId, inputNumber, tick - age, targetId, Protocol.checkFinite(input.readFloat())));
+		}
+		return result;
 	}
 
 // ======================================================================================================================================================

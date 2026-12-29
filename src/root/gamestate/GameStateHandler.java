@@ -22,6 +22,7 @@ public class GameStateHandler {
 	// Keys still held since a previous state: holding Enter or Esc must not go through several screens
 	private HashSet<Integer> keyIgnored = new HashSet<Integer>();
 
+	private final HashSet<Integer> buttonsDown = new HashSet<Integer>();
 	private boolean hasCursor = false;
 	private int cursorX = 0;
 	private int cursorY = 0;
@@ -118,8 +119,9 @@ public class GameStateHandler {
 		this.keyIgnored.remove(keyCode);
 	}
 
-	// The window does not receive key releases while it is not focused
+	// The window does not receive the releases while it is not focused
 	public void releaseAllKeys() {
+		this.buttonsDown.clear();
 		this.keyUsed.clear();
 		this.keyIgnored.clear();
 	}
@@ -135,11 +137,18 @@ public class GameStateHandler {
 		this.activeState.mouseClicked(x, y, button);
 	}
 
+	// button: like MouseEvent.BUTTON1
+	public boolean isButtonDown(int button) {
+		return this.buttonsDown.contains(button);
+	}
+
 	public void mousePressed(int x, int y, int button) {
+		this.buttonsDown.add(button);
 		this.activeState.mousePressed(x, y, button);
 	}
 
 	public void mouseReleased(int x, int y, int button) {
+		this.buttonsDown.remove(button);
 		this.activeState.mouseReleased(x, y, button);
 	}
 

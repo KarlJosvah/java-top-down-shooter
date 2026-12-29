@@ -18,9 +18,14 @@ public class PlayerTest {
 
 	// 20 x 20 tiles of 40 pixels, empty inside
 	private final GridMap map = new GridMap(20, 20, 40);
-	private final Player player = new Player(400, 400, PlayerTest.SIZE, PlayerTest.SPEED, new Dodge(new MatchConfig()));
+	private final Player player = PlayerTest.createPlayer(400, 400, PlayerTest.SPEED);
 
 	private static final double ANGLE = 1.5;
+
+	private static Player createPlayer(double x, double y, double speed) {
+		MatchConfig config = new MatchConfig();
+		return new Player(x, y, PlayerTest.SIZE, speed, new Dodge(config), new Gun(config.pistol));
+	}
 
 	private static void move(Player player, GridMap map, int directionX, int directionY, int nbTicks) {
 		for(int i = 0; i < nbTicks; i++) {
@@ -52,7 +57,7 @@ public class PlayerTest {
 	public void allDirectionsHaveTheSameSpeed() {
 		for(int directionX = -1; directionX <= 1; directionX++) {
 			for(int directionY = -1; directionY <= 1; directionY++) {
-				Player player = new Player(400, 400, PlayerTest.SIZE, PlayerTest.SPEED, new Dodge(new MatchConfig()));
+				Player player = PlayerTest.createPlayer(400, 400, PlayerTest.SPEED);
 				PlayerTest.move(player, this.map, directionX, directionY, 50);
 				double expected = directionX == 0 && directionY == 0 ? 0 : PlayerTest.SPEED / 2;
 				assertEquals(expected, Math.hypot(player.getX() - 400, player.getY() - 400), PlayerTest.DELTA);
@@ -113,7 +118,7 @@ public class PlayerTest {
 		for(double speed: new double[] {50, 300, 2000}) {
 			for(long seed = 0; seed < 10; seed++) {
 				GridMap map = MapGenerator.generate(new MatchConfig(), MapSize.SMALL, seed);
-				Player player = new Player(80, 80, PlayerTest.SIZE, speed, new Dodge(new MatchConfig()));
+				Player player = PlayerTest.createPlayer(80, 80, speed);
 				Random random = new Random(seed);
 				for(int i = 0; i < 200; i++) {
 					int directionX = random.nextInt(3) - 1;
@@ -195,7 +200,7 @@ public class PlayerTest {
 		for(long seed = 0; seed < 10; seed++) {
 			GridMap map = MapGenerator.generate(new MatchConfig(), MapSize.SMALL, seed);
 			Random random = new Random(seed);
-			Player player = new Player(80, 80, PlayerTest.SIZE, PlayerTest.SPEED, new Dodge(new MatchConfig()));
+			Player player = PlayerTest.createPlayer(80, 80, PlayerTest.SPEED);
 			for(int i = 0; i < 4000; i++) {
 				// Always moving to the same side for a while, to meet walls
 				int directionX = (i / 100 + (int) seed) % 3 - 1;

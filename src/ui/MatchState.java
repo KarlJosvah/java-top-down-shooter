@@ -1,15 +1,18 @@
 package ui;
 
+import java.awt.Font;
 import java.awt.Color;
 import java.awt.Graphics2D;
 
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
 
 import java.awt.geom.Point2D;
 
 import java.util.Map;
 
 import game.Player;
+import game.GunState;
 import game.MatchView;
 import game.PlayerInput;
 
@@ -20,19 +23,21 @@ import net.PlayerEvent;
 import render.Camera;
 import render.AimRenderer;
 import render.MapRenderer;
+import render.BulletRenderer;
 import render.PlayerRenderer;
 
 import root.gamestate.GameState;
 import root.gamestate.GameStateHandler;
 
 public class MatchState extends GameState {
-	private static final String HELP_TEXT = "Match - WASD or arrows to move, mouse to aim, Esc to leave, Space to dodge: ";
+	private static final String HELP_TEXT = "WASD or arrows: move, mouse: aim and shoot, R: reload, Esc: leave, Space: dodge ";
 	private static final String LOADING_TEXT = "Entering the match...";
 	private static final int HELP_HEIGHT = 24;
 	private static final double MIN_AIM_DISTANCE = 2;
 
 	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
+	private static final Font AMMO_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 18);
 	private static final Color MESSAGE_COLOR = Color.LIGHT_GRAY;
 
 	private final Session session;
@@ -51,6 +56,9 @@ public class MatchState extends GameState {
 	// Windows repeats a held key: a dodge only starts when Space goes down
 	private boolean isDodgeKeyHeld = false;
 	private boolean isDodgeAsked = false;
+	private boolean isReloadAsked = false;
+	// A click shorter than a tick must shoot too
+	private boolean isFireAsked = false;
 
 	// session: its match is already started
 	MatchState(Session session) {
@@ -64,7 +72,7 @@ public class MatchState extends GameState {
 		__setGameStateHandler(stateHandler);
 		// The rules of the host, not the ones of this computer
 		this.camera = new Camera(this.match.getConfig());
-		this.gunRange = this.match.getConfig().placeholderGunRange.get();
+		this.gunRange = this.match.getConfig().pistol.range.get();
 		this.notifications = new Notifications(stateHandler.getPlayerConfig().notificationDuration.get());
 		stateHandler.setCursorVisible(false);
 	}
@@ -84,8 +92,11 @@ public class MatchState extends GameState {
 		if(canAim) {
 			this.updateAimAngle();
 		}
-		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked));
+		boolean isFiring = this.isFireAsked || this.stateHandler.isButtonDown(MouseEvent.BUTTON1);
+		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked));
 		this.isDodgeAsked = false;
+		this.isReloadAsked = false;
+		this.isFireAsked = false;
 		this.isDodgeKeyHeld = this.isKeyDown(KeyEvent.VK_SPACE);
 		if(canAim) {
 			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.gunRange);
@@ -139,10 +150,21 @@ public class MatchState extends GameState {
 		if(this.hasCursor) {
 			AimRenderer.renderLine(worldG, player, this.getWorldCursor(tickProgress), tickProgress);
 		}
+		// Under the players: a bullet starts at the center of its shooter
+		for(MatchView.BulletView view: this.match.getBullets()) {
+			if(view.isFlying()) {
+				BulletRenderer.render(worldG, view.getBullet(), tickProgress);
+			}
+		}
 		for(Map.Entry<Integer, Player> other: this.match.getOthers().entrySet()) {
 			this.renderPlayer(worldG, other.getKey(), other.getValue(), tickProgress);
 		}
 		this.renderPlayer(worldG, this.session.getClient().getPlayerId(), player, tickProgress);
+		for(MatchView.BulletView view: this.match.getBullets()) {
+			if(view.getImpactProgress() >= 0) {
+				BulletRenderer.renderImpact(worldG, view.getBullet(), view.getImpactProgress());
+			}
+		}
 		worldG.dispose();
 
 		// TODO Phase 7: show the dodges in the HUD
@@ -154,11 +176,31 @@ public class MatchState extends GameState {
 		g.drawString(helpText, (renderWidth - textWidth) / 2, 16);
 
 		this.renderPing(g);
+		this.renderAmmo(g, player, renderWidth / 2, renderHeight);
 		this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10);
 
 		if(this.hasCursor) {
 			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight));
 		}
+	}
+
+	// TODO Phase 7: draw the gun slots instead
+	private void renderAmmo(Graphics2D g, Player player, int centerX, int bottom) {
+		GunState gun = player.getGunState();
+		String text = "Pistol  " + gun.magazine + " / " + gun.ammo;
+		if(gun.reloadLeft > 0) {
+			text = "Reloading...";
+		} else if(gun.magazine == 0) {
+			text = "No ammo";
+		}
+		Font oldFont = g.getFont();
+		g.setFont(MatchState.AMMO_FONT);
+		int textWidth = g.getFontMetrics().stringWidth(text);
+		g.setColor(MatchState.HELP_BACKGROUND_COLOR);
+		g.fillRect(centerX - textWidth / 2 - 12, bottom - 40, textWidth + 24, 30);
+		g.setColor(Color.WHITE);
+		g.drawString(text, centerX - textWidth / 2, bottom - 19);
+		g.setFont(oldFont);
 	}
 
 	// Under the FPS
@@ -195,6 +237,8 @@ public class MatchState extends GameState {
 		} else if(keyCode == KeyEvent.VK_SPACE && !this.isDodgeKeyHeld) {
 			this.isDodgeKeyHeld = true;
 			this.isDodgeAsked = true;
+		} else if(keyCode == KeyEvent.VK_R) {
+			this.isReloadAsked = true;
 		}
 	}
 
@@ -204,6 +248,9 @@ public class MatchState extends GameState {
 
 	@Override
 	public void mousePressed(int x, int y, int button) {
+		if(button == MouseEvent.BUTTON1) {
+			this.isFireAsked = true;
+		}
 	}
 
 	@Override

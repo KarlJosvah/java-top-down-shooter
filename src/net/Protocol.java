@@ -10,7 +10,7 @@ import java.io.ByteArrayOutputStream;
 // On TCP, their length comes first, on 4 bytes.
 public class Protocol {
 	// To increase at each change of the messages. Only players with the same version can play together.
-	public static final int VERSION = 4;
+	public static final int VERSION = 5;
 
 	// "LANS": tells that the other side is this game, and not another program
 	static final int MARK = 0x4C414E53;

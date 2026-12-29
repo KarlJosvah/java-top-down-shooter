@@ -14,8 +14,11 @@ public class InputQueue {
 	// The ticks without an input can be used later, up to this many.
 	// It must stay small: nobody can move faster by sending more inputs.
 	private static final int MAX_CATCH_UP = 30;
-	// Too many waiting: the oldest are lost, else the player would stay late for a long time
-	private static final int MAX_WAITING = 20;
+	// Above this reserve, two inputs are used per tick
+	private static final int MAX_RESERVE = 20;
+	// Only after a long cut of the network: the oldest are lost, else the player would stay late for a long time.
+	// Not sooner, because a lost input can be a shot.
+	private static final int MAX_WAITING = 50;
 	// The part of the reserve that was not needed during this many ticks is used, to be less late
 	private static final int CHECK_TICKS = 200;
 	// One more input every few ticks: the player is only a bit faster
@@ -26,7 +29,7 @@ public class InputQueue {
 	private int lastReceived = 0;
 
 	private int tick = 0;
-	private int smallestReserve = InputQueue.MAX_WAITING;
+	private int smallestReserve = InputQueue.MAX_RESERVE;
 	private int nbExtraInputs = 0;
 
 	// firstNumber: number of the first input of the list, the others follow. The first input of a match is 1.
@@ -46,7 +49,7 @@ public class InputQueue {
 		this.allowed = Math.min(this.allowed + InputQueue.INPUTS_PER_TICK, InputQueue.MAX_CATCH_UP);
 		List<PlayerInput> result = new ArrayList<PlayerInput>();
 		this.tick++;
-		int nbInputs = 1;
+		int nbInputs = this.waiting.size() > InputQueue.MAX_RESERVE ? 2 : 1;
 		if(this.nbExtraInputs > 0 && this.tick % InputQueue.TICKS_PER_EXTRA_INPUT == 0) {
 			this.nbExtraInputs--;
 			nbInputs++;
@@ -62,7 +65,7 @@ public class InputQueue {
 		this.smallestReserve = Math.min(this.smallestReserve, this.waiting.size());
 		if(this.tick % InputQueue.CHECK_TICKS == 0) {
 			this.nbExtraInputs = this.smallestReserve;
-			this.smallestReserve = InputQueue.MAX_WAITING;
+			this.smallestReserve = InputQueue.MAX_RESERVE;
 		}
 		return result;
 	}

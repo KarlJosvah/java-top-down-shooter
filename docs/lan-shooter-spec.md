@@ -133,7 +133,7 @@ Only one gun exists per category.
 
 Categories: Pistol (default), Assault Rifle, SMG, Marksman Rifle, Sniper, Shotgun, Machine Gun, and possibly more.
 
-Bullets are travelling projectiles, not instant hits.
+Bullets are travelling projectiles, not instant hits. They stop at the first wall or player on their way, or at the range of the gun.
 
 Each gun has its own values for:
 - Range

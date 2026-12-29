@@ -5,7 +5,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Random;
 import java.util.TreeMap;
 import java.util.ArrayList;
@@ -24,12 +26,15 @@ public class MatchViewTest {
 	private final Match match = new Match(this.config, MapSize.SMALL, 3);
 	private final List<Link> links = new ArrayList<Link>();
 	private int hostTick = 0;
+	// Every shot and hit that the host decided
+	private final Set<String> shots = new HashSet<String>();
+	private final Set<String> hits = new HashSet<String>();
 
 	// One player and its connection. Delays are in ticks.
 	private class Link {
 		private final int id;
 		private final Random random;
-		private final MatchView view = new MatchView(MatchViewTest.this.config, MatchViewTest.this.match.getMap());
+		private final MatchView view;
 		private final InputQueue queue = new InputQueue();
 		private final TreeMap<Integer, List<Runnable>> network = new TreeMap<Integer, List<Runnable>>();
 		private int minDelay = 0;
@@ -40,6 +45,7 @@ public class MatchViewTest {
 
 		private Link(int id) {
 			this.id = id;
+			this.view = new MatchView(id, MatchViewTest.this.config, MatchViewTest.this.match.getMap());
 			this.random = new Random(id);
 			MatchViewTest.this.match.addPlayer(id);
 			MatchViewTest.this.links.add(this);
@@ -86,14 +92,21 @@ public class MatchViewTest {
 	private void tickHost() {
 		for(Link link: this.links) {
 			link.receive();
+			int number = link.queue.getLastInput() + 1;
 			for(PlayerInput input: link.queue.take()) {
-				this.match.tickPlayer(link.id, input);
+				this.match.tickPlayer(link.id, number++, input);
 			}
 		}
+		this.match.tick();
 		this.hostTick++;
+		for(Link link: this.links) {
+			Snapshot snapshot = this.match.createSnapshot(link.id, 0);
+			snapshot.getShots().forEach(shot -> this.shots.add(shot.shooterId + " " + shot.inputNumber));
+			snapshot.getHits().forEach(hit -> this.hits.add(hit.shooterId + " " + hit.inputNumber));
+		}
 		if(this.hostTick % MatchViewTest.SNAPSHOT_TICKS == 0) {
 			for(Link link: this.links) {
-				Snapshot snapshot = this.match.createSnapshot(this.hostTick, link.id, link.queue.getLastInput());
+				Snapshot snapshot = this.match.createSnapshot(link.id, link.queue.getLastInput());
 				link.send(() -> link.view.addSnapshot(snapshot));
 			}
 		}
@@ -251,6 +264,89 @@ public class MatchViewTest {
 		assertEquals(1, queue.take().size());
 		queue.add(Integer.MIN_VALUE, inputs);
 		assertEquals(0, queue.take().size());
+	}
+
+	@Test
+	public void everyoneSeesTheSameBulletsOnABadNetwork() {
+		Link shooter = new Link(1);
+		Link watcher = new Link(2);
+		for(Link link: this.links) {
+			link.minDelay = 2;
+			link.maxDelay = 8;
+			link.loss = 0.2;
+		}
+		this.playStill(50);
+		Set<MatchView.BulletView> own = new HashSet<MatchView.BulletView>();
+		Set<MatchView.BulletView> seen = new HashSet<MatchView.BulletView>();
+		int nbShotsAtOnce = 0;
+		for(int i = 0; i < 3000; i++) {
+			this.tickHost();
+			PlayerInput move = shooter.randomInput();
+			int magazine = shooter.view.getPlayer().getGunState().magazine;
+			int nbBullets = shooter.view.getBullets().size();
+			shooter.play(new PlayerInput(move.getDirectionX(), move.getDirectionY(), move.getAimAngle(), move.isDodging(), i % 25 < 3, i % 400 == 399));
+			if(shooter.view.getPlayer().getGunState().magazine < magazine) {
+				nbShotsAtOnce++;
+				assertTrue(shooter.view.getBullets().size() >= nbBullets);
+			}
+			watcher.play(MatchViewTest.still());
+			own.addAll(shooter.view.getBullets());
+			watcher.view.getBullets().stream().filter(MatchView.BulletView::isFlying).forEach(seen::add);
+		}
+		this.playStill(300);
+		assertTrue("" + this.shots.size(), this.shots.size() > 60);
+		assertEquals(this.shots.size(), nbShotsAtOnce);
+		assertEquals(this.shots.size(), own.size());
+		// A shot right against a wall can start and stop between two ticks
+		assertTrue(seen.size() + " of " + this.shots.size(), seen.size() <= this.shots.size() && seen.size() >= this.shots.size() * 0.9);
+		assertEquals(shooter.getHostPlayer().getGunState().ammo, shooter.view.getPlayer().getGunState().ammo);
+		assertEquals(shooter.getHostPlayer().getGunState().magazine, shooter.view.getPlayer().getGunState().magazine);
+		// Nothing is kept forever
+		assertEquals(0, shooter.view.getBullets().size() + watcher.view.getBullets().size());
+	}
+
+	@Test
+	public void hitBulletStopsForEveryone() {
+		Link shooter = new Link(1);
+		Link target = new Link(2);
+		shooter.minDelay = 1;
+		shooter.maxDelay = 1;
+		Player hostShooter = shooter.getHostPlayer();
+		double angle = this.match.getMap().getWallDistance(hostShooter.getX(), hostShooter.getY(), 1, 0, 500) > 300 ? 0 : Math.PI;
+		PlayerState old = target.getHostPlayer().getState();
+		target.getHostPlayer().setState(new PlayerState(hostShooter.getX() + Math.cos(angle) * 200, hostShooter.getY(), 0, 0, 0, old.getDodgeCooldowns(), old.gun));
+		this.playStill(50);
+		shooter.play(new PlayerInput(0, 0, angle, false, true, false));
+		this.playStill(45);
+		assertEquals(1, this.hits.size());
+		for(Link link: this.links) {
+			assertEquals(1, link.view.getBullets().size());
+			Bullet bullet = link.view.getBullets().get(0).getBullet();
+			assertTrue(bullet.isStopped() && bullet.isStoppedByObject());
+			assertEquals(200 - 22 - Bullet.RADIUS, bullet.getDistance(1), 0.001);
+		}
+	}
+
+	// A lost input can be a shot
+	@Test
+	public void shortCutLosesNoInput() {
+		InputQueue queue = new InputQueue();
+		int number = 1;
+		int nbUsed = 0;
+		for(int i = 0; i < 20; i++) {
+			// Nothing during 0.4 second, then everything together
+			for(int j = 0; j < 40; j++) {
+				nbUsed += queue.take().size();
+			}
+			queue.add(number, Collections.nCopies(40, MatchViewTest.still()));
+			number += 40;
+		}
+		for(int i = 0; i < 100; i++) {
+			int nbInputs = queue.take().size();
+			assertTrue(nbInputs <= 3);
+			nbUsed += nbInputs;
+		}
+		assertEquals(800, nbUsed);
 	}
 
 	@Test

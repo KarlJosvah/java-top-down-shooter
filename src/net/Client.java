@@ -123,7 +123,7 @@ public class Client {
 		} else if(message instanceof MatchStart && this.match == null) {
 			try {
 				this.packets = new ClientPackets(this.connection.getAddress(), this.port, this.key);
-				this.match = new MatchView(((MatchStart) message).getConfig(), ((MatchStart) message).getMap());
+				this.match = new MatchView(this.playerId, ((MatchStart) message).getConfig(), ((MatchStart) message).getMap());
 			} catch(IOException e) {
 				LOGGER.log(Level.WARNING, "Could not enter the match", e);
 				this.stop(State.DISCONNECTED);

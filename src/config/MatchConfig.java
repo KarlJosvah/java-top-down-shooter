@@ -45,14 +45,14 @@ public class MatchConfig extends Config {
 	public final Setting<Double> dodgeDuration = this.addDouble("dodge.duration", 0.15, 0.01, 2, "Seconds that a dodge takes");
 	public final Setting<Boolean> dodgeInvulnerability = this.addBoolean("dodge.invulnerability", false, "No damage taken during a dodge");
 
+	public final GunSettings pistol = new GunSettings(this, "pistol", 500, 1200, 5, false, 12, 1.2, 60);
+
 	public final Setting<Boolean> hideOutsideFov = this.addBoolean("view.hide-outside-fov", true, "Hide enemies, projectiles and items outside the field of view");
 
 	public final Setting<Integer> viewWidth = this.addInt("view.width", 1280, 320, 7680, "Width of the visible part of the map in pixels, the same on every screen");
 	public final Setting<Integer> viewHeight = this.addInt("view.height", 720, 180, 4320, "Height of the visible part of the map in pixels");
 	public final Setting<Double> cameraCursorPercentage = this.addDouble("view.camera-cursor-percentage", 40, 0, 80, "How far the camera goes from the player to the cursor");
 	public final Setting<Double> cameraRangePercentage = this.addDouble("view.camera-range-percentage", 50, 0, 100, "Farthest the camera goes, compared to the range of the gun");
-	// TODO Phase 3: use the range of the active gun instead
-	public final Setting<Double> placeholderGunRange = this.addDouble("view.placeholder-gun-range", 500, 0, 10000, "Range in pixels, until there are guns");
 
 	public final Setting<Integer> ammoCategoriesMin = this.addInt("ammo.categories-per-batch-min", 2, 1, 20, "Minimum gun categories in an ammo batch");
 	public final Setting<Integer> ammoCategoriesMax = this.addInt("ammo.categories-per-batch-max", 3, 1, 20, "Maximum gun categories in an ammo batch");

@@ -68,7 +68,6 @@ public class Server {
 
 	// Null before the start
 	private Match match = null;
-	private int matchTick = 0;
 	private double snapshotProgress = 0;
 	private double pingSecond = 0;
 
@@ -306,8 +305,9 @@ public class Server {
 		}
 
 		for(RemotePlayer player: this.players) {
+			int inputNumber = player.getInputs().getLastInput() + 1;
 			for(PlayerInput playerInput: player.getInputs().take()) {
-				this.match.tickPlayer(player.getId(), playerInput);
+				this.match.tickPlayer(player.getId(), inputNumber++, playerInput);
 			}
 			if(player.addSilence(elapsedSecond) > this.timeoutSecond) {
 				// Removed at the next tick
@@ -315,7 +315,7 @@ public class Server {
 				player.getConnection().close();
 			}
 		}
-		this.matchTick++;
+		this.match.tick();
 		this.tickPings(elapsedSecond);
 
 		this.snapshotProgress += Match.TICK_SECOND * this.match.getConfig().snapshotRate.get();
@@ -323,7 +323,7 @@ public class Server {
 			this.snapshotProgress -= 1;
 			for(RemotePlayer player: this.players) {
 				if(player.getPacketAddress() != null) {
-					this.packets.send(new SnapshotMessage(this.match.createSnapshot(this.matchTick, player.getId(), player.getInputs().getLastInput())), player.getPacketAddress());
+					this.packets.send(new SnapshotMessage(this.match.createSnapshot(player.getId(), player.getInputs().getLastInput())), player.getPacketAddress());
 				}
 			}
 		}

@@ -1,6 +1,7 @@
 package game;
 
 import java.util.Map;
+import java.util.List;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 
@@ -29,13 +30,18 @@ public class Snapshot {
 	private final int lastInput;
 	private final PlayerState ownState;
 	private final Map<Integer, Position> others;
+	private final List<Shot> shots;
+	private final List<Hit> hits;
 
-	// lastInput: number of the last input of the player that is included, others: by player id, without the player
-	public Snapshot(int tick, int lastInput, PlayerState ownState, Map<Integer, Position> others) {
+	// lastInput: number of the last input of the player that is included, others: by player id, without the player,
+	// shots and hits: the last ones, each is in several snapshots in case one is lost
+	public Snapshot(int tick, int lastInput, PlayerState ownState, Map<Integer, Position> others, List<Shot> shots, List<Hit> hits) {
 		this.tick = tick;
 		this.lastInput = lastInput;
 		this.ownState = ownState;
 		this.others = Collections.unmodifiableMap(new LinkedHashMap<Integer, Position>(others));
+		this.shots = shots;
+		this.hits = hits;
 	}
 
 // ======================================================================================================================================================
@@ -54,5 +60,13 @@ public class Snapshot {
 
 	public Map<Integer, Position> getOthers() {
 		return this.others;
+	}
+
+	public List<Shot> getShots() {
+		return this.shots;
+	}
+
+	public List<Hit> getHits() {
+		return this.hits;
 	}
 }

@@ -9,6 +9,7 @@ public class Player {
 	private final double radius;
 	private final double speed;
 	private final Dodge dodge;
+	private final Gun gun;
 
 	private double x;
 	private double y;
@@ -17,7 +18,7 @@ public class Player {
 	private double angle = 0;
 
 	// collisionSize: diameter in pixels, speed: pixels per second
-	Player(double x, double y, double collisionSize, double speed, Dodge dodge) {
+	Player(double x, double y, double collisionSize, double speed, Dodge dodge, Gun gun) {
 		this.x = x;
 		this.y = y;
 		this.oldX = x;
@@ -25,12 +26,15 @@ public class Player {
 		this.radius = collisionSize / 2;
 		this.speed = speed;
 		this.dodge = dodge;
+		this.gun = gun;
 	}
 
 // ======================================================================================================================================================
 
-	void tick(double elapsedSecond, PlayerInput input, GridMap map) {
+	// Returns true if the player shoots, from its new position
+	boolean tick(double elapsedSecond, PlayerInput input, GridMap map) {
 		this.tick(elapsedSecond, input.getDirectionX(), input.getDirectionY(), input.getAimAngle(), input.isDodging(), map);
+		return this.gun.tick(elapsedSecond, input.isFiring(), input.isReloading());
 	}
 
 	// directionX and directionY: -1, 0 or 1. Diagonals are not faster.
@@ -113,13 +117,14 @@ public class Player {
 // ======================================================================================================================================================
 
 	PlayerState getState() {
-		return this.dodge.createState(this.x, this.y);
+		return this.dodge.createState(this.x, this.y, this.gun.getState());
 	}
 
 	void setState(PlayerState state) {
 		this.x = state.x;
 		this.y = state.y;
 		this.dodge.setState(state);
+		this.gun.setState(state.gun);
 	}
 
 	// For a player that the host moves
@@ -163,6 +168,10 @@ public class Player {
 	// Dodges that can be used now
 	public int getDodgeCharges() {
 		return this.dodge.countCharges();
+	}
+
+	public GunState getGunState() {
+		return this.gun.getState();
 	}
 
 	// In radians: 0 is to the right, and it turns clockwise
