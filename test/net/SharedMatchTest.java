@@ -129,6 +129,64 @@ public class SharedMatchTest {
 	}
 
 	@Test
+	public void pingsAreMeasuredAndShared() throws Exception {
+		Client bob = this.join("Bob");
+		Client eve = this.join("Eve");
+		assertEquals(-1, bob.getPing(bob.getPlayerId()));
+		this.server.start(this.config, 1);
+		this.waitFor(() -> bob.getPing(eve.getPlayerId()) >= 0 && eve.getPing(eve.getPlayerId()) >= 0 && eve.getPing(bob.getPlayerId()) >= 0);
+		// Inside one computer. Far more would mean that the ticks are counted too.
+		assertTrue("" + eve.getPing(bob.getPlayerId()), eve.getPing(bob.getPlayerId()) < 100);
+		assertEquals(-1, bob.getPing(99));
+	}
+
+	@Test
+	public void onlyTheAnswerToTheLastPingCounts() throws Exception {
+		RemotePlayer player = new RemotePlayer(1, "Bob", 0, null, 5);
+		assertEquals(-1, player.getPing());
+		long first = player.createPing().getSentNano();
+		Thread.sleep(1);
+		long second = player.createPing().getSentNano();
+		player.receive(new Pong(5, first), first + 1000000);
+		assertEquals(-1, player.getPing());
+		player.receive(new Pong(5, second), second + 40000000);
+		assertEquals(40, player.getPing());
+		player.receive(new Pong(5, second), second + 900000000);
+		assertEquals(40, player.getPing());
+		long third = player.createPing().getSentNano();
+		player.receive(new Pong(5, third), third + 140000000);
+		assertEquals(70, player.getPing());
+		for(int i = 0; i < 30; i++) {
+			long sent = player.createPing().getSentNano();
+			player.receive(new Pong(5, sent), sent + 60000000000L);
+		}
+		assertEquals(PingList.MAX_PING, player.getPing());
+	}
+
+	@Test
+	public void joinAndLeaveAreToldDuringTheMatch() throws Exception {
+		Client bob = this.join("Bob");
+		Client eve = this.join("Eve");
+		this.server.start(this.config, 1);
+		this.waitFor(() -> SharedMatchTest.sees(bob, 1) && SharedMatchTest.sees(eve, 1));
+		// Not for those who were here before the start
+		assertEquals(null, bob.pollEvent());
+		Client late = this.join("Late");
+		this.waitFor(() -> SharedMatchTest.sees(bob, 2) && SharedMatchTest.sees(late, 2));
+		late.close();
+		this.clients.remove(late);
+		this.waitFor(() -> bob.getPlayer(late.getPlayerId()) == null);
+		assertEquals(null, late.pollEvent());
+		PlayerEvent joined = bob.pollEvent();
+		assertEquals(PlayerEvent.Type.JOINED, joined.getType());
+		assertEquals("Late", joined.getPlayer().getName());
+		PlayerEvent left = bob.pollEvent();
+		assertEquals(PlayerEvent.Type.LEFT, left.getType());
+		assertEquals("Late", left.getPlayer().getName());
+		assertEquals(null, bob.pollEvent());
+	}
+
+	@Test
 	public void fullServerRefuses() throws Exception {
 		this.join("Bob");
 		this.join("Eve");

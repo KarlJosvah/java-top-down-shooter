@@ -3,6 +3,7 @@ package net;
 import java.io.IOException;
 
 import java.util.Map;
+import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -44,6 +45,8 @@ public class Client {
 	private MatchView match = null;
 	private ClientPackets packets = null;
 	private double silentSecond = 0;
+	private Map<Integer, Integer> pings = Map.of();
+	private final ArrayDeque<PlayerEvent> events = new ArrayDeque<PlayerEvent>();
 
 	// color: 0xRRGGBB
 	public Client(String host, int port, double timeoutSecond, String name, int color) {
@@ -109,11 +112,17 @@ public class Client {
 	private void handleJoined(Message message) {
 		if(message instanceof PlayerInfo) {
 			this.players.put(((PlayerInfo) message).getId(), (PlayerInfo) message);
+			this.addEvent(PlayerEvent.Type.JOINED, (PlayerInfo) message);
 		} else if(message instanceof PlayerLeft) {
-			this.players.remove(((PlayerLeft) message).getId());
+			PlayerInfo player = this.players.remove(((PlayerLeft) message).getId());
+			if(player != null) {
+				this.addEvent(PlayerEvent.Type.LEFT, player);
+			}
+		} else if(message instanceof PingList) {
+			this.pings = ((PingList) message).getPings();
 		} else if(message instanceof MatchStart && this.match == null) {
 			try {
-				this.packets = new ClientPackets(this.connection.getAddress(), this.port);
+				this.packets = new ClientPackets(this.connection.getAddress(), this.port, this.key);
 				this.match = new MatchView(((MatchStart) message).getConfig(), ((MatchStart) message).getMap());
 			} catch(IOException e) {
 				LOGGER.log(Level.WARNING, "Could not enter the match", e);
@@ -122,6 +131,13 @@ public class Client {
 		} else {
 			LOGGER.warning("Unexpected " + message.getType() + " from the host");
 			this.stop(State.DISCONNECTED);
+		}
+	}
+
+	// Only during the match: those who are already here are told before it
+	private void addEvent(PlayerEvent.Type type, PlayerInfo player) {
+		if(this.match != null) {
+			this.events.add(new PlayerEvent(type, player));
 		}
 	}
 
@@ -160,6 +176,16 @@ public class Client {
 	// The own one too. Null if this player is not here, or not known yet.
 	public PlayerInfo getPlayer(int id) {
 		return this.players.get(id);
+	}
+
+	// In milliseconds, there and back between this player and the host. -1 if it is not known yet
+	public int getPing(int id) {
+		return this.pings.getOrDefault(id, -1);
+	}
+
+	// Next event of the match that was not read yet, or null
+	public PlayerEvent pollEvent() {
+		return this.events.poll();
 	}
 
 	// Null until the host starts

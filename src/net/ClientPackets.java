@@ -23,7 +23,11 @@ class ClientPackets {
 	private final DatagramSocket socket;
 	private final BlockingQueue<Snapshot> snapshots = new LinkedBlockingQueue<Snapshot>(ClientPackets.MAX_WAITING_SNAPSHOTS);
 
-	ClientPackets(InetAddress host, int port) throws IOException {
+	private final long key;
+
+	// key: the secret given by the host
+	ClientPackets(InetAddress host, int port, long key) throws IOException {
+		this.key = key;
 		this.socket = host.isLoopbackAddress() ? new DatagramSocket(0, InetAddress.getLoopbackAddress()) : new DatagramSocket();
 		// What does not come from the host is ignored
 		this.socket.connect(host, port);
@@ -62,7 +66,10 @@ class ClientPackets {
 				packet.setLength(Protocol.MAX_PACKET_BYTES);
 				this.socket.receive(packet);
 				Message message = Protocol.decode(Arrays.copyOf(packet.getData(), packet.getLength()));
-				if(message instanceof SnapshotMessage) {
+				if(message instanceof Ping) {
+					// Here and not in the game loop, which would add the time until its next tick
+					this.send(new Pong(this.key, ((Ping) message).getSentNano()));
+				} else if(message instanceof SnapshotMessage) {
 					this.snapshots.offer(((SnapshotMessage) message).getSnapshot());
 				}
 			} catch(IOException e) {

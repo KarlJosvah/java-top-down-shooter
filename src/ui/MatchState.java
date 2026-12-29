@@ -15,6 +15,7 @@ import game.PlayerInput;
 
 import net.Client;
 import net.PlayerInfo;
+import net.PlayerEvent;
 
 import render.Camera;
 import render.AimRenderer;
@@ -38,6 +39,7 @@ public class MatchState extends GameState {
 	private final MatchView match;
 	private Camera camera = null;
 	private double gunRange = 0;
+	private Notifications notifications = null;
 
 	// Size of the last frame
 	private int screenWidth = 0;
@@ -63,6 +65,7 @@ public class MatchState extends GameState {
 		// The rules of the host, not the ones of this computer
 		this.camera = new Camera(this.match.getConfig());
 		this.gunRange = this.match.getConfig().placeholderGunRange.get();
+		this.notifications = new Notifications(stateHandler.getPlayerConfig().notificationDuration.get());
 		stateHandler.setCursorVisible(false);
 	}
 
@@ -73,6 +76,7 @@ public class MatchState extends GameState {
 			this.changeState(new ResultsState(this.session.isHost() ? "The match stopped." : "The host left, or the connection was lost."));
 			return;
 		}
+		this.tickNotifications(elapsedSecond);
 		// Opposite keys cancel each other
 		int directionX = this.keyDirection(KeyEvent.VK_D, KeyEvent.VK_RIGHT) - this.keyDirection(KeyEvent.VK_A, KeyEvent.VK_LEFT);
 		int directionY = this.keyDirection(KeyEvent.VK_S, KeyEvent.VK_DOWN) - this.keyDirection(KeyEvent.VK_W, KeyEvent.VK_UP);
@@ -85,6 +89,14 @@ public class MatchState extends GameState {
 		this.isDodgeKeyHeld = this.isKeyDown(KeyEvent.VK_SPACE);
 		if(canAim) {
 			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.gunRange);
+		}
+	}
+
+	private void tickNotifications(double elapsedSecond) {
+		this.notifications.tick(elapsedSecond);
+		PlayerEvent event = null;
+		while((event = this.session.getClient().pollEvent()) != null) {
+			this.notifications.add(event.getPlayer().getName() + (event.getType() == PlayerEvent.Type.JOINED ? " joined" : " left"));
 		}
 	}
 
@@ -141,9 +153,23 @@ public class MatchState extends GameState {
 		g.setColor(Color.WHITE);
 		g.drawString(helpText, (renderWidth - textWidth) / 2, 16);
 
+		this.renderPing(g);
+		this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10);
+
 		if(this.hasCursor) {
 			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight));
 		}
+	}
+
+	// Under the FPS
+	// TODO Phase 7: also show the pings of the others, in the scoreboard
+	private void renderPing(Graphics2D g) {
+		int ping = this.session.getClient().getPing(this.session.getClient().getPlayerId());
+		String text = ping < 0 ? "Ping: ..." : "Ping: " + ping + " ms";
+		g.setColor(MatchState.HELP_BACKGROUND_COLOR);
+		g.fillRect(0, MatchState.HELP_HEIGHT, g.getFontMetrics().stringWidth(text) + 10, 20);
+		g.setColor(Color.WHITE);
+		g.drawString(text, 5, MatchState.HELP_HEIGHT + 14);
 	}
 
 	// The name and color can come just after the first position

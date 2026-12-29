@@ -25,6 +25,7 @@ public class PlayerConfig extends Config {
 	public final Setting<WindowMode> windowMode = this.addChoice("display.window-mode", WindowMode.FULLSCREEN, "How the game is shown");
 	public final Setting<Integer> windowWidth = this.addInt("display.window-width", 1280, 640, 7680, "Width in pixels, in windowed mode");
 	public final Setting<Integer> windowHeight = this.addInt("display.window-height", 720, 360, 4320, "Height in pixels, in windowed mode");
+	public final Setting<Double> notificationDuration = this.addDouble("display.notification-duration", 4, 0.5, 60, "Seconds that a message stays on the screen during a match");
 
 	public final Setting<LogLevel> logLevel = this.addChoice("debug.log-level", LogLevel.INFO, "Least important messages to log");
 

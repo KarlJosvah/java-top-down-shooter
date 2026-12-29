@@ -11,11 +11,13 @@ import java.net.BindException;
 import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
 
+import java.util.Map;
 import java.util.List;
 import java.util.Random;
 import java.util.Iterator;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.logging.Logger;
 
@@ -35,6 +37,7 @@ public class Server {
 
 	// Connections that did not ask to join yet
 	private static final int MAX_GUESTS = 50;
+	private static final double PING_INTERVAL_SECOND = 1;
 	// Differences smaller than this are only rounding errors
 	private static final double EPSILON = 1E-9;
 
@@ -67,6 +70,7 @@ public class Server {
 	private Match match = null;
 	private int matchTick = 0;
 	private double snapshotProgress = 0;
+	private double pingSecond = 0;
 
 	// address: null to accept the other computers. port: the first one to try.
 	public Server(InetAddress address, int port, double timeoutSecond, ServerSettings settings, int playerLimit) throws IOException {
@@ -265,15 +269,40 @@ public class Server {
 		this.sendToAll(new MatchStart(config, map));
 	}
 
+	private void handlePacket(HostPackets.Received received) {
+		for(RemotePlayer player: this.players) {
+			if(received.message instanceof InputMessage && ((InputMessage) received.message).getKey() == player.getKey()) {
+				player.receive((InputMessage) received.message, received.from);
+			} else if(received.message instanceof Pong && ((Pong) received.message).getKey() == player.getKey()) {
+				player.receive((Pong) received.message, received.nanoTime);
+			}
+		}
+	}
+
+	// Tells the last pings to everyone, and measures the next ones
+	private void tickPings(double elapsedSecond) {
+		this.pingSecond += elapsedSecond;
+		if(this.pingSecond < Server.PING_INTERVAL_SECOND) {
+			return;
+		}
+		this.pingSecond = 0;
+		Map<Integer, Integer> pings = new LinkedHashMap<Integer, Integer>();
+		for(RemotePlayer player: this.players) {
+			if(player.getPing() >= 0) {
+				pings.put(player.getId(), player.getPing());
+			}
+			if(player.getPacketAddress() != null) {
+				this.packets.send(player.createPing(), player.getPacketAddress());
+			}
+		}
+		this.sendToAll(new PingList(pings));
+	}
+
 	// TODO Phase 3: end the match after its duration
 	private void tickMatch(double elapsedSecond) {
-		HostPackets.ReceivedInput input = null;
-		while((input = this.packets.poll()) != null) {
-			for(RemotePlayer player: this.players) {
-				if(player.getKey() == input.message.getKey()) {
-					player.receive(input.message, input.from);
-				}
-			}
+		HostPackets.Received received = null;
+		while((received = this.packets.poll()) != null) {
+			this.handlePacket(received);
 		}
 
 		for(RemotePlayer player: this.players) {
@@ -287,6 +316,7 @@ public class Server {
 			}
 		}
 		this.matchTick++;
+		this.tickPings(elapsedSecond);
 
 		this.snapshotProgress += Match.TICK_SECOND * this.match.getConfig().snapshotRate.get();
 		if(this.snapshotProgress >= 1 - Server.EPSILON) {

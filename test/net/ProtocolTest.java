@@ -80,6 +80,13 @@ public class ProtocolTest {
 		assertEquals("[0.6, 0.0]", Arrays.toString(snapshot.getOwnState().getDodgeCooldowns()));
 		assertEquals(20, snapshot.getOthers().get(3).y, 0);
 
+		assertEquals(-7, ((Ping) Protocol.decode(Protocol.encode(new Ping(-7)))).getSentNano());
+		Pong pong = (Pong) Protocol.decode(Protocol.encode(new Pong(-5, -7)));
+		assertEquals(-5, pong.getKey());
+		assertEquals(-7, pong.getSentNano());
+		Map<Integer, Integer> pings = Map.of(1, 0, 2, PingList.MAX_PING);
+		assertEquals(pings, ((PingList) Protocol.decode(Protocol.encode(new PingList(pings)))).getPings());
+
 		MatchConfig config = new MatchConfig();
 		config.save(config.movementSpeed, 123.4);
 		MatchStart start = (MatchStart) Protocol.decode(Protocol.encode(new MatchStart(config, new Match(config, MapSize.SMALL, 1).getMap())));
@@ -122,7 +129,7 @@ public class ProtocolTest {
 
 	@Test
 	public void cutOrTooLongMessagesAreRefused() {
-		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap())}) {
+		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap())}) {
 			byte[] bytes = Protocol.encode(message);
 			for(int length = 0; length < bytes.length; length++) {
 				ProtocolTest.checkRefused(Arrays.copyOf(bytes, length));

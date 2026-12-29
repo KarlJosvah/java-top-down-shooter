@@ -6,6 +6,8 @@ import game.InputQueue;
 
 // A player who joined, seen by the host
 public class RemotePlayer {
+	private static final double PING_SMOOTHING = 0.3;
+
 	private final int id;
 	private final String name;
 	private final int color;
@@ -16,6 +18,9 @@ public class RemotePlayer {
 	private final InputQueue inputs = new InputQueue();
 	private SocketAddress packetAddress = null;
 	private double silentSecond = 0;
+	private long pingSentNano = 0;
+	private boolean isPingWaiting = false;
+	private double pingMillis = -1;
 
 	RemotePlayer(int id, String name, int color, Connection connection, long key) {
 		this.id = id;
@@ -31,6 +36,23 @@ public class RemotePlayer {
 		this.inputs.add(message.getFirstNumber(), message.getInputs());
 		this.packetAddress = from;
 		this.silentSecond = 0;
+	}
+
+	Ping createPing() {
+		this.pingSentNano = System.nanoTime();
+		this.isPingWaiting = true;
+		return new Ping(this.pingSentNano);
+	}
+
+	// Only the answer to the last ping counts, once
+	void receive(Pong pong, long receivedNano) {
+		if(!this.isPingWaiting || pong.getSentNano() != this.pingSentNano) {
+			return;
+		}
+		this.isPingWaiting = false;
+		double millis = (receivedNano - this.pingSentNano) / 1E6;
+		// Smoothed: one slow packet must not change everything
+		this.pingMillis = this.pingMillis < 0 ? millis : this.pingMillis + (millis - this.pingMillis) * RemotePlayer.PING_SMOOTHING;
 	}
 
 	double addSilence(double elapsedSecond) {
@@ -51,6 +73,11 @@ public class RemotePlayer {
 	// 0xRRGGBB
 	public int getColor() {
 		return this.color;
+	}
+
+	// In milliseconds, there and back. -1 if it is not known yet
+	public int getPing() {
+		return (int) Math.min(PingList.MAX_PING, Math.round(this.pingMillis));
 	}
 
 	PlayerInfo createInfo() {

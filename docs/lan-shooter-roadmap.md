@@ -73,8 +73,8 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Handle server full, failed joins and duplicate names
 - [x] Sync map, input and player state
 - [x] Client smoothing (interpolation, then prediction of own movement)
-- [ ] Ping measurement, disconnects and host quit
-- [ ] Join and quit events
+- [x] Ping measurement, disconnects and host quit
+- [x] Join and quit events
 - [ ] Test with simulated delay and packet loss, and with the firewall enabled
 
 **Done when:** two computers on the same network move smoothly in one match.

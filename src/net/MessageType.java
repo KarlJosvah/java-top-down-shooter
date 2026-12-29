@@ -16,7 +16,10 @@ enum MessageType {
 	PLAYER_LEFT(PlayerLeft::read),
 	MATCH_START(MatchStart::read),
 	INPUT(InputMessage::read),
-	SNAPSHOT(SnapshotMessage::read);
+	SNAPSHOT(SnapshotMessage::read),
+	PING(Ping::read),
+	PONG(Pong::read),
+	PING_LIST(PingList::read);
 
 	interface Reader {
 		Message read(DataInputStream input) throws IOException;
