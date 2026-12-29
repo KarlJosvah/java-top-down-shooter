@@ -9,8 +9,9 @@ public class PlayerState {
 	public final double dodgeDirectionY;
 	private final double[] dodgeCooldowns;
 	public final GunState gun;
+	public final LifeState life;
 
-	public PlayerState(double x, double y, double dodgeTimeLeft, double dodgeDirectionX, double dodgeDirectionY, double[] dodgeCooldowns, GunState gun) {
+	public PlayerState(double x, double y, double dodgeTimeLeft, double dodgeDirectionX, double dodgeDirectionY, double[] dodgeCooldowns, GunState gun, LifeState life) {
 		this.x = x;
 		this.y = y;
 		this.dodgeTimeLeft = dodgeTimeLeft;
@@ -18,6 +19,7 @@ public class PlayerState {
 		this.dodgeDirectionY = dodgeDirectionY;
 		this.dodgeCooldowns = dodgeCooldowns.clone();
 		this.gun = gun;
+		this.life = life;
 	}
 
 	public double[] getDodgeCooldowns() {

@@ -4,9 +4,6 @@ import config.GunSettings;
 
 // Gun of a player: decides when it can shoot
 class Gun {
-	// Differences smaller than this are only rounding errors
-	private static final double EPSILON = 1E-9;
-
 	private final GunSettings settings;
 
 	private int magazine;
@@ -27,9 +24,9 @@ class Gun {
 
 	// Returns true if a bullet leaves the gun
 	boolean tick(double elapsedSecond, boolean isTriggerHeld, boolean isReloadAsked) {
-		this.cooldown = Gun.countDown(this.cooldown, elapsedSecond);
+		this.cooldown = Timer.countDown(this.cooldown, elapsedSecond);
 		if(this.reloadLeft > 0) {
-			this.reloadLeft = Gun.countDown(this.reloadLeft, elapsedSecond);
+			this.reloadLeft = Timer.countDown(this.reloadLeft, elapsedSecond);
 			if(this.reloadLeft == 0) {
 				this.fillMagazine();
 			}
@@ -46,11 +43,6 @@ class Gun {
 			this.startReload();
 		}
 		return isShooting;
-	}
-
-	private static double countDown(double seconds, double elapsedSecond) {
-		double result = seconds - elapsedSecond;
-		return result < Gun.EPSILON ? 0 : result;
 	}
 
 	private void startReload() {
@@ -73,6 +65,11 @@ class Gun {
 
 	GunState getState() {
 		return new GunState(this.magazine, this.ammo, this.cooldown, this.reloadLeft, this.wasTriggerHeld);
+	}
+
+	// For a respawn. The trigger must be released first: a button still held from before the death does not shoot.
+	GunState createNewState() {
+		return new GunState(this.settings.magazine.get(), this.settings.startingAmmo.get(), 0, 0, true);
 	}
 
 	void setState(GunState state) {

@@ -11,8 +11,11 @@ import java.awt.geom.Point2D;
 
 import java.util.Map;
 
+import tools.Function;
+
 import game.Player;
 import game.GunState;
+import game.LifeState;
 import game.MatchView;
 import game.PlayerInput;
 
@@ -38,6 +41,12 @@ public class MatchState extends GameState {
 	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
 	private static final Font AMMO_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 18);
+	private static final Font DEATH_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 72);
+	private static final String DEATH_TEXT = "You died. Respawning in";
+	private static final Color DEATH_COLOR = Function.getColorFromHex("#8C1C1C");
+	private static final Color SHIELD_COLOR = Function.getColorFromHex("#3D9BFF");
+	private static final Color EMPTY_BAR_COLOR = new Color(60, 60, 60, 170);
+	private static final int BAR_WIDTH = 200;
 	private static final Color MESSAGE_COLOR = Color.LIGHT_GRAY;
 
 	private final Session session;
@@ -144,6 +153,12 @@ public class MatchState extends GameState {
 			g.drawString(MatchState.LOADING_TEXT, (renderWidth - g.getFontMetrics().stringWidth(MatchState.LOADING_TEXT)) / 2, renderHeight / 2);
 			return;
 		}
+		if(player.getLife().isDead()) {
+			this.renderDeath(g, player.getLife(), renderWidth, renderHeight);
+			this.renderPing(g);
+			this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10);
+			return;
+		}
 		Graphics2D worldG = (Graphics2D) g.create(0, 0, renderWidth, renderHeight);
 		worldG.transform(this.camera.getTransform(player.getX(tickProgress), player.getY(tickProgress), renderWidth, renderHeight, tickProgress));
 		MapRenderer.render(worldG, this.match.getMap());
@@ -177,11 +192,42 @@ public class MatchState extends GameState {
 
 		this.renderPing(g);
 		this.renderAmmo(g, player, renderWidth / 2, renderHeight);
+		this.renderLife(g, player.getLife(), renderWidth / 2, renderHeight - 50);
 		this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10);
 
 		if(this.hasCursor) {
 			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight));
 		}
+	}
+
+	// Hides the match: a dead player cannot watch the others
+	private void renderDeath(Graphics2D g, LifeState life, int renderWidth, int renderHeight) {
+		g.setColor(MatchState.DEATH_COLOR);
+		g.fillRect(0, 0, renderWidth, renderHeight);
+		g.setColor(Color.WHITE);
+		Font oldFont = g.getFont();
+		g.setFont(MatchState.DEATH_FONT);
+		String countdown = String.valueOf((int) Math.ceil(life.respawnLeft));
+		g.drawString(countdown, (renderWidth - g.getFontMetrics().stringWidth(countdown)) / 2, renderHeight / 2 + 40);
+		g.setFont(MatchState.AMMO_FONT);
+		g.drawString(MatchState.DEATH_TEXT, (renderWidth - g.getFontMetrics().stringWidth(MatchState.DEATH_TEXT)) / 2, renderHeight / 2 - 40);
+		g.setFont(oldFont);
+	}
+
+	// TODO Phase 7: same width as the gun slots
+	private void renderLife(Graphics2D g, LifeState life, int centerX, int bottom) {
+		int x = centerX - MatchState.BAR_WIDTH / 2;
+		MatchState.renderBar(g, x, bottom - 12, 12, (double) life.hp / this.match.getConfig().playerHp.get(), Color.WHITE);
+		MatchState.renderBar(g, x, bottom - 20, 5, (double) life.shield / Math.max(1, this.match.getConfig().maximumShield.get()), MatchState.SHIELD_COLOR);
+	}
+
+	// progress: from 0 to 1
+	private static void renderBar(Graphics2D g, int x, int y, int height, double progress, Color color) {
+		g.setColor(MatchState.EMPTY_BAR_COLOR);
+		g.fillRect(x, y, MatchState.BAR_WIDTH, height);
+		g.setColor(color);
+		// At least one pixel while something is left
+		g.fillRect(x, y, (int) Math.ceil(MatchState.BAR_WIDTH * Math.min(1, progress)), height);
 	}
 
 	// TODO Phase 7: draw the gun slots instead

@@ -2,8 +2,10 @@ package render;
 
 import java.awt.Color;
 import java.awt.Stroke;
+import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.BasicStroke;
+import java.awt.AlphaComposite;
 
 import java.awt.geom.Path2D;
 import java.awt.geom.AffineTransform;
@@ -15,6 +17,7 @@ import game.Player;
 // Draws a player in world pixels: a square with a point showing where it faces
 public class PlayerRenderer {
 	private static final Color BORDER_COLOR = Function.getColorFromHex("#141414");
+	private static final float IMMUNE_ALPHA = 0.45f;
 	private static final Stroke BORDER_STROKE = new BasicStroke(2);
 
 	// Shape facing right, for a radius of 1. Its corners go a bit out of the circle used for the walls.
@@ -30,8 +33,14 @@ public class PlayerRenderer {
 		return PlayerRenderer.POINT_X * player.getRadius();
 	}
 
+	// Translucent while it cannot be hurt after a spawn
 	public static void render(Graphics2D g, Player player, Color color, double tickProgress) {
+		Composite oldComposite = g.getComposite();
+		if(player.getLife().isImmune()) {
+			g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, PlayerRenderer.IMMUNE_ALPHA));
+		}
 		PlayerRenderer.render(g, player.getX(tickProgress), player.getY(tickProgress), player.getRadius(), player.getAngle(), color);
+		g.setComposite(oldComposite);
 	}
 
 	public static void render(Graphics2D g, double x, double y, double radius, double angle, Color color) {

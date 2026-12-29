@@ -19,6 +19,7 @@ import game.Hit;
 import game.Shot;
 import game.Match;
 import game.GunState;
+import game.LifeState;
 import game.MapSize;
 import game.Snapshot;
 import game.MatchView;
@@ -33,8 +34,8 @@ public class ProtocolTest {
 	}
 
 	private static SnapshotMessage createSnapshot() {
-		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0}, new GunState(7, 50, 0.1, 0.2, true));
-		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5)), List.of(new Shot(3, 44, 6, 1.5, 2.5, 0.25)), List.of(new Hit(3, 44, 7, 1, 12.5))));
+		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0}, new GunState(7, 50, 0.1, 0.2, true), new LifeState(150, 12, 3.5, 1.5, 4));
+		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5, true, 5)), List.of(new Shot(3, 44, 6, 1.5, 2.5, 0.25)), List.of(new Hit(3, 44, 7, 1, 12.5))));
 	}
 
 	private static void checkRefused(byte[] bytes) {
@@ -82,6 +83,10 @@ public class ProtocolTest {
 		assertEquals(0.5, snapshot.getOwnState().dodgeDirectionY, 0);
 		assertEquals("[0.6, 0.0]", Arrays.toString(snapshot.getOwnState().getDodgeCooldowns()));
 		assertEquals(20, snapshot.getOthers().get(3).y, 0);
+		assertTrue(snapshot.getOthers().get(3).isImmune);
+		assertEquals(5, snapshot.getOthers().get(3).spawnNumber);
+		LifeState life = snapshot.getOwnState().life;
+		assertEquals("150 12 3.5 1.5 4", life.hp + " " + life.shield + " " + life.respawnLeft + " " + life.immunityLeft + " " + life.spawnNumber);
 		GunState gun = snapshot.getOwnState().gun;
 		assertEquals("7 50 0.1 0.2 true", gun.magazine + " " + gun.ammo + " " + gun.cooldown + " " + gun.reloadLeft + " " + gun.wasTriggerHeld);
 		Shot shot = snapshot.getShots().get(0);
@@ -111,7 +116,7 @@ public class ProtocolTest {
 		for(int i = 0; i < 9; i++) {
 			others.put(i, new Snapshot.Position(0, 0, 0));
 		}
-		SnapshotMessage snapshot = new SnapshotMessage(new Snapshot(1, 1, new PlayerState(0, 0, 0, 0, 0, new double[20], new GunState(1, 1, 1, 1, true)), others, Collections.nCopies(Match.MAX_REPEATED, new Shot(1, 1, 1, 1, 1, 1)), Collections.nCopies(Match.MAX_REPEATED, new Hit(1, 1, 1, 1, 1))));
+		SnapshotMessage snapshot = new SnapshotMessage(new Snapshot(1, 1, new PlayerState(0, 0, 0, 0, 0, new double[20], new GunState(1, 1, 1, 1, true), new LifeState(1, 1, 1, 1, 1)), others, Collections.nCopies(Match.MAX_REPEATED, new Shot(1, 1, 1, 1, 1, 1)), Collections.nCopies(Match.MAX_REPEATED, new Hit(1, 1, 1, 1, 1))));
 		assertTrue(Protocol.encode(snapshot).length <= Protocol.MAX_PACKET_BYTES);
 		MatchConfig config = new MatchConfig();
 		config.save(config.largeMapWidth, 200);

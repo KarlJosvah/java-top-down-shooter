@@ -1,5 +1,7 @@
 package game;
 
+import java.awt.geom.Point2D;
+
 import java.util.Map;
 import java.util.List;
 import java.util.Random;
@@ -22,6 +24,7 @@ public class Match {
 	private final MatchConfig config;
 	private final Random random;
 	private final GridMap map;
+	private final SpawnFinder spawnFinder;
 	// By player id
 	private final Map<Integer, Player> players = new LinkedHashMap<Integer, Player>();
 	private final List<Bullet> bullets = new ArrayList<Bullet>();
@@ -35,25 +38,29 @@ public class Match {
 		this.config = config;
 		this.random = new Random(seed);
 		this.map = MapGenerator.generate(config, size, seed);
+		this.spawnFinder = new SpawnFinder(this.map, this.random);
 	}
 
 	static Player createPlayer(MatchConfig config, double x, double y) {
-		return new Player(x, y, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config), new Gun(config.pistol));
+		return new Player(x, y, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config), new Gun(config.pistol), new Life(config));
 	}
 
 // ======================================================================================================================================================
 
-	// In the middle of 2 x 2 free tiles, where a player always fits
-	// TODO Phase 3: far from the other players
 	public void addPlayer(int id) {
-		int x = 0;
-		int y = 0;
-		do {
-			x = 1 + this.random.nextInt(this.map.getWidth() - 2);
-			y = 1 + this.random.nextInt(this.map.getHeight() - 2);
-		} while(this.map.isWall(x, y) || this.map.isWall(x + 1, y) || this.map.isWall(x, y + 1) || this.map.isWall(x + 1, y + 1));
-		int size = this.map.getTileSize();
-		this.players.put(id, Match.createPlayer(this.config, (x + 1) * size, (y + 1) * size));
+		Point2D place = this.findSpawn(null);
+		this.players.put(id, Match.createPlayer(this.config, place.getX(), place.getY()));
+	}
+
+	// death: where the player died, or null for a new one
+	private Point2D findSpawn(Point2D death) {
+		List<Point2D> others = new ArrayList<Point2D>();
+		for(Player player: this.players.values()) {
+			if(!player.getLife().isDead()) {
+				others.add(new Point2D.Double(player.getX(), player.getY()));
+			}
+		}
+		return this.spawnFinder.find(others, death, this.config.spawnDeathWeight.get());
 	}
 
 	public void removePlayer(int id) {
@@ -78,18 +85,26 @@ public class Match {
 			this.checkHit(bullet);
 		}
 		this.bullets.removeIf(Bullet::isStopped);
+		for(Player player: this.players.values()) {
+			if(player.tickLife(Match.TICK_SECOND)) {
+				Point2D place = this.findSpawn(new Point2D.Double(player.getX(), player.getY()));
+				player.respawn(place.getX(), place.getY());
+			}
+		}
 		this.lastShots.removeIf(shot -> this.tick - shot.tick > Match.REPEAT_TICKS);
 		this.lastHits.removeIf(hit -> this.tick - hit.tick > Match.REPEAT_TICKS);
 	}
 
-	// Only the first player on the way
-	// TODO Phase 3: damage
+	// Only the first player on the way. The dead ones are not there anymore.
 	private void checkHit(Bullet bullet) {
 		Shot shot = bullet.getShot();
 		int targetId = 0;
 		double hitDistance = Double.POSITIVE_INFINITY;
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
 			Player target = entry.getValue();
+			if(target.getLife().isDead()) {
+				continue;
+			}
 			double distance = bullet.getHitDistance(target.getX(), target.getY(), target.getRadius());
 			if(entry.getKey() != shot.shooterId && distance >= 0 && distance < hitDistance) {
 				targetId = entry.getKey();
@@ -99,6 +114,8 @@ public class Match {
 		if(hitDistance < Double.POSITIVE_INFINITY) {
 			bullet.stopAt(hitDistance);
 			Match.addLast(this.lastHits, new Hit(shot.shooterId, shot.inputNumber, this.tick, targetId, hitDistance));
+			// TODO Phase 3: count the damage, the kills and the deaths
+			this.players.get(targetId).takeDamage(this.config.pistol.damage.get());
 		}
 	}
 
@@ -113,9 +130,10 @@ public class Match {
 	public Snapshot createSnapshot(int id, int lastInput) {
 		Map<Integer, Snapshot.Position> others = new LinkedHashMap<Integer, Snapshot.Position>();
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
-			if(entry.getKey() != id) {
-				Player other = entry.getValue();
-				others.put(entry.getKey(), new Snapshot.Position(other.getX(), other.getY(), other.getAngle()));
+			Player other = entry.getValue();
+			LifeState life = other.getLife();
+			if(entry.getKey() != id && !life.isDead()) {
+				others.put(entry.getKey(), new Snapshot.Position(other.getX(), other.getY(), other.getAngle(), life.isImmune(), life.spawnNumber));
 			}
 		}
 		return new Snapshot(this.tick, lastInput, this.players.get(id).getState(), others, new ArrayList<Shot>(this.lastShots), new ArrayList<Hit>(this.lastHits));

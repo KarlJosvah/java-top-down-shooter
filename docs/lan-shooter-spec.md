@@ -35,11 +35,11 @@ Prompt the player only for:
 - If the host quits, the match ends and the same scoreboard is shown with a message that the host quit. There is no host transfer.
 
 ### 2.3 Spawning and Death
-- Players spawn as far from other players as possible.
+- Players spawn far from other players. The exact place is chosen at random among the farthest ones, so it cannot be guessed.
 - On respawn, the player's death location is also factored in: the spawn point should be far from both it and other players.
-- Spawn immunity lasts 2 seconds.
+- Spawn immunity lasts 2 seconds. The player is translucent during this time, and can already shoot.
 - On reaching 0 HP, the player respawns after 5 seconds.
-- There is no spectator mode, only a red screen with a countdown.
+- There is no spectator mode, only a red screen with a countdown, which hides the match. A dead player is not on the map: bullets pass through.
 - On death, the player drops:
   - Their guns, without accessories (config option to include them)
   - A set percentage of their ammo (default 50%)

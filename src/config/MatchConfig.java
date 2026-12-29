@@ -14,6 +14,7 @@ public class MatchConfig extends Config {
 	public final Setting<String> durationChoices = this.addText("match.duration-choices", "5, 10, 15, 20, 30", text -> MatchConfig.areDurations(text), "Durations that the host can choose, in minutes (1 to 600)");
 	public final Setting<Double> respawnDelay = this.addDouble("match.respawn-delay", 5, 0, 60, "Seconds before a dead player respawns");
 	public final Setting<Double> spawnImmunity = this.addDouble("match.spawn-immunity", 2, 0, 60, "Seconds without taking damage after a spawn");
+	public final Setting<Double> spawnDeathWeight = this.addDouble("match.spawn-death-weight", 1, 0, 1, "A respawn is far from the other players and from the death: 1 if both count the same, 0 to ignore the death");
 	public final Setting<Boolean> selfDamage = this.addBoolean("match.self-damage", true, "Players can damage themselves");
 
 	public final Setting<Integer> smallMapWidth = this.addInt("map.small-width", 40, 20, 200, "Width of a small map, in tiles");
@@ -45,7 +46,7 @@ public class MatchConfig extends Config {
 	public final Setting<Double> dodgeDuration = this.addDouble("dodge.duration", 0.15, 0.01, 2, "Seconds that a dodge takes");
 	public final Setting<Boolean> dodgeInvulnerability = this.addBoolean("dodge.invulnerability", false, "No damage taken during a dodge");
 
-	public final GunSettings pistol = new GunSettings(this, "pistol", 500, 1200, 5, false, 12, 1.2, 60);
+	public final GunSettings pistol = new GunSettings(this, "pistol", 500, 1200, 25, 5, false, 12, 1.2, 60);
 
 	public final Setting<Boolean> hideOutsideFov = this.addBoolean("view.hide-outside-fov", true, "Hide enemies, projectiles and items outside the field of view");
 

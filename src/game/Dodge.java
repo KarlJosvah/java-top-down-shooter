@@ -4,12 +4,10 @@ import config.MatchConfig;
 
 // Quick dash of a player. Each used charge comes back after its own cooldown.
 class Dodge {
-	// Differences smaller than this are only rounding errors
-	private static final double EPSILON = 1E-9;
-
 	private final double speed;
 	private final double duration;
 	private final double cooldown;
+	private final boolean isInvulnerable;
 	// Seconds before each charge is back, 0 when it is ready
 	private final double[] cooldowns;
 
@@ -21,6 +19,7 @@ class Dodge {
 		this.duration = config.dodgeDuration.get();
 		this.speed = config.dodgeDistance.get() / this.duration;
 		this.cooldown = config.dodgeCooldown.get();
+		this.isInvulnerable = config.dodgeInvulnerability.get();
 		this.cooldowns = new double[config.dodgeCharges.get()];
 	}
 
@@ -28,10 +27,7 @@ class Dodge {
 
 	void tickCooldowns(double elapsedSecond) {
 		for(int i = 0; i < this.cooldowns.length; i++) {
-			this.cooldowns[i] -= elapsedSecond;
-			if(this.cooldowns[i] < Dodge.EPSILON) {
-				this.cooldowns[i] = 0;
-			}
+			this.cooldowns[i] = Timer.countDown(this.cooldowns[i], elapsedSecond);
 		}
 	}
 
@@ -54,17 +50,14 @@ class Dodge {
 	// Returns the seconds spent dodging, up to elapsedSecond
 	double use(double elapsedSecond) {
 		double result = Math.min(elapsedSecond, this.timeLeft);
-		this.timeLeft -= result;
-		if(this.timeLeft < Dodge.EPSILON) {
-			this.timeLeft = 0;
-		}
+		this.timeLeft = Timer.countDown(this.timeLeft, result);
 		return result;
 	}
 
 // ======================================================================================================================================================
 
-	PlayerState createState(double x, double y, GunState gun) {
-		return new PlayerState(x, y, this.timeLeft, this.directionX, this.directionY, this.cooldowns, gun);
+	PlayerState createState(double x, double y, GunState gun, LifeState life) {
+		return new PlayerState(x, y, this.timeLeft, this.directionX, this.directionY, this.cooldowns, gun, life);
 	}
 
 	void setState(PlayerState state) {
@@ -73,6 +66,11 @@ class Dodge {
 		this.directionY = state.dodgeDirectionY;
 		double[] newCooldowns = state.getDodgeCooldowns();
 		System.arraycopy(newCooldowns, 0, this.cooldowns, 0, Math.min(newCooldowns.length, this.cooldowns.length));
+	}
+
+	// True if nothing can hurt the player now
+	boolean isProtecting() {
+		return this.isInvulnerable && this.timeLeft > 0;
 	}
 
 	int countCharges() {

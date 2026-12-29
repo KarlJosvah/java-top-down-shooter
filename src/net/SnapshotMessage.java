@@ -13,6 +13,7 @@ import game.Hit;
 import game.Shot;
 import game.GunState;
 import game.Snapshot;
+import game.LifeState;
 import game.PlayerState;
 
 // Sent by the host many times per second, on UDP. A lost one does not matter: the next one replaces it.
@@ -52,6 +53,11 @@ class SnapshotMessage extends Message {
 		output.writeDouble(own.gun.cooldown);
 		output.writeDouble(own.gun.reloadLeft);
 		output.writeBoolean(own.gun.wasTriggerHeld);
+		output.writeInt(own.life.hp);
+		output.writeInt(own.life.shield);
+		output.writeDouble(own.life.respawnLeft);
+		output.writeDouble(own.life.immunityLeft);
+		output.writeInt(own.life.spawnNumber);
 
 		output.writeByte(this.snapshot.getOthers().size());
 		for(Map.Entry<Integer, Snapshot.Position> entry: this.snapshot.getOthers().entrySet()) {
@@ -59,6 +65,8 @@ class SnapshotMessage extends Message {
 			output.writeFloat((float) entry.getValue().x);
 			output.writeFloat((float) entry.getValue().y);
 			output.writeFloat((float) entry.getValue().angle);
+			// The end of the spawn number is enough to see that it changes
+			output.writeByte((entry.getValue().spawnNumber & 127) << 1 | (entry.getValue().isImmune ? 1 : 0));
 		}
 
 		output.writeByte(this.snapshot.getShots().size());
@@ -94,6 +102,7 @@ class SnapshotMessage extends Message {
 			cooldowns[i] = Protocol.checkFinite(input.readDouble());
 		}
 		GunState gun = new GunState(input.readInt(), input.readInt(), Protocol.checkFinite(input.readDouble()), Protocol.checkFinite(input.readDouble()), input.readBoolean());
+		LifeState life = new LifeState(input.readInt(), input.readInt(), Protocol.checkFinite(input.readDouble()), Protocol.checkFinite(input.readDouble()), input.readInt());
 
 		int nbOthers = input.readUnsignedByte();
 		Map<Integer, Snapshot.Position> others = new LinkedHashMap<Integer, Snapshot.Position>();
@@ -101,9 +110,11 @@ class SnapshotMessage extends Message {
 			int id = input.readInt();
 			double x = Protocol.checkFinite(input.readFloat());
 			double y = Protocol.checkFinite(input.readFloat());
-			others.put(id, new Snapshot.Position(x, y, Protocol.checkFinite(input.readFloat())));
+			double angle = Protocol.checkFinite(input.readFloat());
+			int spawn = input.readUnsignedByte();
+			others.put(id, new Snapshot.Position(x, y, angle, (spawn & 1) != 0, spawn >> 1));
 		}
-		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, gun), others, SnapshotMessage.readShots(input, tick), SnapshotMessage.readHits(input, tick)));
+		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, gun, life), others, SnapshotMessage.readShots(input, tick), SnapshotMessage.readHits(input, tick)));
 	}
 
 	private static List<Shot> readShots(DataInputStream input, int tick) throws IOException {

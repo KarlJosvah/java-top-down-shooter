@@ -146,6 +146,7 @@ public class MatchView {
 	private void tickPlayer(PlayerInput input) {
 		double oldX = this.player.getX();
 		double oldY = this.player.getY();
+		int oldSpawnNumber = this.player.getLife().spawnNumber;
 		if(this.correction != null) {
 			// The inputs that the host did not know yet are done again from its position.
 			// Most of the time, this ends exactly where the player already was.
@@ -167,7 +168,10 @@ public class MatchView {
 				this.ownBullets.put(inputNumber, view);
 			}
 		}
-		this.player.setOldPosition(oldX, oldY);
+		// After a respawn, it is not drawn on the way between the two places
+		if(this.player.getLife().spawnNumber == oldSpawnNumber) {
+			this.player.setOldPosition(oldX, oldY);
+		}
 	}
 
 	private void tickOwnBullets() {
@@ -212,7 +216,7 @@ public class MatchView {
 				position = oldPosition.moveTo(position, progress);
 			}
 			Player other = this.others.get(entry.getKey());
-			if(other == null) {
+			if(other == null || other.getLife().spawnNumber != position.spawnNumber) {
 				other = Match.createPlayer(this.config, position.x, position.y);
 				this.others.put(entry.getKey(), other);
 			}

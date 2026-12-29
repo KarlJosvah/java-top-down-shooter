@@ -11,18 +11,32 @@ public class Snapshot {
 		public final double x;
 		public final double y;
 		public final double angle;
+		public final boolean isImmune;
+		public final int spawnNumber;
 
+		// Without a respawn
 		public Position(double x, double y, double angle) {
+			this(x, y, angle, false, 0);
+		}
+
+		// spawnNumber: see LifeState
+		public Position(double x, double y, double angle, boolean isImmune, int spawnNumber) {
 			this.x = x;
 			this.y = y;
 			this.angle = angle;
+			this.isImmune = isImmune;
+			this.spawnNumber = spawnNumber;
 		}
 
 		// progress: 0 for this position, 1 for the other one
 		Position moveTo(Position other, double progress) {
+			// It did not walk to where it respawned
+			if(other.spawnNumber != this.spawnNumber) {
+				return progress < 1 ? this : other;
+			}
 			// By the shortest way around
 			double turn = Math.IEEEremainder(other.angle - this.angle, Math.PI * 2);
-			return new Position(this.x + (other.x - this.x) * progress, this.y + (other.y - this.y) * progress, this.angle + turn * progress);
+			return new Position(this.x + (other.x - this.x) * progress, this.y + (other.y - this.y) * progress, this.angle + turn * progress, this.isImmune, this.spawnNumber);
 		}
 	}
 
@@ -33,7 +47,7 @@ public class Snapshot {
 	private final List<Shot> shots;
 	private final List<Hit> hits;
 
-	// lastInput: number of the last input of the player that is included, others: by player id, without the player,
+	// lastInput: number of the last input of the player that is included, others: by player id, without the player and the dead ones,
 	// shots and hits: the last ones, each is in several snapshots in case one is lost
 	public Snapshot(int tick, int lastInput, PlayerState ownState, Map<Integer, Position> others, List<Shot> shots, List<Hit> hits) {
 		this.tick = tick;

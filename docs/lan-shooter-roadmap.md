@@ -84,10 +84,10 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Pistol: shooting, magazine, reload (R and automatic)
 - [x] Left mouse firing, with per-gun hold or single-shot behavior
 - [x] Travelling projectiles with per-gun bullet speed, and host-side hit detection that fast bullets cannot skip past
-- [ ] Spawn placement far from other players; on respawn, also far from the player's death location
-- [ ] HP and shield, with shield absorbing first
+- [x] Spawn placement far from other players; on respawn, also far from the player's death location
+- [x] HP and shield, with shield absorbing first
 - [ ] Knockback, hit flash and red direction arrow
-- [ ] Death, 5-second red screen, respawn, 2-second immunity
+- [x] Death, 5-second red screen, respawn, 2-second immunity
 - [ ] Kill, death and damage tracking (killing yourself counts as a death, with no kill for anyone)
 - [ ] Kill and spawn events
 - [ ] Match timer, end scoreboard, return to lobby

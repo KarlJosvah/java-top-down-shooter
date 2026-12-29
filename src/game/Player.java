@@ -10,6 +10,7 @@ public class Player {
 	private final double speed;
 	private final Dodge dodge;
 	private final Gun gun;
+	private final Life life;
 
 	private double x;
 	private double y;
@@ -18,7 +19,7 @@ public class Player {
 	private double angle = 0;
 
 	// collisionSize: diameter in pixels, speed: pixels per second
-	Player(double x, double y, double collisionSize, double speed, Dodge dodge, Gun gun) {
+	Player(double x, double y, double collisionSize, double speed, Dodge dodge, Gun gun, Life life) {
 		this.x = x;
 		this.y = y;
 		this.oldX = x;
@@ -27,12 +28,18 @@ public class Player {
 		this.speed = speed;
 		this.dodge = dodge;
 		this.gun = gun;
+		this.life = life;
 	}
 
 // ======================================================================================================================================================
 
-	// Returns true if the player shoots, from its new position
+	// Returns true if the player shoots, from its new position. A dead player does nothing.
 	boolean tick(double elapsedSecond, PlayerInput input, GridMap map) {
+		if(this.life.getState().isDead()) {
+			this.oldX = this.x;
+			this.oldY = this.y;
+			return false;
+		}
 		this.tick(elapsedSecond, input.getDirectionX(), input.getDirectionY(), input.getAimAngle(), input.isDodging(), map);
 		return this.gun.tick(elapsedSecond, input.isFiring(), input.isReloading());
 	}
@@ -117,7 +124,7 @@ public class Player {
 // ======================================================================================================================================================
 
 	PlayerState getState() {
-		return this.dodge.createState(this.x, this.y, this.gun.getState());
+		return this.dodge.createState(this.x, this.y, this.gun.getState(), this.life.getState());
 	}
 
 	void setState(PlayerState state) {
@@ -125,6 +132,27 @@ public class Player {
 		this.y = state.y;
 		this.dodge.setState(state);
 		this.gun.setState(state.gun);
+		this.life.setState(state.life);
+	}
+
+	// Only the host calls the three next ones
+
+	// Returns true when the player must respawn
+	boolean tickLife(double elapsedSecond) {
+		return this.life.tick(elapsedSecond);
+	}
+
+	// Returns true if the player dies from it
+	boolean takeDamage(int damage) {
+		return !this.dodge.isProtecting() && this.life.takeDamage(damage);
+	}
+
+	// Like a new player, somewhere else
+	void respawn(double newX, double newY) {
+		this.life.spawn();
+		double[] cooldowns = new double[this.getState().getDodgeCooldowns().length];
+		this.setState(new PlayerState(newX, newY, 0, 0, 0, cooldowns, this.gun.createNewState(), this.life.getState()));
+		this.setOldPosition(newX, newY);
 	}
 
 	// For a player that the host moves
@@ -134,6 +162,8 @@ public class Player {
 		this.x = position.x;
 		this.y = position.y;
 		this.angle = position.angle;
+		// Its HP are not known here
+		this.life.setState(new LifeState(1, 0, 0, position.isImmune ? 1 : 0, position.spawnNumber));
 	}
 
 	// Where the drawing starts from
@@ -172,6 +202,10 @@ public class Player {
 
 	public GunState getGunState() {
 		return this.gun.getState();
+	}
+
+	public LifeState getLife() {
+		return this.life.getState();
 	}
 
 	// In radians: 0 is to the right, and it turns clockwise
