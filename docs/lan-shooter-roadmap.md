@@ -1,0 +1,168 @@
+# LAN Top-Down 2D Shooter: Build Roadmap
+
+Companion to `lan-shooter-spec.md`. Finish each phase's **Done when** check before starting the next.
+
+## Guiding Rules
+
+- **The host decides everything.** Clients send input; the host simulates and sends back state. This applies from the first line of gameplay code.
+- **Keep simulation and rendering separate**, so the game logic can be tested without a window.
+- **No hardcoded numbers.** Every value goes in the config file when the feature is written.
+- **Test with two clients** after every phase from Phase 2 onward.
+
+## Suggested Technical Choices
+
+These are proposals, not spec requirements. Confirm them in Phase 0.
+
+| Area                                     | Choice                |
+| ---------------------------------------- | --------------------- |
+| Game loop, state, input                  | `naga-engine`         |
+| Rendering                                | Java2D                |
+| Reliable messages (join, events, scores) | TCP                   |
+| Frequent messages (input, positions)     | UDP                   |
+| Server discovery                         | UDP broadcast         |
+| Sound (flashbang only)                   | `javax.sound.sampled` |
+
+## Phase 0: Foundation
+
+- [ ] Set up the project and build tool, and add `naga-engine-v0.2.0.jar`
+- [ ] Set up version control
+- [ ] Review what `naga-engine` already provides before writing any new system
+- [ ] Learn the engine's loop, state and input APIs with a small test window
+- [ ] Define packages: `core`, `net`, `render`, `ui`, `config`
+- [ ] Create the config loader, with the sections from the spec, defaults and validation
+- [ ] Separate host match rules from each player's controls and display preferences
+- [ ] Set up the screen flow: name, lobby, match, results
+- [ ] Set up debug logging and a unit test framework
+
+**Done when:** a window opens, runs a fixed-rate loop, reads input and loads the config.
+
+## Phase 1: Movement and Map
+
+- [ ] Generate the grid map with walls, ensuring all open areas are connected
+- [ ] Map size presets, random by default, with a solid outer boundary
+- [ ] Draw the pentagon player
+- [ ] Normalized 8-direction movement and wall collision
+- [ ] Mouse aiming and reticle cursor
+- [ ] Faint fading white aim line
+- [ ] Camera driven by player position, cursor and gun range
+- [ ] Dodge: Space, 3 charges, cooldowns
+- [ ] Run the simulation at a fixed tick rate, independent of rendering
+
+**Done when:** one player can move, aim and dodge around a generated map.
+
+## Phase 2: LAN Multiplayer
+
+- [ ] First-launch name and color screen
+- [ ] Define the message protocol, including a version check
+- [ ] Hand network messages safely to the game loop thread
+- [ ] LAN server discovery and the server list
+- [ ] Create server screen (name, duration, map size)
+- [ ] Host start, mid-match join, 10-player limit
+- [ ] Run the host's own player through the same path as other clients
+- [ ] Send the host's match config to each player on join
+- [ ] Handle server full, failed joins and duplicate names
+- [ ] Sync map, input and player state
+- [ ] Client smoothing (interpolation, then prediction of own movement)
+- [ ] Ping measurement, disconnects and host quit
+- [ ] Join and quit events
+- [ ] Test with simulated delay and packet loss, and with the firewall enabled
+
+**Done when:** two computers on the same network move smoothly in one match.
+
+## Phase 3: Combat and Match Loop
+
+- [ ] Pistol: shooting, magazine, reload (R and automatic)
+- [ ] Left mouse firing, with per-gun hold or single-shot behavior
+- [ ] Travelling projectiles with per-gun bullet speed, and host-side hit detection that fast bullets cannot skip past
+- [ ] Spawn placement far from other players; on respawn, also far from the player's death location
+- [ ] HP and shield, with shield absorbing first
+- [ ] Knockback, hit flash and red direction arrow
+- [ ] Death, 5-second red screen, respawn, 2-second immunity
+- [ ] Kill, death and damage tracking
+- [ ] Kill and spawn events
+- [ ] Match timer, end scoreboard, return to lobby
+
+**Done when:** a full match can be played from lobby to scoreboard with pistols.
+
+## Phase 4: Field of View
+
+- [ ] Vision cone blocked by walls
+- [ ] Make cone angle and range configurable, ready for scopes and 360° FOV
+- [ ] Dim everything outside it and hide enemies and projectiles there
+- [ ] Have the host send each client only what that player can see
+
+**Done when:** enemies behind walls or outside the cone are never shown.
+
+## Phase 5: Destructibles, Guns and Ammo
+
+- [ ] Destructibles: initial placement, respawning, limit, blocking and damage
+- [ ] Never spawn destructibles on players or items, or in a way that seals off areas
+- [ ] Make destructibles block the field of view until destroyed
+- [ ] Weighted drop tables (1–2 drops per destructible) and dropped-item lifetime
+- [ ] All gun categories with their own shapes and colors
+- [ ] Precision (spread), stability (recoil) and knockback by power and proximity
+- [ ] Shotgun multiple pellets
+- [ ] Two gun slots, scroll to switch, F to pick up, discard rules
+- [ ] Single selected-object system, with gun switch cooldown
+- [ ] Ctrl + Q to drop the selected object
+- [ ] Pickup prompt `F {gun_name}` next to the player, with a vertical list and RMB cycling for several guns
+- [ ] Ammo batches and automatic collection
+- [ ] Item visuals for guns, ammo, heal, shield and accessories
+- [ ] Heal and both shield pickups
+- [ ] Accessories: aiming line, reload, bigger magazine, stability, scope zoom (Ctrl + scroll)
+- [ ] Accessory compatibility per gun category, from the config
+- [ ] When replacing a gun, carry over compatible accessories and drop incompatible ones
+- [ ] Death drops: guns and a configured percentage of ammo, with accessories only if enabled
+
+**Done when:** players can loot, swap and upgrade guns, and all clients see the same items.
+
+## Phase 6: Throwables and Effects
+
+- [ ] Two throwable slots (G, middle mouse), 5 in total
+- [ ] Select with G, middle mouse or 1–6; throw with left mouse
+- [ ] Red throw line, maximum range per item, landing circle with wave animation
+- [ ] Ricochet: aim line with one fading reflection, bounce limit, proximity trigger and arming delay
+- [ ] Add throwables and bonuses / maluses to the drop tables
+- [ ] Visuals: diamonds, icons, balls in flight and area circles
+- [ ] Grenade, flashbang with tone, ricochet projectile, proximity mine
+- [ ] One shared system for timed effects
+- [ ] Instant and throwable bonuses and maluses, with areas of effect
+- [ ] Bullet speed bonus (percentage from config, pink double up-arrow)
+- [ ] Invulnerability: no damage, no guns or throwing, white hexagon, translucent player with white outline
+- [ ] Six inventory slots (keys 1–6)
+- [ ] Full-slot rule: items stay on the map
+- [ ] Add the configured number of random bonuses / maluses to death drops
+- [ ] Effect rules: refresh duration on repeat, expiry and clearing on death
+- [ ] Player outlines and self-damage
+- [ ] Per-effect config option for the on-player visual (off by default for 360° FOV)
+
+**Done when:** every item in the spec works and expires correctly for all players.
+
+## Phase 7: HUD and Menus
+
+- [ ] Gun silhouettes, ammo, HP and shield bars
+- [ ] Reload indicator
+- [ ] Throwable, inventory and active-effect displays
+- [ ] Depleting grey pie over each active effect icon
+- [ ] Blue kill and red death counters, then the match timer, above the minimap
+- [ ] Minimap showing only walls, own position and own FOV
+- [ ] Tab scoreboard
+- [ ] Notifications and full log (L)
+- [ ] Pause menu: resume, respawn, controls, quit
+- [ ] Menu respawn drops the usual loot without counting a death
+
+Build a plain version of each element earlier if a phase needs it for testing.
+
+**Done when:** all information is visible on screen without debug output.
+
+## Phase 8: Testing and Release
+
+- [ ] Play with 10 players
+- [ ] Unit tests for damage, shield, inventory and drop rules
+- [ ] Check performance and network traffic on the largest map
+- [ ] Test disconnects, late joins and host quit
+- [ ] Balance values through the config
+- [ ] Package a runnable JAR with the default config
+- [ ] Write a short README: how to run, host and join
+
+**Done when:** a full 10-player match runs without crashes or desyncs.

@@ -1,0 +1,340 @@
+# LAN Top-Down 2D Shooter: Game Specification
+
+## 1. Overview
+
+- **Language:** Java
+- **Engine:** `@lib/naga-engine-v0.2.0.jar`
+- **Genre:** Top-down 2D shooter, played over LAN
+- **Art style:** Basic low-poly shapes only
+- **Max players:** 10
+- **Mode:** free-for-all only. Players can damage themselves.
+- **Excluded:** text chat, voice chat (including proximity), emoji, background music
+- **Sound:** no sound effects for now, except the flashbang's high-pitched tone
+
+### Technical Notes
+`naga-engine` currently provides only game state handling, the game loop lifecycle and input handling. Everything else, including rendering and LAN networking, must be built as part of the game. (review what's available first)
+
+## 2. Game Flow
+
+### 2.1 First Launch
+Prompt the player only for:
+- Name
+- Color (applied to their pentagon)
+
+### 2.2 Lobby
+| Action | Details |
+|---|---|
+| Create server | Enter a server name and select the match duration. Map size is selectable (random by default). |
+| Join server | Lists all existing servers on the LAN. |
+
+- The host can start the game at any time.
+- Players can join after the start, up to the limit of 10.
+- The selected time is the match duration. When it ends, the server closes, the scoreboard is shown, and players are prompted to return to the lobby.
+- If the host quits, the match ends and the same scoreboard is shown with a message that the host quit. There is no host transfer.
+
+### 2.3 Spawning and Death
+- Players spawn as far from other players as possible.
+- On respawn, the player's death location is also factored in: the spawn point should be far from both it and other players.
+- Spawn immunity lasts 2 seconds.
+- On reaching 0 HP, the player respawns after 5 seconds.
+- There is no spectator mode, only a red screen with a countdown.
+- On death, the player drops:
+  - Their guns, without accessories (config option to include them)
+  - A set percentage of their ammo (default 50%)
+  - A set number of random stored bonuses / maluses (default 1, configurable from 1 to 6)
+- Throwables are not dropped.
+- The player respawns with a fresh pistol. Everything not dropped is lost.
+- Using **Respawn** from the pause menu drops the usual loot but does not count as a death, since no one is credited with a kill.
+
+## 3. Map
+
+- Finite grid, generated at the start of each game.
+- **Walls:** permanent obstacles that block vision and bullets.
+- **Destructibles:**
+  - Block vision and bullets until destroyed. Bullets can destroy them.
+  - Generated at the start, and more spawn over time.
+  - The maximum number existing at once depends on map size.
+  - Spawn frequency and amount are random but never exceed the limit.
+
+## 4. Player
+
+### 4.1 Appearance
+A pentagon: essentially a square plus a triangular point showing the facing direction.
+
+### 4.2 Stats
+
+| Stat | Value |
+|---|---|
+| HP | 200 |
+| Shield | Starts at 20, maximum 50. Absorbs damage before HP and does not regenerate. |
+| Dodge charges | 3, each returning after a 3-second cooldown |
+
+**Dodge:** a quick dash in the movement direction, with no invulnerability.
+
+### 4.3 Movement and Controls
+2D movement including diagonals (normalized, so diagonals are not faster). No sprint, no jump, limited dodge.
+
+| Input | Action |
+|---|---|
+| WASD / Arrow keys | Move |
+| Mouse | Look and aim (cursor replaced by a reticle) |
+| Left mouse button | Shoot the selected gun (can be held, depending on the gun) or throw the selected item |
+| Space | Dodge |
+| R | Reload (also automatic on an empty magazine) |
+| Mouse scroll | Select / switch gun |
+| Ctrl + Q | Drop the selected object |
+| Ctrl + mouse scroll | Zoom in / out (with a scope) |
+| F | Pick up gun |
+| Right mouse button | Cycle through nearby guns |
+| G | Select throwable slot 1 |
+| Middle mouse button | Select throwable slot 2 |
+| 1–6 | Select stored (throwable) bonus / malus |
+| Tab (hold) | Scoreboard |
+| L | Full game log |
+| Esc | Pause menu |
+
+### 4.4 Selected Object and Aiming
+
+**Selected object:** only one thing is selected at a time.
+- The pistol is selected by default, and scrolling switches guns.
+- G, middle mouse or 1–6 selects that item instead.
+- The selected object is the one used for aiming and the one dropped with Ctrl + Q.
+- Switching guns has a short cooldown.
+
+**Gun aim hint:** a very thin, faint white line that fades out from the player toward the mouse. It only hints at direction and is not a bullet guide.
+
+**Throw aim:** with a throwable or bonus / malus selected:
+- The white line becomes a solid red line from the player toward the cursor, capped at the item's maximum range.
+- A red circle at the end marks where the item may land.
+- The circle has a wave animation that moves back and forth (not a pulse).
+
+### 4.5 Camera
+- The player is not always at the screen center.
+- Camera movement is limited by:
+  - Player position
+  - Mouse cursor position
+  - Range of the active gun
+
+### 4.6 Field of View
+- Players see only in the direction they are facing.
+- Everything else is darkened: visibility is greatly reduced, but not fully black.
+- Enemies and projectiles outside the FOV are hidden. Only the dimmed map is visible.
+
+## 5. Combat
+
+### 5.1 Guns
+Only one gun exists per category.
+
+Categories: Pistol (default), Assault Rifle, SMG, Marksman Rifle, Sniper, Shotgun, Machine Gun, and possibly more.
+
+Bullets are travelling projectiles, not instant hits.
+
+Each gun has its own values for:
+- Range
+- Fire rate
+- Bullet speed
+- Power (damage + knockback)
+- Magazine size
+- Precision
+
+### 5.2 Gun Accessories
+Accessories improve a gun's specs:
+- Red aiming line
+- Faster reload
+- Bigger magazine
+- Better handling stability
+- Scope (several levels), which lets the player zoom the top-down view in and out with Ctrl + scroll
+
+**Compatibility:** some accessories only work on certain gun categories. These restrictions are set in the config file.
+
+**Replacing a gun:** accessories carry over to the new gun if it supports them. Incompatible ones are dropped on the ground.
+
+### 5.3 Switching and Pickup
+- Replacing a gun discards the old gun **and all ammo of its category**, dropping it for others to collect.
+- With an empty slot, a picked-up gun simply fills it.
+- To pick up a gun, approach it and press **F**.
+- When near a gun, a prompt appears next to the player on screen: `F {gun_name}`.
+- When near several guns, they are all shown in a vertical list. **RMB** moves the highlight through the list, wrapping around, and **F** picks up the highlighted gun.
+- The pistol can be dropped or replaced like any other gun.
+- With both slots full, picking up a gun discards the active one and replaces it.
+
+### 5.4 Ammo
+- No carry limit.
+- Collected automatically. Supply is limited naturally, since ammo only comes from destructibles.
+- Only ammo matching a held gun can be collected.
+
+### 5.5 Damage Feedback
+- Screen hit flash
+- Small knockback on the target, based on hit direction, gun power and proximity
+- Red arrow around the hit player pointing to the source of the hit
+
+## 6. Items (Destructible Drops)
+
+When throwable or bonus / malus slots are full, matching items cannot be collected and stay on the map.
+
+| Item | Effect |
+|---|---|
+| Gun | Drop rate differs by category. |
+| Heal | Small, instant heal. |
+| Ammo | A batch for 2–3 gun categories at once. Amount depends on category (e.g. less for Sniper, 30 for SMG). |
+| Shield | Either refills shield to the maximum of 50, or grants a temporary unbreakable shield. When that expires, the previous shield value returns. |
+| Throwable | See 6.1. |
+| Gun accessory | See 5.2. |
+| Bonus / Malus | See 6.2. |
+
+Dropped items are removed after a set time.
+
+**Destructible drops:**
+- Each destroyed destructible drops 1–2 things.
+- An ammo batch (2–3 gun categories) counts as one thing.
+- Every drop has a **weight** in the config: guns, ammo, accessories, bonuses, maluses, heal, shield and throwables. A drop's chance is its weight divided by the total of all weights.
+
+### 6.1 Throwables
+- **Grenade**
+- **Flashbang:** the target's screen goes completely white, with a high-pitched tone
+- **Ricochet projectile**
+- **Proximity mine**
+
+Thrown toward the cursor, up to a maximum range that depends on the item:
+
+| Item | Range |
+|---|---|
+| Bonus / malus | Short |
+| Proximity mine | Medium |
+| Grenade | Long |
+
+The flashbang range is set in the config, like all the others.
+
+**Ricochet projectile:**
+- **Aim line:** the solid red line runs from the player to the first wall in the aimed direction, then reflects **once only**. The reflected part fades out, and its length is configurable. There is no landing circle.
+- **Flight:** it bounces a configurable number of times before exploding.
+- **Proximity trigger:** it also explodes when a player is within a configurable distance.
+- **Arming delay:** for a short, configurable time after the throw, the proximity trigger is off, so it does not blow up on the sender immediately. After that it can damage anyone, including the sender.
+
+### 6.2 Bonuses and Maluses
+All are temporary and come in two types:
+- **Instant:** takes effect immediately and is never stored.
+- **Throwable:** stored in the inventory. When thrown, it deploys a short-lived area of effect that affects anyone inside it.
+
+| Bonuses | Maluses |
+|---|---|
+| Speed | Slow motion |
+| Health boost (maximum HP +20 to +50) | Freeze |
+| Regeneration | Poison |
+| Power up | Blindness (greatly reduced visibility) |
+| 360° FOV | Highlight (target shown on everyone's screen, bypassing FOV) |
+| Bullet speed (increased by a set percentage) | |
+| Invulnerability (see below) | |
+
+**Stacking:** getting an effect that is already active refreshes its duration without adding strength.
+
+**Invulnerability:** for a short, set time, affected players cannot take damage, but also cannot use guns or throwables (including thrown bonuses / maluses).
+
+## 7. Visual Design
+
+### 7.1 World Objects
+
+| Object | Visual |
+|---|---|
+| Gun | Low-poly shape, distinct color per category |
+| Heal | Green orb |
+| Ammo | Rectangle in the color of its gun category |
+| Shield | Blue hexagon |
+| Throwable | Diamond, distinct color per type |
+| Gun accessory | Basic low-poly shape in yellow (yellow is reserved for accessories) |
+
+### 7.2 Bonus and Malus Icons
+
+| Effect | Icon |
+|---|---|
+| Speed | White double up-arrow |
+| Health boost | Green plus with a small up-arrow |
+| Regeneration | Green plus with a small plus |
+| Power up | Orange double up-arrow |
+| Bullet speed | Pink double up-arrow |
+| Invulnerability | White hexagon |
+| 360° FOV | White eye |
+| Slow motion | Black double down-arrow |
+| Freeze | Ice-blue cross (×) |
+| Poison | Purple orb |
+| Blindness | Dark orb |
+| Highlight | White orb |
+
+### 7.3 Thrown Effects
+- **In flight:** small ball in the bonus / malus color.
+- **Area of effect:** circle on the ground with a solid colored border and a translucent fill of the same color.
+- **On a player:** colored outline for an active bonus, malus or unbreakable shield.
+- **Invulnerable player:** white outline, with the player rendered translucent.
+- **360° FOV:** no visual effect on the player by default, so a white outline on an opaque player means highlighted.
+- **Config option:** each effect can have its on-player visual turned on or off.
+
+## 8. HUD and Inventory
+
+| Element | Position | Details |
+|---|---|---|
+| Gun slots (2) | Bottom center, horizontal | Pistol by default, second slot empty. Gun silhouettes, each showing its ammo. |
+| HP bar | Above gun slots, same total width | White for remaining HP, translucent grey otherwise. |
+| Shield bar | Small bar above HP bar | Blue for remaining shield, translucent grey otherwise. |
+| Throwable slots (2) | Left of gun slots, vertical, same height | Up to 2 kinds, 5 throwables in total. |
+| Throwable bonus / malus inventory (6) | Bottom left, vertical | Keys 1–6. |
+| Active effects | Top center, horizontal | Current bonuses and maluses. A translucent grey pie over each icon shows the remaining duration and depletes as time runs out. |
+| Notifications | Top center, below active effects | Temporary floating text. |
+| Kill and death counters | Top right, above the match timer | Two sections: blue for kills, red for deaths. |
+| Match timer | Top right, between the counters and the minimap | Remaining match time. |
+| Minimap | Top right, below the match timer | See 8.1. |
+
+### 8.1 Minimap
+Pixel-style display matching the grid. It shows **only**:
+- Walls
+- The player's position
+- The player's FOV
+
+### 8.2 Scoreboard (hold Tab)
+For every player: kills, deaths, K/D ratio, damage and ping.
+
+### 8.3 Game Log
+- Events: join, quit, spawn, kill.
+- Shown as temporary notifications.
+- Press **L** for the full log with timestamps.
+
+### 8.4 Pause Menu (Esc)
+- Resume
+- Respawn
+- Controls list
+- Quit
+
+## 9. Configuration
+
+All values and rule toggles live in one central, editable config file, organized into the sections below. None are hardcoded. Numbers and rules stated in this document are the **defaults**.
+
+The **host's config governs the match** and is sent to players when they join. Only controls and display preferences are read from each player's own file.
+
+### 9.1 Match rules (host)
+
+| Section | Settings |
+|---|---|
+| `match` | Player limit (10), duration choices, respawn delay (5 s), spawn immunity (2 s), spawn distance weighting (others vs. death location), self-damage (on) |
+| `map` | Size presets, random size range, wall density, grid tile size |
+| `destructibles` | HP, starting count, maximum per map size, spawn interval range, spawn amount range, block vision (on), block bullets (on) |
+| `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size |
+| `dodge` | Charges (3), cooldown (3 s), distance, duration, invulnerability (off) |
+| `view` | FOV angle and distance, darkness level, hide enemies outside FOV (on), camera limits, zoom per scope level |
+| `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, pellet count, hold to fire, starting ammo, color |
+| `switching` | Gun switch cooldown, pickup distance |
+| `accessories` (per accessory) | Strength, compatible gun categories |
+| `ammo` | Amount per batch by category, categories per batch (2–3), auto-collect distance |
+| `drops` | Items per destructible (1–2), weight for every item type and variant, dropped-item lifetime, heal amount, unbreakable shield duration |
+| `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (1–6, default 1), drop throwables (off), menu respawn counts as death (off) |
+| `inventory` | Gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6) |
+| `throwables` (per item) | Damage, blast radius, throw range, flight speed, fuse or lifetime, flash duration, tone pitch and length |
+| `mine` | Trigger distance, arming delay, lifetime |
+| `ricochet` | Bounce count, reflected aim line length, trigger distance, arming delay |
+| `effects` (per bonus / malus) | Strength, duration, area radius and duration, stacking rule, cleared on death (on), on-player visual (on, except 360° FOV) |
+| `network` | Port, tick rate, connection timeout |
+
+### 9.2 Player preferences (each player's own file)
+
+| Section | Settings |
+|---|---|
+| `controls` | Key and mouse bindings |
+| `display` | Window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength |

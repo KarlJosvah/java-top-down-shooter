@@ -1,0 +1,14 @@
+﻿=== Build Started Tue 12/29/2026  9:31:57.68 ===
+D:\WorkSpace\Java\top-down-shooter\src\core\PlayState.java:13: error: cannot access TopDownShooter
+import game.topdown.TopDownShooter;
+                   ^
+  bad source file: .\src\game\topdown\TopDownShooter.java
+    file does not contain class game.topdown.TopDownShooter
+    Please remove or make sure it appears in the correct subdirectory of the sourcepath.
+D:\WorkSpace\Java\top-down-shooter\src\core\PlayState.java:34: error: cannot find symbol
+		this.addElement(new TopDownShooter());
+		                    ^
+  symbol:   class TopDownShooter
+  location: class PlayState
+2 errors
+=== Compilation Failed ===
