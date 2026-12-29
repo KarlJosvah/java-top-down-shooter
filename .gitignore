@@ -1,6 +1,7 @@
 # Build output
 bin/
 bin-test/
+build/
 *.class
 sources.txt
 sources-test.txt

@@ -172,7 +172,7 @@ Build a plain version of each element earlier if a phase needs it for testing.
 - [ ] Check performance and network traffic on the largest map
 - [ ] Test disconnects, late joins and host quit
 - [ ] Balance values through the config
-- [ ] Package a runnable JAR with the default config
+- [x] Package a runnable JAR with the default config (GitHub workflow on each version tag, also makes a Windows installer)
 - [ ] Write a short README: how to run, host and join
 
 **Done when:** a full 10-player match runs without crashes or desyncs.

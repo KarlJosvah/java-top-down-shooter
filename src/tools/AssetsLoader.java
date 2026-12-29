@@ -1,7 +1,9 @@
 package tools;
 
-import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.FileInputStream;
+import java.io.BufferedInputStream;
 import java.io.FileNotFoundException;
 
 import java.util.Vector;
@@ -23,6 +25,15 @@ public class AssetsLoader {
 	public static final String FONT_FILE_PATH = "./assets/fonts/";
 	public static final String TEXT_FILE_PATH = "./assets/text/";
 	public static final String CLIP_FILE_PATH = "./assets/sounds/";
+
+// ======================================================================================================================================================
+
+	// In a release, the assets are inside the jar. During the development, they are in the folder of the project.
+	private static InputStream open(String path) throws IOException {
+		InputStream result = AssetsLoader.class.getResourceAsStream(path.substring(1));
+		// Buffered: the sounds need to go back to their start
+		return new BufferedInputStream(result == null ? new FileInputStream(path) : result);
+	}
 
 // ======================================================================================================================================================
 
@@ -79,8 +90,9 @@ public class AssetsLoader {
 	 * @throws java.io.IOException
 	*/
 	public static Font loadFont(String filePath, int style, int size) throws FontFormatException, IOException {
-		Font font = Font.createFont(Font.TRUETYPE_FONT, new File(AssetsLoader.FONT_FILE_PATH + filePath));
-		return font.deriveFont(style, size);
+		try(InputStream file = AssetsLoader.open(AssetsLoader.FONT_FILE_PATH + filePath)) {
+			return Font.createFont(Font.TRUETYPE_FONT, file).deriveFont(style, size);
+		}
 	}
 
 // ======================================================================================================================================================
@@ -94,7 +106,7 @@ public class AssetsLoader {
 		Clip result = null;
 
 		result = AudioSystem.getClip();
-		try(AudioInputStream inputStream = AudioSystem.getAudioInputStream(new File(AssetsLoader.CLIP_FILE_PATH + filePath))) {
+		try(InputStream file = AssetsLoader.open(AssetsLoader.CLIP_FILE_PATH + filePath); AudioInputStream inputStream = AudioSystem.getAudioInputStream(file)) {
 			result.open(inputStream);
 		}
 
