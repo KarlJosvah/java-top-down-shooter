@@ -35,6 +35,11 @@ public class GameLoop {
 		this.mainFrame.exit();
 	}
 
+	// Called once, after the last tick
+	public void close() {
+		this.stateHandler.closeState();
+	}
+
 // ======================================================================================================================================================
 
 	public void setFPS(long fps) {

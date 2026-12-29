@@ -14,6 +14,8 @@ import java.awt.event.KeyEvent;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowAdapter;
 
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import javax.swing.JFrame;
@@ -28,6 +30,7 @@ import config.PlayerConfig.WindowMode;
 
 public class Main extends JFrame {
 	public static final String TITLE = "Top Down Shooter";
+	private static final int MAX_CLOSE_SECONDS = 3;
 
 	public static volatile boolean DEBUG_KEY_LISTENER = false;
 	public static volatile boolean SYNC_TPS_FPS = false;
@@ -44,6 +47,9 @@ public class Main extends JFrame {
 	// Filled by the AWT thread, emptied by the game loop thread
 	private final ConcurrentLinkedQueue<Runnable> inputQueue = new ConcurrentLinkedQueue<Runnable>();
 
+	private volatile boolean exitRequested = false;
+	private final CountDownLatch gameClosed = new CountDownLatch(1);
+
 // ======================================================================================================================================================
 
 	public static void main(String[] args){
@@ -53,18 +59,28 @@ public class Main extends JFrame {
 // ======================================================================================================================================================
 
 	public Main() {
-		this.init();
-		this.config();
-		this.showWindow();
-		this.canvas.createBufferStrategy(2);
-		this.bufferStrategy = this.canvas.getBufferStrategy();
-		this.canvas.requestFocus();
-		this.run();
+		int exitCode = 0;
+		try {
+			Runtime.getRuntime().addShutdownHook(new Thread(this::closeOnShutdown, "Shutdown"));
+			this.init();
+			this.config();
+			this.showWindow();
+			this.canvas.createBufferStrategy(2);
+			this.bufferStrategy = this.canvas.getBufferStrategy();
+			this.canvas.requestFocus();
+			this.run();
+		} catch(Throwable e) {
+			// Even after a crash, the game must close properly
+			e.printStackTrace();
+			exitCode = 1;
+		}
+		this.close(exitCode);
 	}
 
 	private void init() {
 		this.setTitle(Main.TITLE);
-		this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+		// The close button and Alt + F4 ask the game to exit, see config()
+		this.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 		this.setResizable(false);
 		this.setUndecorated(this.playerConfig.windowMode.get() != WindowMode.WINDOWED);
 
@@ -83,6 +99,12 @@ public class Main extends JFrame {
 			@Override
 			public void windowGainedFocus(WindowEvent event) {
 				Main.this.canvas.requestFocusInWindow();
+			}
+		});
+		this.addWindowListener(new WindowAdapter() {
+			@Override
+			public void windowClosing(WindowEvent event) {
+				Main.this.exit();
 			}
 		});
 		MouseListenerMain mouseListener = new MouseListenerMain(this);
@@ -140,9 +162,31 @@ public class Main extends JFrame {
 		return this.matchConfig;
 	}
 
+	// Can be called from any thread: the game loop stops after its current pass, then closes the game
 	public void exit() {
+		this.exitRequested = true;
+	}
+
+	private void close(int exitCode) {
+		try {
+			this.gameLoop.close();
+		} catch(Throwable e) {
+			e.printStackTrace();
+			exitCode = 1;
+		}
+		this.gameClosed.countDown();
 		this.dispose();
-		System.exit(0);
+		System.exit(exitCode);
+	}
+
+	// Ctrl + C in the terminal, end of the Windows session...: Java exits when this method returns
+	private void closeOnShutdown() {
+		this.exit();
+		try {
+			this.gameClosed.await(Main.MAX_CLOSE_SECONDS, TimeUnit.SECONDS);
+		} catch(InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
 	}
 
 // ======================================================================================================================================================
@@ -163,7 +207,7 @@ public class Main extends JFrame {
 		long nbTickExecuted = 0;
 		long loopID = 0;
 
-		while(true) {
+		while(!this.exitRequested) {
 			long actualTimeNano = java.lang.System.nanoTime();
 			accumulator += actualTimeNano - lastTimeNano_LOOP;
 			lastTimeNano_LOOP = actualTimeNano;

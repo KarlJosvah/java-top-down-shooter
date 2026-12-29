@@ -23,7 +23,8 @@ public class MenuState extends GameState {
 
 	private static final String COIN_SOUND_FILE_PATH = "pickup-coin-2.wav";
 	private static final String MENU_FONT_FILE_PATH = "Android 101.ttf";
-	private Clip coinSound = null;
+	// Loaded once and never closed: in Java 11, closing a sound that has just played can block for 2 seconds
+	private static Clip coinSound = null;
 
 	public MenuState() {
 	}
@@ -47,10 +48,12 @@ public class MenuState extends GameState {
 		this.menuOptions = options;
 		this.selectedIndex = 0;
 
-		try {
-			this.coinSound = AssetsLoader.loadClip(MenuState.COIN_SOUND_FILE_PATH, 80, this);
-		} catch(Exception e) {
-			Main.throwException(e);
+		if(MenuState.coinSound == null) {
+			try {
+				MenuState.coinSound = AssetsLoader.loadClip(MenuState.COIN_SOUND_FILE_PATH, 80, this);
+			} catch(Exception e) {
+				Main.throwException(e);
+			}
 		}
 	}
 
@@ -134,9 +137,12 @@ public class MenuState extends GameState {
 // ======================================================================================================================================================
 
 	private void coinSound() {
-		this.coinSound.stop();
-		this.coinSound.setFramePosition(0);
-		this.coinSound.start();
+		if(MenuState.coinSound == null) {
+			return;
+		}
+		MenuState.coinSound.stop();
+		MenuState.coinSound.setFramePosition(0);
+		MenuState.coinSound.start();
 	}
 
 // ======================================================================================================================================================

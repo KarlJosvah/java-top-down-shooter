@@ -40,7 +40,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Create the config loader, with the sections from the spec, defaults and validation
 - [x] Separate host match rules from each player's controls and display preferences
 - [ ] Build the screen manager and screen flow: name, lobby, match, results
-- [ ] Shut down cleanly on every exit path, so sockets close and other players are notified
+- [x] Shut down cleanly on every exit path, so sockets close and other players are notified
 - [ ] Set up debug logging and a unit test framework
 
 **Done when:** a window opens, runs a fixed-rate loop, reads input and loads the config.

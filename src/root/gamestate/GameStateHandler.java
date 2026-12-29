@@ -32,7 +32,10 @@ public class GameStateHandler {
 
 	public void closeState() {
 		if(this.activeState != null) {
-			this.activeState.closeState();
+			GameState closingState = this.activeState;
+			// Forget it first, so a state is never closed twice
+			this.activeState = null;
+			closingState.closeState();
 		}
 	}
 

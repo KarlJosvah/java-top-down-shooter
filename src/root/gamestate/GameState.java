@@ -20,6 +20,7 @@ public abstract class GameState {
 	abstract void init(GameStateHandler stateHandler);
 	abstract void tick(double elapsedSecond, long loopID);
 	abstract void render(Graphics2D g, int renderWidth, int renderHeight);
+	// Called when leaving this state, and on every kind of exit: close sockets, files... here, without blocking
 	abstract void closeState();
 
 // ======================================================================================================================================================
