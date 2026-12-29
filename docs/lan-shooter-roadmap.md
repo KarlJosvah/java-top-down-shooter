@@ -75,7 +75,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Client smoothing (interpolation, then prediction of own movement)
 - [x] Ping measurement, disconnects and host quit
 - [x] Join and quit events
-- [ ] Test with simulated delay and packet loss, and with the firewall enabled
+- [x] Test with simulated delay and packet loss, and with the firewall enabled
 
 **Done when:** two computers on the same network move smoothly in one match.
 

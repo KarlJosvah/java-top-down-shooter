@@ -165,6 +165,39 @@ public class MatchViewTest {
 		assertEquals(walker.getHostPlayer().getY(), watcher.view.getOthers().get(1).getY(), MatchViewTest.DELTA);
 	}
 
+	// Its inputs arrive in bursts, but the host must not make it jump
+	@Test
+	public void playerWithABadNetworkMovesSmoothlyForTheOthers() {
+		Link walker = new Link(1);
+		walker.minDelay = 4;
+		walker.maxDelay = 12;
+		walker.loss = 0.1;
+		Link watcher = new Link(2);
+		this.playStill(100);
+		double speed = this.config.movementSpeed.get() * Match.TICK_SECOND;
+		int nbJumps = 0;
+		for(int i = 0; i < 5000; i++) {
+			this.tickHost();
+			PlayerInput input = walker.randomInput();
+			walker.play(new PlayerInput(input.getDirectionX(), input.getDirectionY(), input.getAimAngle(), false));
+			watcher.play(MatchViewTest.still());
+			Player shown = watcher.view.getOthers().get(1);
+			nbJumps += Math.hypot(shown.getX() - shown.getX(0), shown.getY() - shown.getY(0)) > speed * 1.6 ? 1 : 0;
+		}
+		assertTrue(nbJumps + " jumps", nbJumps < 5000 / 100);
+	}
+
+	@Test
+	public void aGoodNetworkHasNoReserve() {
+		Link link = new Link(1);
+		link.minDelay = 1;
+		link.maxDelay = 1;
+		this.playStill(500);
+		// The time of the network, without anything waiting at the host
+		assertTrue("" + link.view.getPendingInputs().size(), link.view.getPendingInputs().size() <= 6);
+		assertEquals(0, link.queue.take().size());
+	}
+
 	@Test
 	public void playersAgreeAgainAfterACut() {
 		Link link = new Link(1);
@@ -177,9 +210,10 @@ public class MatchViewTest {
 			link.play(link.randomInput());
 			assertTrue(link.view.getPendingInputs().size() <= MatchView.MAX_PENDING_INPUTS);
 		}
-		this.playStill(50);
+		// Late for a moment, but not forever
+		this.playStill(600);
 		assertEquals(0, link.getError(), MatchViewTest.DELTA);
-		assertTrue("Still late", link.view.getPendingInputs().size() < 15);
+		assertTrue("Still late: " + link.view.getPendingInputs().size(), link.view.getPendingInputs().size() < 15);
 	}
 
 	@Test
@@ -208,8 +242,10 @@ public class MatchViewTest {
 		queue.add(2, inputs.subList(1, 5));
 		queue.add(1, inputs.subList(0, 2));
 		queue.add(6, inputs.subList(5, 6));
-		assertEquals(inputs, queue.take());
-		assertEquals(6, queue.getLastInput());
+		for(int i = 0; i < 6; i++) {
+			assertEquals(inputs.subList(i, i + 1), queue.take());
+			assertEquals(i + 1, queue.getLastInput());
+		}
 		assertEquals(0, queue.take().size());
 		queue.add(Integer.MAX_VALUE, inputs);
 		assertEquals(1, queue.take().size());
