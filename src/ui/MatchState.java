@@ -272,6 +272,11 @@ public class MatchState extends GameState {
 		g.fillRect(x, y, (int) Math.ceil(MatchState.BAR_WIDTH * Math.min(1, progress)), height);
 	}
 
+	@Override
+	protected boolean isVersionShown() {
+		return false;
+	}
+
 	// TODO Phase 7: draw the gun slots instead
 	private void renderAmmo(Graphics2D g, Player player, int centerX, int bottom) {
 		GunState gun = player.getGunState();

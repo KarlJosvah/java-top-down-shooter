@@ -2,9 +2,12 @@ package root.gamestate;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.awt.Font;
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.logging.Logger;
 
+import root.Version;
 import root.GameLoop;
 
 import config.MatchConfig;
@@ -14,6 +17,10 @@ import tools.Log;
 
 public class GameStateHandler {
 	private static final Logger LOGGER = Log.get(GameStateHandler.class);
+
+	private static final Font VERSION_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 11);
+	private static final Color VERSION_COLOR = Color.GRAY;
+	private static final int VERSION_MARGIN = 6;
 
 	private GameState activeState = null;
 	private GameLoop gameLoop = null;
@@ -99,6 +106,11 @@ public class GameStateHandler {
 
 	public void render(Graphics2D g, int renderWidth, int renderHeight) {
 		this.activeState.render(g, renderWidth, renderHeight);
+		if(this.activeState.isVersionShown()) {
+			g.setFont(GameStateHandler.VERSION_FONT);
+			g.setColor(GameStateHandler.VERSION_COLOR);
+			g.drawString(Version.getText(), GameStateHandler.VERSION_MARGIN, renderHeight - GameStateHandler.VERSION_MARGIN);
+		}
 	}
 
 // ======================================================================================================================================================

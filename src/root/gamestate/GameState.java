@@ -20,6 +20,10 @@ public abstract class GameState {
 	public abstract void init(GameStateHandler stateHandler);
 	public abstract void tick(double elapsedSecond, long loopID);
 	public abstract void render(Graphics2D g, int renderWidth, int renderHeight);
+	// The version of the game, in the bottom left corner
+	protected boolean isVersionShown() {
+		return true;
+	}
 	// Called when leaving this state, and on every kind of exit: close sockets, files... here, without blocking
 	public abstract void closeState();
 
