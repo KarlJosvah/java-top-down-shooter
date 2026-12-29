@@ -76,6 +76,8 @@ public class MatchConfig extends Config {
 	public final Setting<Boolean> onlyThisComputer = this.addBoolean("network.only-this-computer", false, "To try several windows on one computer: the other ones are ignored");
 	public final Setting<Integer> snapshotRate = this.addInt("network.tick-rate", 50, 10, 100, "Times per second that the host sends the positions of the players");
 	public final Setting<Double> smoothingDelay = this.addDouble("network.smoothing-delay", 0.08, 0, 1, "Seconds of delay to show the other players: more is smoother on a bad network");
+	public final Setting<Double> viewMargin = this.addDouble("network.view-margin", 30, 0, 180, "Degrees around the field of view where the enemies are already sent, but not shown: more is better for fast turns, less is safer against cheaters");
+	public final Setting<Double> viewLead = this.addDouble("network.view-lead", 0.1, 0, 1, "Same with the movements: seconds in advance to send what a moving player will see");
 	public final Setting<Double> connectionTimeout = this.addDouble("network.connection-timeout", 5, 1, 60, "Seconds without an answer before giving up");
 
 	public final Setting<Integer> gunSlots = this.addInt("inventory.gun-slots", 2, 1, 2, "Number of gun slots");

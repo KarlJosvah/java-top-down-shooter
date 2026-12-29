@@ -79,7 +79,7 @@ class SnapshotMessage extends Message {
 			output.writeInt(shot.shooterId);
 			output.writeInt(shot.inputNumber);
 			// Its age, smaller to send
-			output.writeByte(this.snapshot.getTick() - shot.tick);
+			output.writeShort(Math.min(65535, this.snapshot.getTick() - shot.tick));
 			output.writeFloat((float) shot.x);
 			output.writeFloat((float) shot.y);
 			output.writeFloat((float) shot.angle);
@@ -89,7 +89,6 @@ class SnapshotMessage extends Message {
 			output.writeInt(hit.shooterId);
 			output.writeInt(hit.inputNumber);
 			output.writeByte(this.snapshot.getTick() - hit.tick);
-			output.writeInt(hit.targetId);
 			output.writeFloat((float) hit.distance);
 		}
 	}
@@ -130,7 +129,7 @@ class SnapshotMessage extends Message {
 		for(int i = 0; i < nbShots; i++) {
 			int shooterId = input.readInt();
 			int inputNumber = input.readInt();
-			int age = input.readUnsignedByte();
+			int age = input.readUnsignedShort();
 			double x = Protocol.checkFinite(input.readFloat());
 			double y = Protocol.checkFinite(input.readFloat());
 			result.add(new Shot(shooterId, inputNumber, tick - age, x, y, Protocol.checkFinite(input.readFloat())));
@@ -145,8 +144,7 @@ class SnapshotMessage extends Message {
 			int shooterId = input.readInt();
 			int inputNumber = input.readInt();
 			int age = input.readUnsignedByte();
-			int targetId = input.readInt();
-			result.add(new Hit(shooterId, inputNumber, tick - age, targetId, Protocol.checkFinite(input.readFloat())));
+			result.add(new Hit(shooterId, inputNumber, tick - age, Protocol.checkFinite(input.readFloat())));
 		}
 		return result;
 	}

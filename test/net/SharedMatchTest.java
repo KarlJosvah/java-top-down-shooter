@@ -33,6 +33,12 @@ public class SharedMatchTest {
 
 	private Server server = null;
 	private final MatchConfig config = new MatchConfig();
+
+	// The players can stand anywhere, and still know each other
+	{
+		this.config.save(this.config.hideOutsideFov, false);
+	}
+
 	private final List<Client> clients = new ArrayList<Client>();
 
 	@Before

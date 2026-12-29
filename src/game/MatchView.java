@@ -186,9 +186,15 @@ public class MatchView {
 	private void tickOtherBullets() {
 		for(BulletView view: this.otherBullets.values()) {
 			double age = this.shownTick - view.bullet.getShot().tick;
+			boolean wasStarted = view.isStarted;
 			view.isStarted = age >= 0;
 			view.tick();
-			view.bullet.moveTo(Math.max(0, age) * Match.TICK_SECOND * view.bullet.getSpeed());
+			double distance = Math.max(0, age) * Match.TICK_SECOND * view.bullet.getSpeed();
+			if(view.isStarted && !wasStarted) {
+				// It may have been hidden until now: not drawn on the way from its start
+				view.bullet.moveTo(Math.max(0, distance - view.bullet.getSpeed() * Match.TICK_SECOND));
+			}
+			view.bullet.moveTo(distance);
 		}
 		this.otherBullets.values().removeIf(view -> view.stoppedTicks > MatchView.MEMORY_TICKS);
 	}
@@ -208,8 +214,17 @@ public class MatchView {
 		if(to != from) {
 			progress = Math.max(0, (this.shownTick - from.getTick()) / (to.getTick() - from.getTick()));
 		}
-		this.others.keySet().retainAll(to.getOthers().keySet());
-		for(Map.Entry<Integer, Snapshot.Position> entry: to.getOthers().entrySet()) {
+		Map<Integer, Snapshot.Position> positions = new LinkedHashMap<Integer, Snapshot.Position>(to.getOthers());
+		// Someone who comes into view is shown at once, where it was first seen: the delay would hide it for a moment
+		for(Snapshot snapshot: this.snapshots) {
+			for(Map.Entry<Integer, Snapshot.Position> entry: snapshot.getOthers().entrySet()) {
+				if(!from.getOthers().containsKey(entry.getKey())) {
+					positions.putIfAbsent(entry.getKey(), entry.getValue());
+				}
+			}
+		}
+		this.others.keySet().retainAll(positions.keySet());
+		for(Map.Entry<Integer, Snapshot.Position> entry: positions.entrySet()) {
 			Snapshot.Position position = entry.getValue();
 			Snapshot.Position oldPosition = from.getOthers().get(entry.getKey());
 			if(oldPosition != null) {

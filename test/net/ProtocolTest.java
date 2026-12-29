@@ -36,7 +36,7 @@ public class ProtocolTest {
 
 	private static SnapshotMessage createSnapshot() {
 		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0}, new GunState(7, 50, 0.1, 0.2, true), new LifeState(150, 12, 3.5, 1.5, 4, 6, 0.75), 1.1, -2.2);
-		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5, true, 5)), List.of(new Shot(3, 44, 6, 1.5, 2.5, 0.25)), List.of(new Hit(3, 44, 7, 1, 12.5))));
+		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5, true, 5)), List.of(new Shot(3, 44, 6, 1.5, 2.5, 0.25)), List.of(new Hit(3, 44, 7, 12.5))));
 	}
 
 	private static void checkRefused(byte[] bytes) {
@@ -95,7 +95,7 @@ public class ProtocolTest {
 		Shot shot = snapshot.getShots().get(0);
 		assertEquals("3 44 6 1.5 2.5 0.25", shot.shooterId + " " + shot.inputNumber + " " + shot.tick + " " + shot.x + " " + shot.y + " " + shot.angle);
 		Hit hit = snapshot.getHits().get(0);
-		assertEquals("3 44 7 1 12.5", hit.shooterId + " " + hit.inputNumber + " " + hit.tick + " " + hit.targetId + " " + hit.distance);
+		assertEquals("3 44 7 12.5", hit.shooterId + " " + hit.inputNumber + " " + hit.tick + " " + hit.distance);
 
 		assertEquals(-7, ((Ping) Protocol.decode(Protocol.encode(new Ping(-7)))).getSentNano());
 		Pong pong = (Pong) Protocol.decode(Protocol.encode(new Pong(-5, -7)));
@@ -129,7 +129,7 @@ public class ProtocolTest {
 		for(int i = 0; i < 9; i++) {
 			others.put(i, new Snapshot.Position(0, 0, 0));
 		}
-		SnapshotMessage snapshot = new SnapshotMessage(new Snapshot(1, 1, new PlayerState(0, 0, 0, 0, 0, new double[20], new GunState(1, 1, 1, 1, true), new LifeState(1, 1, 1, 1, 1, 1, 1), 1, 1), others, Collections.nCopies(Match.MAX_REPEATED, new Shot(1, 1, 1, 1, 1, 1)), Collections.nCopies(Match.MAX_REPEATED, new Hit(1, 1, 1, 1, 1))));
+		SnapshotMessage snapshot = new SnapshotMessage(new Snapshot(1, 1, new PlayerState(0, 0, 0, 0, 0, new double[20], new GunState(1, 1, 1, 1, true), new LifeState(1, 1, 1, 1, 1, 1, 1), 1, 1), others, Collections.nCopies(Match.MAX_REPEATED, new Shot(1, 1, 1, 1, 1, 1)), Collections.nCopies(Match.MAX_REPEATED, new Hit(1, 1, 1, 1))));
 		assertTrue(Protocol.encode(snapshot).length <= Protocol.MAX_PACKET_BYTES);
 		MatchConfig config = new MatchConfig();
 		config.save(config.largeMapWidth, 200);

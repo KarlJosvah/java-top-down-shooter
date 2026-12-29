@@ -18,7 +18,8 @@ public class Match {
 	public static final int TICK_SPEED = 100;
 	public static final double TICK_SECOND = 1.0 / Match.TICK_SPEED;
 
-	// How long the shots and hits are sent, again and again. More of them would not fit in a packet.
+	// How long the shots and hits are sent, again and again: a shot as long as it flies, and this long after.
+	// More of them would not fit in a packet.
 	public static final int REPEAT_TICKS = 25;
 	public static final int MAX_REPEATED = 20;
 
@@ -36,7 +37,7 @@ public class Match {
 	private final ArrayDeque<MatchEvent> events = new ArrayDeque<MatchEvent>();
 
 	// To send, from the oldest to the newest
-	private final ArrayDeque<Shot> lastShots = new ArrayDeque<Shot>();
+	private final ArrayDeque<Bullet> lastBullets = new ArrayDeque<Bullet>();
 	private final ArrayDeque<Hit> lastHits = new ArrayDeque<Hit>();
 
 	public Match(MatchConfig config, MapSize size, long seed) {
@@ -81,8 +82,9 @@ public class Match {
 		Player player = this.players.get(id);
 		if(player.tick(Match.TICK_SECOND, input, this.map)) {
 			Shot shot = new Shot(id, inputNumber, this.tick, player.getX(), player.getY(), input.getAimAngle());
-			this.bullets.add(new Bullet(shot, this.config.pistol, this.map));
-			Match.addLast(this.lastShots, shot);
+			Bullet bullet = new Bullet(shot, this.config.pistol, this.map);
+			this.bullets.add(bullet);
+			this.lastBullets.add(bullet);
 		}
 	}
 
@@ -102,8 +104,14 @@ public class Match {
 				this.events.add(new MatchEvent(MatchEvent.Type.RESPAWNED, entry.getKey(), 0));
 			}
 		}
-		this.lastShots.removeIf(shot -> this.tick - shot.tick > Match.REPEAT_TICKS);
+		this.lastBullets.removeIf(this::isOld);
 		this.lastHits.removeIf(hit -> this.tick - hit.tick > Match.REPEAT_TICKS);
+	}
+
+	// True if it has stopped for a while
+	private boolean isOld(Bullet bullet) {
+		int age = this.tick - bullet.getShot().tick;
+		return age > Match.REPEAT_TICKS && bullet.isStopped() && bullet.getDistanceAt(age - Match.REPEAT_TICKS) >= bullet.getDistanceAt(age);
 	}
 
 	// Only the first player on the way. The dead ones are not there anymore.
@@ -124,7 +132,7 @@ public class Match {
 		}
 		if(hitDistance < Double.POSITIVE_INFINITY) {
 			bullet.stopAt(hitDistance);
-			Match.addLast(this.lastHits, new Hit(shot.shooterId, shot.inputNumber, this.tick, targetId, hitDistance));
+			this.lastHits.add(new Hit(shot.shooterId, shot.inputNumber, this.tick, hitDistance));
 			this.hit(targetId, shot.shooterId, this.config.pistol.damage.get(), Match.getKnockback(this.config.pistol, hitDistance), shot.angle);
 		}
 	}
@@ -157,24 +165,38 @@ public class Match {
 		return gun.knockback.get() * (1 - gun.falloff.get() / 100 * Math.min(1, distance / gun.range.get()));
 	}
 
-	private static <T> void addLast(ArrayDeque<T> list, T element) {
-		list.add(element);
-		if(list.size() > Match.MAX_REPEATED) {
-			list.poll();
-		}
+	private static <T> List<T> getLast(List<T> list) {
+		return new ArrayList<T>(list.subList(Math.max(0, list.size() - Match.MAX_REPEATED), list.size()));
 	}
 
-	// What the host sends to a player. lastInput: number of the last input of this player that was used
-	public Snapshot createSnapshot(int id, int lastInput) {
+	// What the host sends to a player: only what it can see. lastInput: number of the last input of this player that was used,
+	// newestInput: the last one that arrived, or null. If it still waits, the player already looks there on its screen.
+	public Snapshot createSnapshot(int id, int lastInput, PlayerInput newestInput) {
+		Player viewer = this.players.get(id);
+		Sight sight = new Sight(this.config, this.map, viewer, newestInput == null ? viewer.getAngle() : newestInput.getAimAngle());
 		Map<Integer, Snapshot.Position> others = new LinkedHashMap<Integer, Snapshot.Position>();
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
 			Player other = entry.getValue();
 			LifeState life = other.getLife();
-			if(entry.getKey() != id && !life.isDead()) {
+			if(entry.getKey() != id && !life.isDead() && sight.sees(other)) {
 				others.put(entry.getKey(), new Snapshot.Position(other.getX(), other.getY(), other.getAngle(), life.isImmune(), life.spawnNumber));
 			}
 		}
-		return new Snapshot(this.tick, lastInput, this.players.get(id).getState(), others, new ArrayList<Shot>(this.lastShots), new ArrayList<Hit>(this.lastHits));
+		List<Shot> shots = new ArrayList<Shot>();
+		for(Bullet bullet: this.lastBullets) {
+			int age = this.tick - bullet.getShot().tick;
+			// The player already knows its own ones
+			if(bullet.getShot().shooterId != id && sight.sees(bullet, bullet.getDistanceAt(age - Match.REPEAT_TICKS), bullet.getDistanceAt(age))) {
+				shots.add(bullet.getShot());
+			}
+		}
+		List<Hit> hits = new ArrayList<Hit>();
+		for(Hit hit: this.lastHits) {
+			if(hit.shooterId == id || shots.stream().anyMatch(shot -> shot.shooterId == hit.shooterId && shot.inputNumber == hit.inputNumber)) {
+				hits.add(hit);
+			}
+		}
+		return new Snapshot(this.tick, lastInput, viewer.getState(), others, Match.getLast(shots), Match.getLast(hits));
 	}
 
 // ======================================================================================================================================================

@@ -14,6 +14,11 @@ public class LifeTest {
 
 	private final MatchConfig config = new MatchConfig();
 
+	// The players can stand anywhere, and still know each other
+	{
+		this.config.save(this.config.hideOutsideFov, false);
+	}
+
 	private void check(LifeState life, int hp, int shield) {
 		assertEquals(hp, life.hp);
 		assertEquals(shield, life.shield);
@@ -107,8 +112,8 @@ public class LifeTest {
 		match.tickPlayer(2, 2, new PlayerInput(1, 1, 0, true, true, true));
 		assertEquals(x, dead.getX(), 0);
 		assertEquals(11, dead.getGunState().magazine);
-		assertEquals(0, match.createSnapshot(1, 1).getOthers().size());
-		assertEquals(1, match.createSnapshot(2, 1).getOthers().size());
+		assertEquals(0, match.createSnapshot(1, 1, null).getOthers().size());
+		assertEquals(1, match.createSnapshot(2, 1, null).getOthers().size());
 
 		int spawnNumber = dead.getLife().spawnNumber;
 		LifeTest.tick(match, 4.7);
@@ -120,7 +125,7 @@ public class LifeTest {
 		assertEquals(12, dead.getGunState().magazine);
 		assertEquals(3, dead.getDodgeCharges());
 		assertTrue(Math.hypot(dead.getX() - x, dead.getY() - y) > 400);
-		assertEquals(1, match.createSnapshot(1, 1).getOthers().size());
+		assertEquals(1, match.createSnapshot(1, 1, null).getOthers().size());
 	}
 
 	@Test
@@ -130,9 +135,9 @@ public class LifeTest {
 		LifeTest.tick(match, 2);
 		this.shoot(match);
 		LifeTest.tick(match, 0.5);
-		assertEquals(0, match.createSnapshot(1, 1).getHits().size());
+		assertEquals(0, match.createSnapshot(1, 1, null).getHits().size());
 		this.shoot(match);
-		assertEquals(0, match.createSnapshot(1, 1).getHits().size());
+		assertEquals(0, match.createSnapshot(1, 1, null).getHits().size());
 	}
 
 	@Test

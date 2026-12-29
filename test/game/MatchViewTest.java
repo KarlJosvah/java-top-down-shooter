@@ -23,6 +23,12 @@ public class MatchViewTest {
 	private static final int SNAPSHOT_TICKS = 2;
 
 	private final MatchConfig config = new MatchConfig();
+
+	// The players can stand anywhere, and still know each other
+	{
+		this.config.save(this.config.hideOutsideFov, false);
+	}
+
 	private final Match match = new Match(this.config, MapSize.SMALL, 3);
 	private final List<Link> links = new ArrayList<Link>();
 	private int hostTick = 0;
@@ -100,13 +106,13 @@ public class MatchViewTest {
 		this.match.tick();
 		this.hostTick++;
 		for(Link link: this.links) {
-			Snapshot snapshot = this.match.createSnapshot(link.id, 0);
+			Snapshot snapshot = this.match.createSnapshot(link.id, 0, null);
 			snapshot.getShots().forEach(shot -> this.shots.add(shot.shooterId + " " + shot.inputNumber));
 			snapshot.getHits().forEach(hit -> this.hits.add(hit.shooterId + " " + hit.inputNumber));
 		}
 		if(this.hostTick % MatchViewTest.SNAPSHOT_TICKS == 0) {
 			for(Link link: this.links) {
-				Snapshot snapshot = this.match.createSnapshot(link.id, link.queue.getLastInput());
+				Snapshot snapshot = this.match.createSnapshot(link.id, link.queue.getLastInput(), link.queue.getNewest());
 				link.send(() -> link.view.addSnapshot(snapshot));
 			}
 		}

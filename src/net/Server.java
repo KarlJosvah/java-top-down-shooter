@@ -364,7 +364,7 @@ public class Server {
 			this.snapshotProgress -= 1;
 			for(RemotePlayer player: this.players) {
 				if(player.getPacketAddress() != null) {
-					this.packets.send(new SnapshotMessage(this.match.createSnapshot(player.getId(), player.getInputs().getLastInput())), player.getPacketAddress());
+					this.packets.send(new SnapshotMessage(this.match.createSnapshot(player.getId(), player.getInputs().getLastInput(), player.getInputs().getNewest())), player.getPacketAddress());
 				}
 			}
 		}

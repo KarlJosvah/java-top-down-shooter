@@ -125,6 +125,7 @@ A pentagon: essentially a square plus a triangular point showing the facing dire
 - Everything else is darkened: visibility is greatly reduced, but not fully black.
 - Enemies, projectiles and items outside the FOV are hidden. Only the dimmed map (walls and destructibles) is visible.
 - An enemy partly behind a wall is partly drawn.
+- The host sends each player only what is in their FOV, plus a small margin so that nothing appears late when they turn or move. A bullet in view also tells where it was shot from.
 - The gun pickup prompt (see 5.3) depends on distance only, so it also lists nearby guns outside the FOV.
 
 ## 5. Combat

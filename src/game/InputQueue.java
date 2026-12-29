@@ -27,6 +27,7 @@ public class InputQueue {
 	private final ArrayDeque<PlayerInput> waiting = new ArrayDeque<PlayerInput>();
 	private double allowed = 0;
 	private int lastReceived = 0;
+	private PlayerInput newest = null;
 
 	private int tick = 0;
 	private int smallestReserve = InputQueue.MAX_RESERVE;
@@ -40,6 +41,7 @@ public class InputQueue {
 			if(number > this.lastReceived && number <= Integer.MAX_VALUE) {
 				this.waiting.add(inputs.get(i));
 				this.lastReceived = (int) number;
+				this.newest = inputs.get(i);
 			}
 		}
 	}
@@ -68,6 +70,11 @@ public class InputQueue {
 			this.smallestReserve = InputQueue.MAX_RESERVE;
 		}
 		return result;
+	}
+
+	// Last one that arrived, even if it is still waiting. Null before the first one.
+	public PlayerInput getNewest() {
+		return this.newest;
 	}
 
 	// Number of the last input that was used or lost

@@ -40,6 +40,11 @@ public class Bullet {
 		this.distance = Math.min(newDistance, this.maxDistance);
 	}
 
+	// From its start, a number of ticks after it was shot
+	double getDistanceAt(int ticks) {
+		return Math.max(0, Math.min(this.maxDistance, ticks * Match.TICK_SECOND * this.speed));
+	}
+
 	void stopAt(double newMaxDistance) {
 		this.maxDistance = Math.min(this.maxDistance, newMaxDistance);
 		this.isStoppedByObject = true;

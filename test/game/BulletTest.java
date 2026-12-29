@@ -108,6 +108,7 @@ public class BulletTest {
 
 	@Test
 	public void hostDecidesTheHits() {
+		this.config.save(this.config.hideOutsideFov, false);
 		Match match = new Match(this.config, MapSize.SMALL, 3);
 		match.addPlayer(1);
 		match.addPlayer(2);
@@ -121,18 +122,20 @@ public class BulletTest {
 		for(int i = 0; i < 20; i++) {
 			match.tick();
 		}
-		Snapshot snapshot = match.createSnapshot(1, 1);
-		assertEquals(1, snapshot.getShots().size());
+		Snapshot snapshot = match.createSnapshot(1, 1, null);
+		// The shooter already knows its shot
+		assertEquals(0, snapshot.getShots().size());
+		assertEquals(1, match.createSnapshot(2, 1, null).getShots().size());
+		assertEquals(1, match.createSnapshot(2, 1, null).getHits().size());
 		assertEquals(1, snapshot.getHits().size());
 		Hit hit = snapshot.getHits().get(0);
 		assertEquals(1, hit.shooterId);
-		assertEquals(2, hit.targetId);
 		assertEquals(100 - 22 - Bullet.RADIUS, hit.distance, 0.001);
 		assertEquals(11, snapshot.getOwnState().gun.magazine);
 		// Forgotten once everyone had the time to receive them
 		for(int i = 0; i < 100; i++) {
 			match.tick();
 		}
-		assertEquals(0, match.createSnapshot(1, 1).getShots().size() + match.createSnapshot(1, 1).getHits().size());
+		assertEquals(0, match.createSnapshot(2, 1, null).getShots().size() + match.createSnapshot(2, 1, null).getHits().size());
 	}
 }

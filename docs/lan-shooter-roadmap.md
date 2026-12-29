@@ -99,7 +99,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Vision cone blocked by walls
 - [x] Make cone angle and range configurable, ready for scopes and 360° FOV
 - [x] Dim everything outside it and hide enemies, projectiles and items there
-- [ ] Have the host send each client only what that player can see, plus nearby guns for the pickup prompt
+- [x] Have the host send each client only what that player can see
 
 **Done when:** enemies behind walls or outside the cone are never shown.
 
@@ -116,6 +116,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Single selected-object system, with gun switch cooldown
 - [ ] Ctrl + Q to drop the selected object
 - [ ] Pickup prompt `F {gun_name}` next to the player, with a vertical list and RMB cycling for several guns
+- [ ] Have the host also send the nearby guns outside the field of view, for this prompt
 - [ ] Ammo batches and automatic collection, leaving the categories that do not match
 - [ ] Item visuals for guns, ammo, heal, shield and accessories
 - [ ] Heal and both shield pickups
