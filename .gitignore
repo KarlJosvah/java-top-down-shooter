@@ -6,3 +6,6 @@ sources.txt
 # Logs
 logs/
 *.log
+
+# Created on first launch
+/config/

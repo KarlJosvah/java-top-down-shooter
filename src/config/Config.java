@@ -1,0 +1,191 @@
+package config;
+
+import java.io.IOException;
+import java.io.StringReader;
+
+import java.nio.file.Path;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
+import java.nio.charset.StandardCharsets;
+
+import java.util.Map;
+import java.util.List;
+import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.Properties;
+import java.util.LinkedHashMap;
+import java.util.logging.Logger;
+
+// A .properties file. The first part of a key is its section: "match.respawn-delay" is in the section "match"
+public abstract class Config {
+	private static final Logger LOGGER = Logger.getLogger(Config.class.getName());
+
+	private final String title;
+	private final Map<String, Setting<?>> settings = new LinkedHashMap<String, Setting<?>>();
+
+	protected Config(String title) {
+		this.title = title;
+	}
+
+// ======================================================================================================================================================
+
+	protected final Setting<Integer> addInt(String key, int defaultValue, int min, int max, String description) {
+		return this.add(key, defaultValue, description + " (" + min + " to " + max + ")", text -> {
+			int value = 0;
+			try {
+				value = Integer.parseInt(text);
+			} catch(NumberFormatException e) {
+				throw new IllegalArgumentException("must be a whole number");
+			}
+			if(value < min || value > max) {
+				throw new IllegalArgumentException("must be from " + min + " to " + max);
+			}
+			return value;
+		});
+	}
+
+	protected final Setting<Double> addDouble(String key, double defaultValue, double min, double max, String description) {
+		return this.add(key, defaultValue, description + " (" + min + " to " + max + ")", text -> {
+			double value = 0;
+			try {
+				value = Double.parseDouble(text);
+			} catch(NumberFormatException e) {
+				throw new IllegalArgumentException("must be a number");
+			}
+			// Written this way to also refuse NaN
+			if(!(value >= min && value <= max)) {
+				throw new IllegalArgumentException("must be from " + min + " to " + max);
+			}
+			return value;
+		});
+	}
+
+	protected final Setting<Boolean> addBoolean(String key, boolean defaultValue, String description) {
+		return this.add(key, defaultValue, description + " (true or false)", text -> {
+			if(text.equalsIgnoreCase("true")) {
+				return true;
+			}
+			if(text.equalsIgnoreCase("false")) {
+				return false;
+			}
+			throw new IllegalArgumentException("must be true or false");
+		});
+	}
+
+	protected final <E extends Enum<E>> Setting<E> addChoice(String key, E defaultValue, String description) {
+		E[] choices = defaultValue.getDeclaringClass().getEnumConstants();
+		return this.add(key, defaultValue, description + " " + Arrays.toString(choices), text -> {
+			for(E choice: choices) {
+				if(choice.name().equalsIgnoreCase(text)) {
+					return choice;
+				}
+			}
+			throw new IllegalArgumentException("must be one of " + Arrays.toString(choices));
+		});
+	}
+
+	private <T> Setting<T> add(String key, T defaultValue, String description, java.util.function.Function<String, T> parser) {
+		Setting<T> setting = new Setting<T>(key, defaultValue, description, parser);
+		if(this.settings.put(key, setting) != null) {
+			throw new IllegalStateException("Setting defined twice: " + key);
+		}
+		return setting;
+	}
+
+// ======================================================================================================================================================
+
+	// Rules between several settings, checked once all of them are loaded
+	protected void validate() {
+	}
+
+	// Both settings go back to their defaults if min is greater than max
+	protected final <T extends Comparable<T>> void checkOrder(Setting<T> min, Setting<T> max) {
+		if(min.get().compareTo(max.get()) > 0) {
+			LOGGER.warning(this.title + ": " + min.getKey() + " (" + min.get() + ") is greater than " + max.getKey() + " (" + max.get() + "), using the defaults for both");
+			min.reset();
+			max.reset();
+		}
+	}
+
+// ======================================================================================================================================================
+
+	// Never fails: anything missing or not valid uses its default. Missing settings are added to the file.
+	public final void load(Path file) {
+		for(Setting<?> setting: this.settings.values()) {
+			setting.reset();
+		}
+
+		Properties properties = new Properties();
+		boolean isNewFile = !Files.exists(file);
+		String text = "";
+		if(!isNewFile) {
+			try {
+				text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+				if(text.startsWith("\uFEFF")) {
+					// Mark that some editors, like Notepad, put at the start of the file
+					text = text.substring(1);
+				}
+				properties.load(new StringReader(text));
+			} catch(IOException | IllegalArgumentException e) {
+				LOGGER.warning("Could not read " + file + ", using all the defaults: " + e);
+				return;
+			}
+		}
+
+		List<Setting<?>> missing = new ArrayList<Setting<?>>();
+		for(Setting<?> setting: this.settings.values()) {
+			String value = properties.getProperty(setting.getKey());
+			if(value == null) {
+				missing.add(setting);
+				continue;
+			}
+			try {
+				setting.parse(value);
+			} catch(IllegalArgumentException e) {
+				LOGGER.warning(file + ": " + setting.getKey() + " = " + value + " " + e.getMessage() + ", using the default " + setting.getDefaultText());
+			}
+		}
+		for(String key: properties.stringPropertyNames()) {
+			if(!this.settings.containsKey(key)) {
+				LOGGER.warning(file + ": unknown setting " + key + ", ignored");
+			}
+		}
+		this.validate();
+
+		if(!missing.isEmpty()) {
+			this.writeMissing(file, isNewFile, text, missing);
+		}
+	}
+
+	// Only adds to the end of the file, to keep what the user wrote
+	private void writeMissing(Path file, boolean isNewFile, String currentText, List<Setting<?>> missing) {
+		String newLine = System.lineSeparator();
+		StringBuilder result = new StringBuilder();
+		if(isNewFile) {
+			result.append("# ").append(this.title).append(newLine);
+			result.append("# Delete a line, or the whole file, to get the default back").append(newLine);
+		} else if(!currentText.isEmpty() && !currentText.endsWith("\n")) {
+			result.append(newLine);
+		}
+
+		String section = "";
+		for(Setting<?> setting: missing) {
+			String settingSection = setting.getKey().substring(0, setting.getKey().indexOf('.'));
+			if(!settingSection.equals(section)) {
+				section = settingSection;
+				result.append(newLine).append("# ===== ").append(section).append(" =====").append(newLine);
+			}
+			result.append("# ").append(setting.getDescription()).append(newLine);
+			result.append(setting.getKey()).append(" = ").append(setting.getDefaultText()).append(newLine);
+		}
+
+		try {
+			if(file.getParent() != null) {
+				Files.createDirectories(file.getParent());
+			}
+			Files.write(file, result.toString().getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+		} catch(IOException e) {
+			LOGGER.warning("Could not write " + file + ": " + e);
+		}
+	}
+}

@@ -37,8 +37,8 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Build the game loop: fixed-rate simulation ticks, with rendering at its own rate
 - [x] Build input handling: keys, mouse buttons, movement and wheel, with Ctrl combinations
 - [x] Make Tab reach the game (disable focus traversal), and release all held keys when the window loses focus
-- [ ] Create the config loader, with the sections from the spec, defaults and validation
-- [ ] Separate host match rules from each player's controls and display preferences
+- [x] Create the config loader, with the sections from the spec, defaults and validation
+- [x] Separate host match rules from each player's controls and display preferences
 - [ ] Build the screen manager and screen flow: name, lobby, match, results
 - [ ] Shut down cleanly on every exit path, so sockets close and other players are notified
 - [ ] Set up debug logging and a unit test framework

@@ -14,6 +14,9 @@ import root.listener.KeyListenerMain;
 import root.listener.FocusListenerMain;
 import root.listener.MouseListenerMain;
 
+import config.MatchConfig;
+import config.PlayerConfig;
+
 import tools.Function;
 
 public class Main extends JFrame {
@@ -25,6 +28,9 @@ public class Main extends JFrame {
 	public static volatile boolean DEBUG_KEY_LISTENER = false;
 	public static volatile boolean SYNC_TPS_FPS = false;
 	public static volatile boolean YIELD_CPU = true;
+
+	private final PlayerConfig playerConfig = PlayerConfig.load();
+	private final MatchConfig matchConfig = MatchConfig.load();
 
 	private GameLoop gameLoop = new GameLoop(this);
 
@@ -77,6 +83,14 @@ public class Main extends JFrame {
 		this.canvas.addMouseListener(mouseListener);
 		this.canvas.addMouseMotionListener(mouseListener);
 		this.canvas.addMouseWheelListener(mouseListener);
+	}
+
+	public PlayerConfig getPlayerConfig() {
+		return this.playerConfig;
+	}
+
+	public MatchConfig getMatchConfig() {
+		return this.matchConfig;
 	}
 
 	public void exit() {
