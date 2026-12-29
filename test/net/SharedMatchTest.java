@@ -16,6 +16,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import game.Match;
+import game.Player;
 import game.MapSize;
 import game.PlayerInput;
 
@@ -184,6 +185,53 @@ public class SharedMatchTest {
 		assertEquals(PlayerEvent.Type.LEFT, left.getType());
 		assertEquals("Late", left.getPlayer().getName());
 		assertEquals(null, bob.pollEvent());
+	}
+
+	@Test
+	public void killsAreCountedAndTold() throws Exception {
+		// Bob can shoot Eve from anywhere
+		this.config.save(this.config.wallDensity, 0.0);
+		this.config.save(this.config.spawnImmunity, 0.0);
+		this.config.save(this.config.respawnDelay, 0.5);
+		this.config.save(this.config.pistol.range, 5000.0);
+		this.config.save(this.config.pistol.damage, 150);
+		Client bob = this.join("Bob");
+		Client eve = this.join("Eve");
+		this.server.start(this.config, 1);
+		this.waitFor(() -> SharedMatchTest.sees(bob, 1) && SharedMatchTest.sees(eve, 1));
+		int bobId = bob.getPlayerId();
+		int eveId = eve.getPlayerId();
+		for(int i = 0; i < 2; i++) {
+			Player from = bob.getMatch().getPlayer();
+			Player to = bob.getMatch().getOthers().get(eveId);
+			double angle = Math.atan2(to.getY() - from.getY(), to.getX() - from.getX());
+			bob.play(new PlayerInput(0, 0, angle, false, true, false));
+			int damage = i == 0 ? 150 : 220;
+			this.waitFor(() -> eve.getScore(bobId).damage == damage && bob.getScore(bobId).damage == damage);
+			for(int j = 0; j < 30; j++) {
+				this.tick(Match.TICK_SECOND);
+			}
+		}
+		this.waitFor(() -> eve.getMatch().getPlayer().getLife().spawnNumber == 1);
+		for(Client client: this.clients) {
+			assertEquals(1, client.getScore(bobId).kills);
+			assertEquals(0, client.getScore(bobId).deaths);
+			assertEquals(0, client.getScore(eveId).kills);
+			assertEquals(1, client.getScore(eveId).deaths);
+			PlayerEvent kill = client.pollEvent();
+			assertEquals(PlayerEvent.Type.KILLED, kill.getType());
+			assertEquals("Eve", kill.getPlayer().getName());
+			assertEquals("Bob", kill.getKiller().getName());
+			this.waitFor(() -> {
+				PlayerEvent event = client.pollEvent();
+				return event != null && event.getType() == PlayerEvent.Type.RESPAWNED;
+			});
+			assertEquals(null, client.pollEvent());
+		}
+		// Someone who comes later knows the scores too
+		Client late = this.join("Late");
+		this.waitFor(() -> late.getScore(bobId).kills == 1);
+		assertEquals(0, late.getScore(late.getPlayerId()).kills);
 	}
 
 	@Test

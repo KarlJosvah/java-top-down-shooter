@@ -303,10 +303,10 @@ Pixel-style display matching the grid. It shows **only**:
 - The player's FOV
 
 ### 8.2 Scoreboard (hold Tab)
-For every player: kills, deaths, K/D ratio, damage and ping.
+For every player: kills, deaths, K/D ratio, damage and ping. Damage is the HP and shield really taken from other players: what exceeds the remaining HP does not count. A player who leaves loses their score.
 
 ### 8.3 Game Log
-- Events: join, quit, spawn, kill.
+- Events: join, quit, spawn, kill. Only respawns are shown as spawns, since entering the match is already shown as a join.
 - Shown as temporary notifications.
 - Press **L** for the full log with timestamps.
 

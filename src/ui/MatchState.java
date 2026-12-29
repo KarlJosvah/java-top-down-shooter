@@ -13,6 +13,7 @@ import java.util.Map;
 
 import tools.Function;
 
+import game.Score;
 import game.Player;
 import game.GunState;
 import game.LifeState;
@@ -47,6 +48,10 @@ public class MatchState extends GameState {
 	private static final Color SHIELD_COLOR = Function.getColorFromHex("#3D9BFF");
 	private static final Color EMPTY_BAR_COLOR = new Color(60, 60, 60, 170);
 	private static final int BAR_WIDTH = 200;
+	private static final Color KILLS_COLOR = Function.getColorFromHex("#2F6FC4");
+	private static final Color DEATHS_COLOR = Function.getColorFromHex("#B83232");
+	private static final int COUNTER_WIDTH = 36;
+	private static final int COUNTER_HEIGHT = 30;
 	private static final Color MESSAGE_COLOR = Color.LIGHT_GRAY;
 
 	private final Session session;
@@ -121,7 +126,21 @@ public class MatchState extends GameState {
 		this.notifications.tick(elapsedSecond);
 		PlayerEvent event = null;
 		while((event = this.session.getClient().pollEvent()) != null) {
-			this.notifications.add(event.getPlayer().getName() + (event.getType() == PlayerEvent.Type.JOINED ? " joined" : " left"));
+			this.notifications.add(MatchState.getText(event));
+		}
+	}
+
+	private static String getText(PlayerEvent event) {
+		String name = event.getPlayer().getName();
+		switch(event.getType()) {
+			case JOINED:
+				return name + " joined";
+			case LEFT:
+				return name + " left";
+			case RESPAWNED:
+				return name + " respawned";
+			default:
+				return event.getKiller() == null ? name + " died" : event.getKiller().getName() + " killed " + name;
 		}
 	}
 
@@ -161,6 +180,7 @@ public class MatchState extends GameState {
 		if(player.getLife().isDead()) {
 			this.renderDeath(g, player.getLife(), renderWidth, renderHeight);
 			this.renderPing(g);
+			this.renderCounters(g, renderWidth);
 			this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10);
 			return;
 		}
@@ -198,6 +218,7 @@ public class MatchState extends GameState {
 		g.drawString(helpText, (renderWidth - textWidth) / 2, 16);
 
 		this.renderPing(g);
+		this.renderCounters(g, renderWidth);
 		this.renderAmmo(g, player, renderWidth / 2, renderHeight);
 		this.renderLife(g, player.getLife(), renderWidth / 2, renderHeight - 50);
 		this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10);
@@ -265,6 +286,26 @@ public class MatchState extends GameState {
 		g.fillRect(0, MatchState.HELP_HEIGHT, g.getFontMetrics().stringWidth(text) + 10, 20);
 		g.setColor(Color.WHITE);
 		g.drawString(text, 5, MatchState.HELP_HEIGHT + 14);
+	}
+
+	// Kills in blue, deaths in red
+	// TODO Phase 7: put the match timer and the minimap under them
+	private void renderCounters(Graphics2D g, int renderWidth) {
+		Score score = this.session.getClient().getScore(this.session.getClient().getPlayerId());
+		int x = renderWidth - MatchState.COUNTER_WIDTH * 2;
+		MatchState.renderCounter(g, x, score.kills, MatchState.KILLS_COLOR);
+		MatchState.renderCounter(g, x + MatchState.COUNTER_WIDTH, score.deaths, MatchState.DEATHS_COLOR);
+	}
+
+	private static void renderCounter(Graphics2D g, int x, int count, Color color) {
+		Font oldFont = g.getFont();
+		g.setFont(MatchState.AMMO_FONT);
+		g.setColor(color);
+		g.fillRect(x, 0, MatchState.COUNTER_WIDTH, MatchState.COUNTER_HEIGHT);
+		g.setColor(Color.WHITE);
+		String text = String.valueOf(count);
+		g.drawString(text, x + (MatchState.COUNTER_WIDTH - g.getFontMetrics().stringWidth(text)) / 2, 21);
+		g.setFont(oldFont);
 	}
 
 	// The name and color can come just after the first position

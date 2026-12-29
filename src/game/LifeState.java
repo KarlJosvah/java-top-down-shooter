@@ -22,6 +22,11 @@ public class LifeState {
 		this.hitAngle = hitAngle;
 	}
 
+	// Everything that can still be taken
+	int getTotal() {
+		return this.hp + this.shield;
+	}
+
 	public boolean isDead() {
 		return this.hp <= 0;
 	}

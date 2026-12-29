@@ -28,6 +28,7 @@ import config.PlayerConfig;
 
 import game.Match;
 import game.GridMap;
+import game.MatchEvent;
 import game.PlayerInput;
 
 // Host side: accepts the clients and talks to them. Only one thread waits for new connections,
@@ -38,6 +39,7 @@ public class Server {
 	// Connections that did not ask to join yet
 	private static final int MAX_GUESTS = 50;
 	private static final double PING_INTERVAL_SECOND = 1;
+	private static final double SCORE_INTERVAL_SECOND = 0.2;
 	// Differences smaller than this are only rounding errors
 	private static final double EPSILON = 1E-9;
 
@@ -70,6 +72,7 @@ public class Server {
 	private Match match = null;
 	private double snapshotProgress = 0;
 	private double pingSecond = 0;
+	private double scoreSecond = 0;
 
 	// address: null to accept the other computers. port: the first one to try.
 	public Server(InetAddress address, int port, double timeoutSecond, ServerSettings settings, int playerLimit) throws IOException {
@@ -297,6 +300,24 @@ public class Server {
 		this.sendToAll(new PingList(pings));
 	}
 
+	// A kill is told at once with its score. The damage changes more often, so it can wait a bit.
+	private void sendEvents(double elapsedSecond) {
+		this.scoreSecond += elapsedSecond;
+		MatchEvent event = null;
+		while((event = this.match.pollEvent()) != null) {
+			if(event.type == MatchEvent.Type.KILLED) {
+				this.sendToAll(new PlayerKilled(event.playerId, event.killerId));
+				this.scoreSecond = Server.SCORE_INTERVAL_SECOND;
+			} else {
+				this.sendToAll(new PlayerRespawned(event.playerId));
+			}
+		}
+		if(this.scoreSecond >= Server.SCORE_INTERVAL_SECOND && this.match.takeScoreChange()) {
+			this.scoreSecond = 0;
+			this.sendToAll(new ScoreList(this.match.getScores()));
+		}
+	}
+
 	// TODO Phase 3: end the match after its duration
 	private void tickMatch(double elapsedSecond) {
 		HostPackets.Received received = null;
@@ -316,6 +337,7 @@ public class Server {
 			}
 		}
 		this.match.tick();
+		this.sendEvents(elapsedSecond);
 		this.tickPings(elapsedSecond);
 
 		this.snapshotProgress += Match.TICK_SECOND * this.match.getConfig().snapshotRate.get();

@@ -88,8 +88,8 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] HP and shield, with shield absorbing first
 - [x] Knockback, hit flash and red direction arrow
 - [x] Death, 5-second red screen, respawn, 2-second immunity
-- [ ] Kill, death and damage tracking (killing yourself counts as a death, with no kill for anyone)
-- [ ] Kill and spawn events
+- [x] Kill, death and damage tracking (killing yourself counts as a death, with no kill for anyone)
+- [x] Kill and spawn events
 - [ ] Match timer, end scoreboard, return to lobby
 
 **Done when:** a full match can be played from lobby to scoreboard with pistols.

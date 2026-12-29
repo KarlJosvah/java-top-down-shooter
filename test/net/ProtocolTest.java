@@ -17,6 +17,7 @@ import org.junit.Test;
 
 import game.Hit;
 import game.Shot;
+import game.Score;
 import game.Match;
 import game.GunState;
 import game.LifeState;
@@ -103,6 +104,12 @@ public class ProtocolTest {
 		Map<Integer, Integer> pings = Map.of(1, 0, 2, PingList.MAX_PING);
 		assertEquals(pings, ((PingList) Protocol.decode(Protocol.encode(new PingList(pings)))).getPings());
 
+		Score score = ((ScoreList) Protocol.decode(Protocol.encode(new ScoreList(Map.of(3, new Score(4, 5, 600)))))).getScores().get(3);
+		assertEquals("4 5 600", score.kills + " " + score.deaths + " " + score.damage);
+		PlayerKilled kill = (PlayerKilled) Protocol.decode(Protocol.encode(new PlayerKilled(1, 2)));
+		assertEquals("1 2", kill.getId() + " " + kill.getKillerId());
+		assertEquals(3, ((PlayerRespawned) Protocol.decode(Protocol.encode(new PlayerRespawned(3)))).getId());
+
 		MatchConfig config = new MatchConfig();
 		config.save(config.movementSpeed, 123.4);
 		MatchStart start = (MatchStart) Protocol.decode(Protocol.encode(new MatchStart(config, new Match(config, MapSize.SMALL, 1).getMap())));
@@ -145,7 +152,7 @@ public class ProtocolTest {
 
 	@Test
 	public void cutOrTooLongMessagesAreRefused() {
-		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap())}) {
+		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2), new PlayerRespawned(1), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap())}) {
 			byte[] bytes = Protocol.encode(message);
 			for(int length = 0; length < bytes.length; length++) {
 				ProtocolTest.checkRefused(Arrays.copyOf(bytes, length));

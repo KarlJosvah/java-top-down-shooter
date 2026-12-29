@@ -31,6 +31,10 @@ public class Match {
 	private final List<Bullet> bullets = new ArrayList<Bullet>();
 	private int tick = 0;
 
+	private final Map<Integer, Score> scores = new LinkedHashMap<Integer, Score>();
+	private boolean hasScoreChanged = false;
+	private final ArrayDeque<MatchEvent> events = new ArrayDeque<MatchEvent>();
+
 	// To send, from the oldest to the newest
 	private final ArrayDeque<Shot> lastShots = new ArrayDeque<Shot>();
 	private final ArrayDeque<Hit> lastHits = new ArrayDeque<Hit>();
@@ -51,6 +55,8 @@ public class Match {
 	public void addPlayer(int id) {
 		Point2D place = this.findSpawn(null);
 		this.players.put(id, Match.createPlayer(this.config, place.getX(), place.getY()));
+		this.scores.put(id, Score.ZERO);
+		this.hasScoreChanged = true;
 	}
 
 	// death: where the player died, or null for a new one
@@ -66,6 +72,8 @@ public class Match {
 
 	public void removePlayer(int id) {
 		this.players.remove(id);
+		this.scores.remove(id);
+		this.hasScoreChanged = true;
 	}
 
 	// Moves a player by one tick. inputNumber: number of this input for the player
@@ -86,10 +94,12 @@ public class Match {
 			this.checkHit(bullet);
 		}
 		this.bullets.removeIf(Bullet::isStopped);
-		for(Player player: this.players.values()) {
+		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
+			Player player = entry.getValue();
 			if(player.tickLife(Match.TICK_SECOND)) {
 				Point2D place = this.findSpawn(new Point2D.Double(player.getX(), player.getY()));
 				player.respawn(place.getX(), place.getY());
+				this.events.add(new MatchEvent(MatchEvent.Type.RESPAWNED, entry.getKey(), 0));
 			}
 		}
 		this.lastShots.removeIf(shot -> this.tick - shot.tick > Match.REPEAT_TICKS);
@@ -115,8 +125,30 @@ public class Match {
 		if(hitDistance < Double.POSITIVE_INFINITY) {
 			bullet.stopAt(hitDistance);
 			Match.addLast(this.lastHits, new Hit(shot.shooterId, shot.inputNumber, this.tick, targetId, hitDistance));
-			// TODO Phase 3: count the damage, the kills and the deaths
-			this.players.get(targetId).takeHit(this.config.pistol.damage.get(), Match.getKnockback(this.config.pistol, hitDistance), shot.angle);
+			this.hit(targetId, shot.shooterId, this.config.pistol.damage.get(), Match.getKnockback(this.config.pistol, hitDistance), shot.angle);
+		}
+	}
+
+	// The shooter may have left the match, or be the target itself
+	void hit(int targetId, int shooterId, int damage, double knockback, double angle) {
+		Player target = this.players.get(targetId);
+		int oldTotal = target.getLife().getTotal();
+		boolean isKilled = target.takeHit(damage, knockback, angle);
+		int takenDamage = oldTotal - target.getLife().getTotal();
+		if(shooterId != targetId) {
+			this.addScore(shooterId, isKilled ? 1 : 0, 0, takenDamage);
+		}
+		if(isKilled) {
+			this.addScore(targetId, 0, 1, 0);
+			this.events.add(new MatchEvent(MatchEvent.Type.KILLED, targetId, shooterId));
+		}
+	}
+
+	private void addScore(int id, int kills, int deaths, int damage) {
+		Score score = this.scores.get(id);
+		if(score != null && (kills > 0 || deaths > 0 || damage > 0)) {
+			this.scores.put(id, score.add(kills, deaths, damage));
+			this.hasScoreChanged = true;
 		}
 	}
 
@@ -153,6 +185,23 @@ public class Match {
 
 	public GridMap getMap() {
 		return this.map;
+	}
+
+	// By player id, only those who are here
+	public Map<Integer, Score> getScores() {
+		return new LinkedHashMap<Integer, Score>(this.scores);
+	}
+
+	// True if a score has changed since the last call
+	public boolean takeScoreChange() {
+		boolean result = this.hasScoreChanged;
+		this.hasScoreChanged = false;
+		return result;
+	}
+
+	// Next event that was not read yet, or null
+	public MatchEvent pollEvent() {
+		return this.events.poll();
 	}
 
 	public Player getPlayer(int id) {

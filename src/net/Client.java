@@ -10,6 +10,7 @@ import java.util.logging.Logger;
 
 import tools.Log;
 
+import game.Score;
 import game.Snapshot;
 import game.MatchView;
 import game.PlayerInput;
@@ -46,6 +47,7 @@ public class Client {
 	private ClientPackets packets = null;
 	private double silentSecond = 0;
 	private Map<Integer, Integer> pings = Map.of();
+	private Map<Integer, Score> scores = Map.of();
 	private final ArrayDeque<PlayerEvent> events = new ArrayDeque<PlayerEvent>();
 
 	// color: 0xRRGGBB
@@ -112,14 +114,22 @@ public class Client {
 	private void handleJoined(Message message) {
 		if(message instanceof PlayerInfo) {
 			this.players.put(((PlayerInfo) message).getId(), (PlayerInfo) message);
-			this.addEvent(PlayerEvent.Type.JOINED, (PlayerInfo) message);
+			this.addEvent(PlayerEvent.Type.JOINED, (PlayerInfo) message, null);
 		} else if(message instanceof PlayerLeft) {
 			PlayerInfo player = this.players.remove(((PlayerLeft) message).getId());
 			if(player != null) {
-				this.addEvent(PlayerEvent.Type.LEFT, player);
+				this.addEvent(PlayerEvent.Type.LEFT, player, null);
 			}
 		} else if(message instanceof PingList) {
 			this.pings = ((PingList) message).getPings();
+		} else if(message instanceof ScoreList) {
+			this.scores = ((ScoreList) message).getScores();
+		} else if(message instanceof PlayerKilled) {
+			PlayerKilled kill = (PlayerKilled) message;
+			PlayerInfo killer = kill.getKillerId() == kill.getId() ? null : this.players.get(kill.getKillerId());
+			this.addEvent(PlayerEvent.Type.KILLED, this.players.get(kill.getId()), killer);
+		} else if(message instanceof PlayerRespawned) {
+			this.addEvent(PlayerEvent.Type.RESPAWNED, this.players.get(((PlayerRespawned) message).getId()), null);
 		} else if(message instanceof MatchStart && this.match == null) {
 			try {
 				this.packets = new ClientPackets(this.connection.getAddress(), this.port, this.key);
@@ -135,9 +145,9 @@ public class Client {
 	}
 
 	// Only during the match: those who are already here are told before it
-	private void addEvent(PlayerEvent.Type type, PlayerInfo player) {
-		if(this.match != null) {
-			this.events.add(new PlayerEvent(type, player));
+	private void addEvent(PlayerEvent.Type type, PlayerInfo player, PlayerInfo killer) {
+		if(this.match != null && player != null) {
+			this.events.add(new PlayerEvent(type, player, killer));
 		}
 	}
 
@@ -181,6 +191,11 @@ public class Client {
 	// In milliseconds, there and back between this player and the host. -1 if it is not known yet
 	public int getPing(int id) {
 		return this.pings.getOrDefault(id, -1);
+	}
+
+	// Zero if it is not known yet
+	public Score getScore(int id) {
+		return this.scores.getOrDefault(id, Score.ZERO);
 	}
 
 	// Next event of the match that was not read yet, or null
