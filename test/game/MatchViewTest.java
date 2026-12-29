@@ -314,7 +314,7 @@ public class MatchViewTest {
 		Player hostShooter = shooter.getHostPlayer();
 		double angle = this.match.getMap().getWallDistance(hostShooter.getX(), hostShooter.getY(), 1, 0, 500) > 300 ? 0 : Math.PI;
 		PlayerState old = target.getHostPlayer().getState();
-		target.getHostPlayer().setState(new PlayerState(hostShooter.getX() + Math.cos(angle) * 200, hostShooter.getY(), 0, 0, 0, old.getDodgeCooldowns(), old.gun, old.life));
+		target.getHostPlayer().setState(new PlayerState(hostShooter.getX() + Math.cos(angle) * 200, hostShooter.getY(), 0, 0, 0, old.getDodgeCooldowns(), old.gun, old.life, 0, 0));
 		this.playStill(50);
 		shooter.play(new PlayerInput(0, 0, angle, false, true, false));
 		this.playStill(45);
@@ -343,7 +343,7 @@ public class MatchViewTest {
 		for(int round = 0; round < 10; round++) {
 			Player hostTarget = target.getHostPlayer();
 			int spawnNumber = hostTarget.getLife().spawnNumber;
-			hostTarget.takeDamage(1000);
+			hostTarget.takeHit(1000, 0, 0);
 			double deathX = hostTarget.getX();
 			double deathY = hostTarget.getY();
 			boolean wasDead = false;
@@ -370,6 +370,33 @@ public class MatchViewTest {
 			assertEquals(hostTarget.getY(), target.view.getPlayer().getY(), 0);
 			assertEquals(hostTarget.getX(), shooter.view.getOthers().get(2).getX(), 0.001);
 		}
+	}
+
+	@Test
+	public void pushIsTheSameOnABadNetwork() {
+		this.config.save(this.config.spawnImmunity, 0.0);
+		this.config.save(this.config.playerHp, 10000);
+		Link target = new Link(1);
+		target.minDelay = 2;
+		target.maxDelay = 8;
+		target.loss = 0.2;
+		this.playStill(50);
+		double longestMove = 0;
+		for(int i = 0; i < 2000; i++) {
+			if(i % 20 == 0) {
+				target.getHostPlayer().takeHit(1, 30, i);
+			}
+			this.tickHost();
+			target.play(target.randomInput());
+			Player own = target.view.getPlayer();
+			longestMove = Math.max(longestMove, Math.hypot(own.getX() - own.getX(0), own.getY() - own.getY(0)));
+		}
+		// The push is only known after a while: then a part of it is done at once
+		assertTrue("" + longestMove, longestMove < 60);
+		this.playStill(200);
+		assertEquals(100, target.view.getPlayer().getLife().hitNumber);
+		assertEquals(target.getHostPlayer().getX(), target.view.getPlayer().getX(), 0);
+		assertEquals(target.getHostPlayer().getY(), target.view.getPlayer().getY(), 0);
 	}
 
 	// A lost input can be a shot

@@ -38,6 +38,7 @@ public class MatchConfig extends Config {
 	public final Setting<Integer> maximumShield = this.addInt("player.maximum-shield", 50, 0, 10000, "Maximum shield");
 	public final Setting<Double> movementSpeed = this.addDouble("player.movement-speed", 300, 10, 2000, "Pixels per second");
 	public final Setting<Integer> collisionSize = this.addInt("player.collision-size", 44, 10, 200, "Diameter of a player in pixels, smaller than 2 x map.tile-size");
+	public final Setting<Double> knockbackDuration = this.addDouble("player.knockback-duration", 0.15, 0.01, 2, "Seconds that the push of a hit takes");
 	public final Setting<Boolean> shieldRegeneration = this.addBoolean("player.shield-regeneration", false, "The shield comes back over time");
 
 	public final Setting<Integer> dodgeCharges = this.addInt("dodge.charges", 3, 0, 20, "Number of dodge charges");
@@ -46,7 +47,7 @@ public class MatchConfig extends Config {
 	public final Setting<Double> dodgeDuration = this.addDouble("dodge.duration", 0.15, 0.01, 2, "Seconds that a dodge takes");
 	public final Setting<Boolean> dodgeInvulnerability = this.addBoolean("dodge.invulnerability", false, "No damage taken during a dodge");
 
-	public final GunSettings pistol = new GunSettings(this, "pistol", 500, 1200, 25, 5, false, 12, 1.2, 60);
+	public final GunSettings pistol = new GunSettings(this, "pistol", 500, 1200, 25, 30, 50, 5, false, 12, 1.2, 60);
 
 	public final Setting<Boolean> hideOutsideFov = this.addBoolean("view.hide-outside-fov", true, "Hide enemies, projectiles and items outside the field of view");
 

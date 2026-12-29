@@ -8,13 +8,18 @@ public class LifeState {
 	public final double immunityLeft;
 	// Another number means that the player is somewhere else, without having moved there
 	public final int spawnNumber;
+	// Another number means a new hit. The angle goes from the player to the shooter, in radians.
+	public final int hitNumber;
+	public final double hitAngle;
 
-	public LifeState(int hp, int shield, double respawnLeft, double immunityLeft, int spawnNumber) {
+	public LifeState(int hp, int shield, double respawnLeft, double immunityLeft, int spawnNumber, int hitNumber, double hitAngle) {
 		this.hp = hp;
 		this.shield = shield;
 		this.respawnLeft = respawnLeft;
 		this.immunityLeft = immunityLeft;
 		this.spawnNumber = spawnNumber;
+		this.hitNumber = hitNumber;
+		this.hitAngle = hitAngle;
 	}
 
 	public boolean isDead() {

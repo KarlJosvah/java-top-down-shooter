@@ -31,7 +31,7 @@ public class LifeTest {
 		Player target = match.getPlayer(2);
 		double angle = match.getMap().getWallDistance(shooter.getX(), shooter.getY(), 1, 0, 500) > 200 ? 0 : Math.PI;
 		PlayerState old = target.getState();
-		target.setState(new PlayerState(shooter.getX() + Math.cos(angle) * 60, shooter.getY(), 0, 0, 0, old.getDodgeCooldowns(), old.gun, old.life));
+		target.setState(new PlayerState(shooter.getX() + Math.cos(angle) * 60, shooter.getY(), 0, 0, 0, old.getDodgeCooldowns(), old.gun, old.life, 0, 0));
 		match.tickPlayer(1, 1, new PlayerInput(0, 0, angle, false, true, false));
 		for(int i = 0; i < 25; i++) {
 			// The time to shoot again
@@ -54,15 +54,15 @@ public class LifeTest {
 		this.config.save(this.config.spawnImmunity, 0.0);
 		Life life = new Life(this.config);
 		this.check(life.getState(), 200, 20);
-		assertFalse(life.takeDamage(15));
+		assertFalse(life.takeDamage(15, 0));
 		this.check(life.getState(), 200, 5);
-		assertFalse(life.takeDamage(25));
+		assertFalse(life.takeDamage(25, 0));
 		this.check(life.getState(), 180, 0);
-		assertTrue(life.takeDamage(500));
+		assertTrue(life.takeDamage(500, 0));
 		this.check(life.getState(), 0, 0);
 		assertTrue(life.getState().isDead());
 		// Only dies once
-		assertFalse(life.takeDamage(10));
+		assertFalse(life.takeDamage(10, 0));
 	}
 
 	@Test
@@ -71,10 +71,10 @@ public class LifeTest {
 		for(int i = 0; i < 199; i++) {
 			life.tick(0.01);
 		}
-		assertFalse(life.takeDamage(500));
+		assertFalse(life.takeDamage(500, 0));
 		this.check(life.getState(), 200, 20);
 		life.tick(0.01);
-		assertTrue(life.takeDamage(500));
+		assertTrue(life.takeDamage(500, 0));
 	}
 
 	@Test
@@ -144,8 +144,8 @@ public class LifeTest {
 			Match match = this.createMatch();
 			LifeTest.tick(match, 2);
 			PlayerState old = match.getPlayer(2).getState();
-			match.getPlayer(2).setState(new PlayerState(old.x, old.y, 2, 1, 0, old.getDodgeCooldowns(), old.gun, old.life));
-			assertEquals(isProtecting, !match.getPlayer(2).takeDamage(1000));
+			match.getPlayer(2).setState(new PlayerState(old.x, old.y, 2, 1, 0, old.getDodgeCooldowns(), old.gun, old.life, 0, 0));
+			assertEquals(isProtecting, !match.getPlayer(2).takeHit(1000, 0, 0));
 		}
 	}
 

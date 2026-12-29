@@ -86,7 +86,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Travelling projectiles with per-gun bullet speed, and host-side hit detection that fast bullets cannot skip past
 - [x] Spawn placement far from other players; on respawn, also far from the player's death location
 - [x] HP and shield, with shield absorbing first
-- [ ] Knockback, hit flash and red direction arrow
+- [x] Knockback, hit flash and red direction arrow
 - [x] Death, 5-second red screen, respawn, 2-second immunity
 - [ ] Kill, death and damage tracking (killing yourself counts as a death, with no kill for anyone)
 - [ ] Kill and spawn events

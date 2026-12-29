@@ -173,8 +173,8 @@ Accessories improve a gun's specs:
 
 ### 5.5 Damage Feedback
 - Screen hit flash
-- Small knockback on the target, based on hit direction, gun power and proximity
-- Red arrow around the hit player pointing to the source of the hit
+- Small knockback on the target, based on hit direction, gun power and proximity. Walls stop it, and a protected player (such as during spawn immunity) is not pushed.
+- Red arrow around the hit player pointing to the source of the hit. Only the hit player sees it, and it fades out.
 
 ## 6. Items (Destructible Drops)
 
@@ -329,7 +329,7 @@ The **host's config governs the match** and is sent to players when they join. O
 | `match` | Player limit (10), duration choices, respawn delay (5 s), spawn immunity (2 s), spawn distance weighting (others vs. death location), self-damage (on) |
 | `map` | Size presets, random size range, wall density, grid tile size |
 | `destructibles` | HP, starting count, maximum per map size, spawn interval range, spawn amount range, block vision (on), block bullets (on) |
-| `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size |
+| `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size, knockback duration |
 | `dodge` | Charges (3), cooldown (3 s), distance, duration, invulnerability (off) |
 | `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), size of the visible area, camera limits, zoom per scope level |
 | `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, pellet count, hold to fire, starting ammo, color |
@@ -351,5 +351,5 @@ The **host's config governs the match** and is sent to players when they join. O
 |---|---|
 | `profile` | Name, color |
 | `controls` | Key and mouse bindings |
-| `display` | Window mode (fullscreen, borderless or windowed), window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength |
+| `display` | Window mode (fullscreen, borderless or windowed), window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength, hit arrow duration |
 | `debug` | Log level |

@@ -11,6 +11,7 @@ public class Player {
 	private final Dodge dodge;
 	private final Gun gun;
 	private final Life life;
+	private final Push push;
 
 	private double x;
 	private double y;
@@ -19,7 +20,7 @@ public class Player {
 	private double angle = 0;
 
 	// collisionSize: diameter in pixels, speed: pixels per second
-	Player(double x, double y, double collisionSize, double speed, Dodge dodge, Gun gun, Life life) {
+	Player(double x, double y, double collisionSize, double speed, Dodge dodge, Gun gun, Life life, Push push) {
 		this.x = x;
 		this.y = y;
 		this.oldX = x;
@@ -29,6 +30,7 @@ public class Player {
 		this.dodge = dodge;
 		this.gun = gun;
 		this.life = life;
+		this.push = push;
 	}
 
 // ======================================================================================================================================================
@@ -66,6 +68,10 @@ public class Player {
 			double distance = this.speed * (elapsedSecond - dodgeSecond);
 			this.move(directionX / length * distance, directionY / length * distance, map);
 		}
+
+		double pushProgress = this.push.getProgress(elapsedSecond);
+		this.move(this.push.getLeftX() * pushProgress, this.push.getLeftY() * pushProgress, map);
+		this.push.use(pushProgress);
 	}
 
 	// Slides along the walls. Small steps, so that a fast move cannot go through a wall.
@@ -124,7 +130,7 @@ public class Player {
 // ======================================================================================================================================================
 
 	PlayerState getState() {
-		return this.dodge.createState(this.x, this.y, this.gun.getState(), this.life.getState());
+		return this.dodge.createState(this.x, this.y, this.gun.getState(), this.life.getState(), this.push);
 	}
 
 	void setState(PlayerState state) {
@@ -133,6 +139,7 @@ public class Player {
 		this.dodge.setState(state);
 		this.gun.setState(state.gun);
 		this.life.setState(state.life);
+		this.push.set(state.pushX, state.pushY);
 	}
 
 	// Only the host calls the three next ones
@@ -142,16 +149,20 @@ public class Player {
 		return this.life.tick(elapsedSecond);
 	}
 
-	// Returns true if the player dies from it
-	boolean takeDamage(int damage) {
-		return !this.dodge.isProtecting() && this.life.takeDamage(damage);
+	// Returns true if the player dies from it. knockback: in pixels, bulletAngle: where the bullet was going
+	boolean takeHit(int damage, double knockback, double bulletAngle) {
+		if(this.dodge.isProtecting() || !this.life.canBeHurt()) {
+			return false;
+		}
+		this.push.add(bulletAngle, knockback);
+		return this.life.takeDamage(damage, Math.IEEEremainder(bulletAngle + Math.PI, Math.PI * 2));
 	}
 
 	// Like a new player, somewhere else
 	void respawn(double newX, double newY) {
 		this.life.spawn();
 		double[] cooldowns = new double[this.getState().getDodgeCooldowns().length];
-		this.setState(new PlayerState(newX, newY, 0, 0, 0, cooldowns, this.gun.createNewState(), this.life.getState()));
+		this.setState(new PlayerState(newX, newY, 0, 0, 0, cooldowns, this.gun.createNewState(), this.life.getState(), 0, 0));
 		this.setOldPosition(newX, newY);
 	}
 
@@ -163,7 +174,7 @@ public class Player {
 		this.y = position.y;
 		this.angle = position.angle;
 		// Its HP are not known here
-		this.life.setState(new LifeState(1, 0, 0, position.isImmune ? 1 : 0, position.spawnNumber));
+		this.life.setState(new LifeState(1, 0, 0, position.isImmune ? 1 : 0, position.spawnNumber, 0, 0));
 	}
 
 	// Where the drawing starts from

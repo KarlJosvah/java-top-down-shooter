@@ -54,6 +54,7 @@ public class MatchState extends GameState {
 	private Camera camera = null;
 	private double gunRange = 0;
 	private Notifications notifications = null;
+	private HitFeedback hitFeedback = null;
 
 	// Size of the last frame
 	private int screenWidth = 0;
@@ -83,6 +84,7 @@ public class MatchState extends GameState {
 		this.camera = new Camera(this.match.getConfig());
 		this.gunRange = this.match.getConfig().pistol.range.get();
 		this.notifications = new Notifications(stateHandler.getPlayerConfig().notificationDuration.get());
+		this.hitFeedback = new HitFeedback(stateHandler.getPlayerConfig());
 		stateHandler.setCursorVisible(false);
 	}
 
@@ -103,6 +105,9 @@ public class MatchState extends GameState {
 		}
 		boolean isFiring = this.isFireAsked || this.stateHandler.isButtonDown(MouseEvent.BUTTON1);
 		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked));
+		if(this.match.getPlayer() != null) {
+			this.hitFeedback.tick(elapsedSecond, this.match.getPlayer().getLife());
+		}
 		this.isDodgeAsked = false;
 		this.isReloadAsked = false;
 		this.isFireAsked = false;
@@ -180,7 +185,9 @@ public class MatchState extends GameState {
 				BulletRenderer.renderImpact(worldG, view.getBullet(), view.getImpactProgress());
 			}
 		}
+		this.hitFeedback.renderArrows(worldG, player, tickProgress);
 		worldG.dispose();
+		this.hitFeedback.renderFlash(g, renderWidth, renderHeight);
 
 		// TODO Phase 7: show the dodges in the HUD
 		String helpText = MatchState.HELP_TEXT + player.getDodgeCharges();

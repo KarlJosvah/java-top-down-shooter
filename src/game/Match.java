@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 
+import config.GunSettings;
 import config.MatchConfig;
 
 // Everything that happens in a match, without drawing it. Only the host has one: the players see it through a MatchView.
@@ -42,7 +43,7 @@ public class Match {
 	}
 
 	static Player createPlayer(MatchConfig config, double x, double y) {
-		return new Player(x, y, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config), new Gun(config.pistol), new Life(config));
+		return new Player(x, y, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config), new Gun(config.pistol), new Life(config), new Push(config));
 	}
 
 // ======================================================================================================================================================
@@ -115,8 +116,13 @@ public class Match {
 			bullet.stopAt(hitDistance);
 			Match.addLast(this.lastHits, new Hit(shot.shooterId, shot.inputNumber, this.tick, targetId, hitDistance));
 			// TODO Phase 3: count the damage, the kills and the deaths
-			this.players.get(targetId).takeDamage(this.config.pistol.damage.get());
+			this.players.get(targetId).takeHit(this.config.pistol.damage.get(), Match.getKnockback(this.config.pistol, hitDistance), shot.angle);
 		}
+	}
+
+	// Weaker from far away. distance: flown by the bullet
+	static double getKnockback(GunSettings gun, double distance) {
+		return gun.knockback.get() * (1 - gun.falloff.get() / 100 * Math.min(1, distance / gun.range.get()));
 	}
 
 	private static <T> void addLast(ArrayDeque<T> list, T element) {

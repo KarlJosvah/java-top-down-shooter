@@ -55,9 +55,14 @@ class SnapshotMessage extends Message {
 		output.writeBoolean(own.gun.wasTriggerHeld);
 		output.writeInt(own.life.hp);
 		output.writeInt(own.life.shield);
-		output.writeDouble(own.life.respawnLeft);
-		output.writeDouble(own.life.immunityLeft);
+		// Only shown, so less exact
+		output.writeFloat((float) own.life.respawnLeft);
+		output.writeFloat((float) own.life.immunityLeft);
 		output.writeInt(own.life.spawnNumber);
+		output.writeInt(own.life.hitNumber);
+		output.writeFloat((float) own.life.hitAngle);
+		output.writeDouble(own.pushX);
+		output.writeDouble(own.pushY);
 
 		output.writeByte(this.snapshot.getOthers().size());
 		for(Map.Entry<Integer, Snapshot.Position> entry: this.snapshot.getOthers().entrySet()) {
@@ -102,7 +107,9 @@ class SnapshotMessage extends Message {
 			cooldowns[i] = Protocol.checkFinite(input.readDouble());
 		}
 		GunState gun = new GunState(input.readInt(), input.readInt(), Protocol.checkFinite(input.readDouble()), Protocol.checkFinite(input.readDouble()), input.readBoolean());
-		LifeState life = new LifeState(input.readInt(), input.readInt(), Protocol.checkFinite(input.readDouble()), Protocol.checkFinite(input.readDouble()), input.readInt());
+		LifeState life = new LifeState(input.readInt(), input.readInt(), Protocol.checkFinite(input.readFloat()), Protocol.checkFinite(input.readFloat()), input.readInt(), input.readInt(), Protocol.checkFinite(input.readFloat()));
+		double pushX = Protocol.checkFinite(input.readDouble());
+		double pushY = Protocol.checkFinite(input.readDouble());
 
 		int nbOthers = input.readUnsignedByte();
 		Map<Integer, Snapshot.Position> others = new LinkedHashMap<Integer, Snapshot.Position>();
@@ -114,7 +121,7 @@ class SnapshotMessage extends Message {
 			int spawn = input.readUnsignedByte();
 			others.put(id, new Snapshot.Position(x, y, angle, (spawn & 1) != 0, spawn >> 1));
 		}
-		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, gun, life), others, SnapshotMessage.readShots(input, tick), SnapshotMessage.readHits(input, tick)));
+		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, gun, life, pushX, pushY), others, SnapshotMessage.readShots(input, tick), SnapshotMessage.readHits(input, tick)));
 	}
 
 	private static List<Shot> readShots(DataInputStream input, int tick) throws IOException {
