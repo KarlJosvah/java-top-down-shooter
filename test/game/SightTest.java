@@ -82,7 +82,7 @@ public class SightTest {
 		int firstSeen = -1;
 		for(int i = 0; i < 60; i++) {
 			runner.tick(Match.TICK_SECOND, new PlayerInput(0, -1, 0, false), this.map);
-			boolean isSeen = new FieldOfView(this.map, runner.getX(), runner.getY(), 0, 100, 900).getShape().intersects(778, 598, 44, 44);
+			boolean isSeen = new FieldOfView(this.map, runner.getX(), runner.getY(), 0, 100, 900).getShape().intersects(781, 601, 38, 38);
 			firstSeen = firstSeen == -1 && isSeen ? i : firstSeen;
 			firstSent = firstSent == -1 && new Sight(this.config, this.map, runner, 0).sees(hidden) ? i : firstSent;
 		}

@@ -331,7 +331,7 @@ public class MatchViewTest {
 			assertEquals(1, link.view.getBullets().size());
 			Bullet bullet = link.view.getBullets().get(0).getBullet();
 			assertTrue(bullet.isStopped() && bullet.isStoppedByObject());
-			assertEquals(200 - 22 - Bullet.RADIUS, bullet.getDistance(1), 0.001);
+			assertEquals(200 - 19 - Bullet.RADIUS, bullet.getDistance(1), 0.001);
 		}
 	}
 

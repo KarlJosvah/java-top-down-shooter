@@ -7,7 +7,7 @@ import config.MatchConfig;
 // Places straight and L-shaped walls at random, always far enough from each other:
 // a player can go around each of them, so all the open areas are connected
 public class MapGenerator {
-	// Free tiles around each wall. A player is a bit wider than one tile.
+	// Free tiles around each wall. A player also fits in one tile, but just.
 	static final int GAP = 2;
 
 	private static final int MIN_WALL_LENGTH = 3;

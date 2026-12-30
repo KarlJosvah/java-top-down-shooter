@@ -59,7 +59,8 @@ Prompt the player only for:
   - Everyone always sees where they are, even outside the FOV.
   - Generated at the start, and more spawn over time.
   - The number at the start and the maximum are percentages of the map (3 % and 4 % by default), so they depend on its size.
-  - They never appear on or right beside a player, and never make a passage too narrow for a player.
+  - They never appear on or right beside a player, and never close a passage. A player fits through a gap of one tile.
+  - Optional: they only appear against walls (off by default).
   - Spawn frequency and amount are random but never exceed the limit.
 
 ## 4. Player
@@ -332,7 +333,7 @@ The **host's config governs the match** and is sent to players when they join. O
 |---|---|
 | `match` | Player limit (10), duration choices, respawn delay (5 s), spawn immunity (2 s), spawn distance weighting (others vs. death location), self-damage (on) |
 | `map` | Size presets, random size range, wall density, grid tile size |
-| `destructibles` | HP, starting and maximum percentage of the map, spawn interval range, spawn amount range, distance from players, block vision (on), block bullets (on) |
+| `destructibles` | HP, starting and maximum percentage of the map, spawn interval range, spawn amount range, distance from players, only next to walls (off), block vision (on), block bullets (on) |
 | `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size, knockback duration |
 | `dodge` | Charges (3), cooldown (3 s), distance, duration, invulnerability (off) |
 | `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), size of the visible area, camera limits, zoom per scope level |

@@ -11,7 +11,7 @@ import config.MatchConfig;
 
 public class PlayerTest {
 	private static final double TICK = 0.01;
-	private static final double SIZE = 44;
+	private static final double SIZE = 38;
 	private static final double RADIUS = PlayerTest.SIZE / 2;
 	private static final double SPEED = 300;
 	private static final double DELTA = 1E-6;

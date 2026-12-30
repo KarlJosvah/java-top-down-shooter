@@ -102,8 +102,10 @@ public class ConfigTest {
 		MatchConfig config = this.load("map.tile-size=30\nplayer.collision-size=60\n");
 
 		assertEquals(40, (int) config.tileSize.get());
-		assertEquals(44, (int) config.collisionSize.get());
-		assertEquals(59, (int) this.load("map.tile-size=30\nplayer.collision-size=59\n").collisionSize.get());
+		assertEquals(38, (int) config.collisionSize.get());
+		assertEquals(29, (int) this.load("map.tile-size=30\nplayer.collision-size=29\n").collisionSize.get());
+		// The default of the first versions
+		assertEquals(38, (int) this.load("map.tile-size=40\nplayer.collision-size=44\n").collisionSize.get());
 	}
 
 	@Test

@@ -38,6 +38,7 @@ public class MatchConfig extends Config {
 	public final Setting<Integer> destructiblesAmountMin = this.addInt("destructibles.amount-min", 1, 0, 1000, "Minimum number of them that appear together");
 	public final Setting<Integer> destructiblesAmountMax = this.addInt("destructibles.amount-max", 4, 0, 1000, "Maximum number of them that appear together");
 	public final Setting<Double> destructiblesPlayerDistance = this.addDouble("destructibles.player-distance", 80, 0, 2000, "Pixels between a new one and the closest player");
+	public final Setting<Boolean> destructiblesOnlyNextToWalls = this.addBoolean("destructibles.only-next-to-walls", false, "Destructibles only appear against a wall, the border of the map included");
 	public final Setting<Boolean> destructiblesBlockVision = this.addBoolean("destructibles.block-vision", true, "Destructibles block the field of view");
 	public final Setting<Boolean> destructiblesBlockBullets = this.addBoolean("destructibles.block-bullets", true, "Destructibles block bullets");
 
@@ -45,7 +46,7 @@ public class MatchConfig extends Config {
 	public final Setting<Integer> startingShield = this.addInt("player.starting-shield", 20, 0, 10000, "Shield after a spawn, up to player.maximum-shield");
 	public final Setting<Integer> maximumShield = this.addInt("player.maximum-shield", 50, 0, 10000, "Maximum shield");
 	public final Setting<Double> movementSpeed = this.addDouble("player.movement-speed", 300, 10, 2000, "Pixels per second");
-	public final Setting<Integer> collisionSize = this.addInt("player.collision-size", 44, 10, 200, "Diameter of a player in pixels, smaller than 2 x map.tile-size");
+	public final Setting<Integer> collisionSize = this.addInt("player.collision-size", 38, 10, 200, "Diameter of a player in pixels, smaller than map.tile-size to go through the gaps of one tile");
 	public final Setting<Double> knockbackDuration = this.addDouble("player.knockback-duration", 0.15, 0.01, 2, "Seconds that the push of a hit takes");
 	public final Setting<Boolean> shieldRegeneration = this.addBoolean("player.shield-regeneration", false, "The shield comes back over time");
 
@@ -122,9 +123,9 @@ public class MatchConfig extends Config {
 	protected void validate() {
 		this.checkOrder(this.randomMapWidthMin, this.randomMapWidthMax);
 		this.checkOrder(this.randomMapHeightMin, this.randomMapHeightMax);
-		// The smallest gaps between walls are 2 tiles wide
-		if(this.collisionSize.get() >= this.tileSize.get() * 2) {
-			this.resetBoth(this.collisionSize, this.tileSize, "does not fit between the walls with");
+		// A destroyed destructible can leave a gap of one tile
+		if(this.collisionSize.get() >= this.tileSize.get()) {
+			this.resetBoth(this.collisionSize, this.tileSize, "does not fit in one tile with");
 		}
 		this.checkOrder(this.destructiblesStartingDensity, this.destructiblesMaximumDensity);
 		this.checkOrder(this.destructiblesIntervalMin, this.destructiblesIntervalMax);

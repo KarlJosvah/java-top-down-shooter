@@ -82,7 +82,7 @@ public class GridMap {
 		return this.isWall(x, y) || this.destructibleHps[x][y] > 0;
 	}
 
-	// 2 x 2 free tiles, where a player always fits. x and y: the first one
+	// 2 x 2 free tiles: room for a player. x and y: the first one
 	boolean isFreePlace(int x, int y) {
 		return !this.isBlocked(x, y) && !this.isBlocked(x + 1, y) && !this.isBlocked(x, y + 1) && !this.isBlocked(x + 1, y + 1);
 	}

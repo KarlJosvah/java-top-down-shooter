@@ -132,7 +132,7 @@ public class BulletTest {
 		assertEquals(1, snapshot.getHits().size());
 		Hit hit = snapshot.getHits().get(0);
 		assertEquals(1, hit.shooterId);
-		assertEquals(100 - 22 - Bullet.RADIUS, hit.distance, 0.001);
+		assertEquals(100 - 19 - Bullet.RADIUS, hit.distance, 0.001);
 		assertEquals(11, snapshot.getOwnState().gun.magazine);
 		// Forgotten once everyone had the time to receive them
 		for(int i = 0; i < 100; i++) {

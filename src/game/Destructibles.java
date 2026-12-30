@@ -59,13 +59,18 @@ class Destructibles {
 			for(int j = 0; j < Destructibles.MAX_TRIES; j++) {
 				int x = 1 + this.random.nextInt(this.map.getWidth() - 2);
 				int y = 1 + this.random.nextInt(this.map.getHeight() - 2);
-				if(!this.map.isBlocked(x, y) && this.leavesPaths(x, y) && (players == null || this.isFarFrom(players, x, y))) {
+				if(!this.map.isBlocked(x, y) && this.isWantedPlace(x, y) && this.leavesPaths(x, y) && (players == null || this.isFarFrom(players, x, y))) {
 					this.number++;
 					this.set(x, y, this.config.destructiblesHp.get());
 					break;
 				}
 			}
 		}
+	}
+
+	private boolean isWantedPlace(int x, int y) {
+		boolean isNextToWall = this.map.isWall(x - 1, y) || this.map.isWall(x + 1, y) || this.map.isWall(x, y - 1) || this.map.isWall(x, y + 1);
+		return isNextToWall || !this.config.destructiblesOnlyNextToWalls.get();
 	}
 
 	private void set(int x, int y, int hp) {
@@ -87,8 +92,8 @@ class Destructibles {
 
 // ======================================================================================================================================================
 
-	// A player needs 2 x 2 free tiles, and goes from one such place to the next one. Here, those all around the tile must
-	// still be connected without it: then no passage is closed, even one that has another way around.
+	// Everywhere on the map, there must be a way of 2 tiles wide: from one place of 2 x 2 free tiles to the next one.
+	// Here, those all around the tile must still be connected without it. Then no passage is closed, even one that has another way around.
 	private boolean leavesPaths(int x, int y) {
 		boolean[][] free = new boolean[4][4];
 		int nbFree = 0;

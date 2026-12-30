@@ -125,7 +125,7 @@ public class MapGeneratorTest {
 
 	@Test
 	public void presetsUseTheConfig() throws Exception {
-		GridMap map = MapGenerator.generate(this.load("map.large-width = 90\nmap.large-height = 70\nmap.tile-size = 32\n"), MapSize.LARGE, 1);
+		GridMap map = MapGenerator.generate(this.load("map.large-width = 90\nmap.large-height = 70\nmap.tile-size = 32\nplayer.collision-size = 30\n"), MapSize.LARGE, 1);
 
 		assertEquals(90, map.getWidth());
 		assertEquals(70, map.getHeight());

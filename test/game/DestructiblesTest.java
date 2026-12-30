@@ -179,7 +179,31 @@ public class DestructiblesTest {
 		}
 		assertTrue(this.map.getDestructibles().size() > 100);
 		for(DestructibleState state: this.map.getDestructibles()) {
-			assertTrue(Math.hypot(state.x * 40 + 20 - 800, state.y * 40 + 20 - 600) > 322);
+			assertTrue(Math.hypot(state.x * 40 + 20 - 800, state.y * 40 + 20 - 600) > 319);
+		}
+	}
+
+	@Test
+	public void theyCanBeOnlyAgainstTheWalls() {
+		this.config.save(this.config.destructiblesOnlyNextToWalls, true);
+		this.config.save(this.config.destructiblesIntervalMin, 0.1);
+		this.config.save(this.config.destructiblesIntervalMax, 0.1);
+		for(MapSize size: MapSize.values()) {
+			for(int seed = 0; seed < 10; seed++) {
+				Match match = new Match(this.config, size, seed);
+				GridMap random = match.getMap();
+				int nbTiles = (random.getWidth() - 2) * (random.getHeight() - 2);
+				assertEquals((int) Math.round(nbTiles * 0.03), random.getDestructibles().size());
+				// Also those that appear later
+				for(int i = 0; i < 1000; i++) {
+					match.tick();
+				}
+				assertEquals((int) Math.round(nbTiles * 0.04), random.getDestructibles().size());
+				for(DestructibleState state: random.getDestructibles()) {
+					assertTrue(random.isWall(state.x - 1, state.y) || random.isWall(state.x + 1, state.y) || random.isWall(state.x, state.y - 1) || random.isWall(state.x, state.y + 1));
+				}
+				DestructiblesTest.checkConnected(random);
+			}
 		}
 	}
 
@@ -216,6 +240,31 @@ public class DestructiblesTest {
 			player.tick(Match.TICK_SECOND, new PlayerInput(1, 0, 0, false), this.map);
 		}
 		assertTrue(player.getX() > 700);
+	}
+
+	// Between a wall and a destructible, even when not exactly in front of the gap
+	@Test
+	public void playerGoesThroughAGapOfOneTile() {
+		this.map.addWall(15, 16);
+		this.map.addWall(16, 16);
+		this.map.setDestructible(15, 14, 10);
+		for(boolean isDodging: new boolean[] {false, true}) {
+			for(int side = -15; side <= 15; side++) {
+				Player player = Match.createPlayer(this.config, 500, 620 + side);
+				for(int i = 0; i < 150; i++) {
+					player.tick(Match.TICK_SECOND, new PlayerInput(1, 0, 0, isDodging), this.map);
+				}
+				assertTrue(side + ": " + player.getX(), player.getX() > 760);
+			}
+		}
+		// And the other way, up and down
+		this.map.setDestructible(24, 10, 10);
+		this.map.setDestructible(26, 10, 10);
+		Player player = Match.createPlayer(this.config, 1010, 300);
+		for(int i = 0; i < 150; i++) {
+			player.tick(Match.TICK_SECOND, new PlayerInput(0, 1, 0, false), this.map);
+		}
+		assertTrue("" + player.getY(), player.getY() > 600);
 	}
 
 	@Test
@@ -308,7 +357,7 @@ public class DestructiblesTest {
 			assertEquals(shot * 2 - 1, hit.inputNumber);
 			// Three bullets of 25 for the destructible, then the player
 			assertEquals(Math.max(0, 75 - 25 * shot), match.getMap().getDestructibleHp(tile[0] + 4, tile[1]));
-			assertEquals(shot <= 3 ? 120 : 260 - 22 - Bullet.RADIUS, hit.distance, 1E-6);
+			assertEquals(shot <= 3 ? 120 : 260 - 19 - Bullet.RADIUS, hit.distance, 1E-6);
 			assertEquals(shot <= 3 ? 0 : 25, match.getScores().get(1).damage);
 			match.tickPlayer(1, shot * 2, new PlayerInput(0, 0, 0, false));
 			// Time to shoot again
