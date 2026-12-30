@@ -71,7 +71,7 @@ public class FieldOfViewTest {
 			do {
 				x = random.nextDouble() * 1600;
 				y = random.nextDouble() * 1200;
-			} while(randomMap.isWall((int) (x / 40), (int) (y / 40)));
+			} while(randomMap.isBlocked((int) (x / 40), (int) (y / 40)));
 			double angle = random.nextDouble() * 10 - 5;
 			double width = seed % 5 == 0 ? 360 : 20 + random.nextInt(320);
 			FieldOfView view = new FieldOfView(randomMap, x, y, angle, width, 600);
@@ -79,7 +79,7 @@ public class FieldOfViewTest {
 				double toX = random.nextDouble() * 1600 - x;
 				double toY = random.nextDouble() * 1200 - y;
 				double distance = Math.hypot(toX, toY);
-				double free = randomMap.getWallDistance(x, y, toX / distance, toY / distance, 5000);
+				double free = randomMap.cast(x, y, toX / distance, toY / distance, 5000, true).distance;
 				double side = Math.abs(Math.IEEEremainder(Math.atan2(toY, toX) - angle, Math.PI * 2)) - Math.toRadians(width / 2);
 				// Too close to the limit to be sure
 				if(Math.abs(free - distance) < 0.5 || Math.abs(distance - 600) < 0.5 || Math.abs(side) < 0.001) {

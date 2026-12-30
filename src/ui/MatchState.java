@@ -205,10 +205,12 @@ public class MatchState extends GameState {
 		}
 		Graphics2D worldG = (Graphics2D) g.create(0, 0, renderWidth, renderHeight);
 		worldG.transform(this.camera.getTransform(player.getX(tickProgress), player.getY(tickProgress), renderWidth, renderHeight, tickProgress));
-		MapRenderer.render(worldG, this.match.getMap());
 		MatchConfig config = this.match.getConfig();
-		FieldOfView view = new FieldOfView(this.match.getMap(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), config.fovAngle.get(), config.fovDistance.get());
+		MapRenderer.render(worldG, this.match.getMap());
+		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), null);
+		FieldOfView view = new FieldOfView(this.match.getMap(), config.destructiblesBlockVision.get(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), config.fovAngle.get(), config.fovDistance.get());
 		FovRenderer.render(worldG, view, config.darkness.get());
+		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), view);
 		this.renderSeen(worldG, view, tickProgress);
 		if(this.hasCursor) {
 			AimRenderer.renderLine(worldG, player, this.getWorldCursor(tickProgress), tickProgress);

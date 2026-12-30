@@ -55,9 +55,11 @@ Prompt the player only for:
 - The outer boundary is solid. Gaps between walls are at least 2 tiles wide, so a player can reach every open area.
 - **Walls:** permanent obstacles that block vision and bullets.
 - **Destructibles:**
-  - Block vision and bullets until destroyed. Bullets can destroy them.
+  - Fill one tile. Block players, vision and bullets until destroyed. Bullets can destroy them: 75 HP by default, with more cracks as they are damaged.
+  - Everyone always sees where they are, even outside the FOV.
   - Generated at the start, and more spawn over time.
-  - The maximum number existing at once depends on map size.
+  - The number at the start and the maximum are percentages of the map (3 % and 4 % by default), so they depend on its size.
+  - They never appear on or right beside a player, and never make a passage too narrow for a player.
   - Spawn frequency and amount are random but never exceed the limit.
 
 ## 4. Player
@@ -330,7 +332,7 @@ The **host's config governs the match** and is sent to players when they join. O
 |---|---|
 | `match` | Player limit (10), duration choices, respawn delay (5 s), spawn immunity (2 s), spawn distance weighting (others vs. death location), self-damage (on) |
 | `map` | Size presets, random size range, wall density, grid tile size |
-| `destructibles` | HP, starting count, maximum per map size, spawn interval range, spawn amount range, block vision (on), block bullets (on) |
+| `destructibles` | HP, starting and maximum percentage of the map, spawn interval range, spawn amount range, distance from players, block vision (on), block bullets (on) |
 | `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size, knockback duration |
 | `dodge` | Charges (3), cooldown (3 s), distance, duration, invulnerability (off) |
 | `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), size of the visible area, camera limits, zoom per scope level |

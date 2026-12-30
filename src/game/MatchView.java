@@ -133,6 +133,11 @@ public class MatchView {
 		return (long) shooterId << 32 | inputNumber & 0xFFFFFFFFL;
 	}
 
+	// Returns false if it cannot be there
+	public boolean setDestructible(DestructibleState state) {
+		return this.map.setDestructible(state.x, state.y, state.hp);
+	}
+
 	// Called once per tick
 	public void tick(PlayerInput input) {
 		if(this.player == null) {
@@ -177,7 +182,13 @@ public class MatchView {
 	private void tickOwnBullets() {
 		for(BulletView view: this.ownBullets.values()) {
 			view.tick();
+			boolean wasStopped = view.bullet.isStopped();
 			view.bullet.tick(Match.TICK_SECOND);
+			// The host will tell the same thing, but later. For the bullets of the others, only the host tells it.
+			GridMap.Ray obstacle = !wasStopped && this.config.destructiblesBlockBullets.get() ? view.bullet.findDestructible(this.map) : null;
+			if(obstacle != null) {
+				view.bullet.stopAt(view.bullet.getDistance(0) + obstacle.distance);
+			}
 		}
 		this.ownBullets.values().removeIf(view -> view.stoppedTicks > MatchView.MEMORY_TICKS);
 	}

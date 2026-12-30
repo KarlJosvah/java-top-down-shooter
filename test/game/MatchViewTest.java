@@ -24,9 +24,11 @@ public class MatchViewTest {
 
 	private final MatchConfig config = new MatchConfig();
 
-	// The players can stand anywhere, and still know each other
+	// The players can stand anywhere, and still know each other. Nothing is in the way.
 	{
 		this.config.save(this.config.hideOutsideFov, false);
+		this.config.save(this.config.destructiblesStartingDensity, 0.0);
+		this.config.save(this.config.destructiblesMaximumDensity, 0.0);
 	}
 
 	private final Match match = new Match(this.config, MapSize.SMALL, 3);

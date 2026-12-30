@@ -27,6 +27,7 @@ public class Match {
 	private final Random random;
 	private final GridMap map;
 	private final SpawnFinder spawnFinder;
+	private final Destructibles destructibles;
 	// By player id
 	private final Map<Integer, Player> players = new LinkedHashMap<Integer, Player>();
 	private final List<Bullet> bullets = new ArrayList<Bullet>();
@@ -45,6 +46,7 @@ public class Match {
 		this.random = new Random(seed);
 		this.map = MapGenerator.generate(config, size, seed);
 		this.spawnFinder = new SpawnFinder(this.map, this.random);
+		this.destructibles = new Destructibles(config, this.map, new Random(seed + 1));
 	}
 
 	static Player createPlayer(MatchConfig config, double x, double y) {
@@ -96,6 +98,7 @@ public class Match {
 			this.checkHit(bullet);
 		}
 		this.bullets.removeIf(Bullet::isStopped);
+		this.destructibles.tick(Match.TICK_SECOND, this.players.values());
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
 			Player player = entry.getValue();
 			if(player.tickLife(Match.TICK_SECOND)) {
@@ -114,7 +117,7 @@ public class Match {
 		return age > Match.REPEAT_TICKS && bullet.isStopped() && bullet.getDistanceAt(age - Match.REPEAT_TICKS) >= bullet.getDistanceAt(age);
 	}
 
-	// Only the first player on the way. The dead ones are not there anymore.
+	// Only the first player or destructible on the way. The dead ones are not there anymore.
 	private void checkHit(Bullet bullet) {
 		Shot shot = bullet.getShot();
 		int targetId = 0;
@@ -130,11 +133,19 @@ public class Match {
 				hitDistance = distance;
 			}
 		}
-		if(hitDistance < Double.POSITIVE_INFINITY) {
-			bullet.stopAt(hitDistance);
-			this.lastHits.add(new Hit(shot.shooterId, shot.inputNumber, this.tick, hitDistance));
+		GridMap.Ray obstacle = this.config.destructiblesBlockBullets.get() ? bullet.findDestructible(this.map) : null;
+		if(obstacle != null && bullet.getDistance(0) + obstacle.distance < hitDistance) {
+			this.stop(bullet, bullet.getDistance(0) + obstacle.distance);
+			this.destructibles.damage(obstacle.tileX, obstacle.tileY, this.config.pistol.damage.get());
+		} else if(hitDistance < Double.POSITIVE_INFINITY) {
+			this.stop(bullet, hitDistance);
 			this.hit(targetId, shot.shooterId, this.config.pistol.damage.get(), Match.getKnockback(this.config.pistol, hitDistance), shot.angle);
 		}
+	}
+
+	private void stop(Bullet bullet, double distance) {
+		bullet.stopAt(distance);
+		this.lastHits.add(new Hit(bullet.getShot().shooterId, bullet.getShot().inputNumber, this.tick, distance));
 	}
 
 	// The shooter may have left the match, or be the target itself
@@ -229,6 +240,11 @@ public class Match {
 	// Next event that was not read yet, or null
 	public MatchEvent pollEvent() {
 		return this.events.poll();
+	}
+
+	// Next destructible that has changed, or null
+	public DestructibleState pollDestructibleChange() {
+		return this.destructibles.pollChange();
 	}
 
 	public Player getPlayer(int id) {

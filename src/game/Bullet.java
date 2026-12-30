@@ -17,7 +17,7 @@ public class Bullet {
 	private double maxDistance;
 	private boolean isStoppedByObject;
 
-	// TODO Phase 5: the destructibles also stop it, and they can disappear during its flight
+	// The destructibles also stop it, but they can appear and disappear during its flight: see findDestructible
 	Bullet(Shot shot, GunSettings gun, GridMap map) {
 		this.shot = shot;
 		this.directionX = Math.cos(shot.angle);
@@ -50,6 +50,12 @@ public class Bullet {
 		this.isStoppedByObject = true;
 		this.distance = Math.min(this.distance, this.maxDistance);
 		this.oldDistance = Math.min(this.oldDistance, this.maxDistance);
+	}
+
+	// What stopped it during the last tick, or null. The distance starts from where it was before this tick.
+	GridMap.Ray findDestructible(GridMap map) {
+		GridMap.Ray result = map.cast(this.getX(0), this.getY(0), this.directionX, this.directionY, this.distance - this.oldDistance, true);
+		return result.isStopped && map.getDestructibleHp(result.tileX, result.tileY) > 0 ? result : null;
 	}
 
 	// Where it touched this circle during the last tick, from its start, or -1.

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 
 import game.GridMap;
+import game.DestructibleState;
 
 import config.MatchConfig;
 
@@ -46,6 +47,10 @@ class MatchStart extends Message {
 		output.writeShort(this.map.getHeight());
 		output.writeShort(this.map.getTileSize());
 		output.write(this.map.toBytes());
+		output.writeShort(this.map.getDestructibles().size());
+		for(DestructibleState destructible: this.map.getDestructibles()) {
+			DestructibleChange.writeState(output, destructible);
+		}
 	}
 
 	static MatchStart read(DataInputStream input) throws IOException {
@@ -70,7 +75,15 @@ class MatchStart extends Message {
 		}
 		byte[] tiles = new byte[(width * height + 7) / 8];
 		input.readFully(tiles);
-		return new MatchStart(config, GridMap.fromBytes(width, height, tileSize, tiles), durationSecond);
+		GridMap map = GridMap.fromBytes(width, height, tileSize, tiles);
+		int nbDestructibles = input.readUnsignedShort();
+		for(int i = 0; i < nbDestructibles; i++) {
+			DestructibleState destructible = DestructibleChange.readState(input);
+			if(!map.setDestructible(destructible.x, destructible.y, destructible.hp)) {
+				throw new IOException("destructible that cannot be there");
+			}
+		}
+		return new MatchStart(config, map, durationSecond);
 	}
 
 // ======================================================================================================================================================

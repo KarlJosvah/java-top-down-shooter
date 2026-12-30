@@ -23,6 +23,8 @@ import game.GunState;
 import game.LifeState;
 import game.MapSize;
 import game.Snapshot;
+import game.GridMap;
+import game.DestructibleState;
 import game.MatchView;
 import game.PlayerInput;
 import game.PlayerState;
@@ -115,6 +117,13 @@ public class ProtocolTest {
 		MatchStart start = (MatchStart) Protocol.decode(Protocol.encode(new MatchStart(config, new Match(config, MapSize.SMALL, 1).getMap(), 90)));
 		assertEquals(config.getValues(), start.getConfig().getValues());
 		assertEquals(90, start.getDurationSecond());
+		GridMap map = new Match(config, MapSize.SMALL, 1).getMap();
+		assertEquals(32, start.getMap().getDestructibles().size());
+		for(DestructibleState destructible: map.getDestructibles()) {
+			assertEquals(75, start.getMap().getDestructibleHp(destructible.x, destructible.y));
+		}
+		DestructibleState change = ((DestructibleChange) Protocol.decode(Protocol.encode(new DestructibleChange(new DestructibleState(199, 3, 50))))).getState();
+		assertEquals("199 3 50", change.x + " " + change.y + " " + change.hp);
 		for(MatchEnd.Reason reason: MatchEnd.Reason.values()) {
 			assertEquals(reason, ((MatchEnd) Protocol.decode(Protocol.encode(new MatchEnd(reason)))).getReason());
 		}
@@ -132,6 +141,8 @@ public class ProtocolTest {
 		SnapshotMessage snapshot = new SnapshotMessage(new Snapshot(1, 1, new PlayerState(0, 0, 0, 0, 0, new double[20], new GunState(1, 1, 1, 1, true), new LifeState(1, 1, 1, 1, 1, 1, 1), 1, 1), others, Collections.nCopies(Match.MAX_REPEATED, new Shot(1, 1, 1, 1, 1, 1)), Collections.nCopies(Match.MAX_REPEATED, new Hit(1, 1, 1, 1))));
 		assertTrue(Protocol.encode(snapshot).length <= Protocol.MAX_PACKET_BYTES);
 		MatchConfig config = new MatchConfig();
+		config.save(config.destructiblesMaximumDensity, 20.0);
+		config.save(config.destructiblesStartingDensity, 20.0);
 		config.save(config.largeMapWidth, 200);
 		config.save(config.largeMapHeight, 200);
 		assertTrue(Protocol.encode(new MatchStart(config, new Match(config, MapSize.LARGE, 1).getMap(), 90)).length <= Protocol.MAX_MESSAGE_BYTES);
@@ -156,7 +167,7 @@ public class ProtocolTest {
 
 	@Test
 	public void cutOrTooLongMessagesAreRefused() {
-		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2), new PlayerRespawned(1), new MatchEnd(MatchEnd.Reason.HOST_QUIT), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
+		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2), new PlayerRespawned(1), new DestructibleChange(new DestructibleState(1, 2, 3)), new MatchEnd(MatchEnd.Reason.HOST_QUIT), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
 			byte[] bytes = Protocol.encode(message);
 			for(int length = 0; length < bytes.length; length++) {
 				ProtocolTest.checkRefused(Arrays.copyOf(bytes, length));

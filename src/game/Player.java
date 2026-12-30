@@ -1,6 +1,6 @@
 package game;
 
-// Position in world pixels. For the walls, a player is a circle: turning never gets it stuck.
+// Position in world pixels. For the walls and the destructibles, a player is a circle: turning never gets it stuck.
 public class Player {
 	// Differences smaller than this are only rounding errors
 	private static final double EPSILON = 1E-9;
@@ -100,7 +100,7 @@ public class Player {
 			double pushY = 0;
 			for(int tileX = (int) Math.floor((this.x - this.radius) / size); tileX <= Math.floor((this.x + this.radius) / size); tileX++) {
 				for(int tileY = (int) Math.floor((this.y - this.radius) / size); tileY <= Math.floor((this.y + this.radius) / size); tileY++) {
-					if(!map.isWall(tileX, tileY)) {
+					if(!map.isBlocked(tileX, tileY)) {
 						continue;
 					}
 					// From the closest point of the tile to the center of the player

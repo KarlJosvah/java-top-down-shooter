@@ -109,6 +109,8 @@ public class BulletTest {
 	@Test
 	public void hostDecidesTheHits() {
 		this.config.save(this.config.hideOutsideFov, false);
+		this.config.save(this.config.destructiblesStartingDensity, 0.0);
+		this.config.save(this.config.destructiblesMaximumDensity, 0.0);
 		Match match = new Match(this.config, MapSize.SMALL, 3);
 		match.addPlayer(1);
 		match.addPlayer(2);

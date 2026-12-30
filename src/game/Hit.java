@@ -1,6 +1,6 @@
 package game;
 
-// A bullet that touched a player. The host decides it.
+// A bullet that touched a player or a destructible. The host decides it.
 public class Hit {
 	// To find the bullet: see Shot
 	public final int shooterId;

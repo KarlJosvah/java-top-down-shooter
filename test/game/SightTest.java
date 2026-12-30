@@ -17,6 +17,13 @@ import config.MatchConfig;
 
 public class SightTest {
 	private final MatchConfig config = new MatchConfig();
+
+	// They have their own test
+	{
+		this.config.save(this.config.destructiblesStartingDensity, 0.0);
+		this.config.save(this.config.destructiblesMaximumDensity, 0.0);
+	}
+
 	// 40 x 30 tiles of 40 pixels, empty inside
 	private final GridMap map = new GridMap(40, 30, 40);
 

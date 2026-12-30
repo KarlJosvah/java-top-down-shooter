@@ -136,6 +136,9 @@ public class Client {
 			this.addEvent(PlayerEvent.Type.KILLED, this.players.get(kill.getId()), killer);
 		} else if(message instanceof PlayerRespawned) {
 			this.addEvent(PlayerEvent.Type.RESPAWNED, this.players.get(((PlayerRespawned) message).getId()), null);
+		} else if(message instanceof DestructibleChange && this.match != null && this.match.setDestructible(((DestructibleChange) message).getState())) {
+			// Nothing more to do
+			return;
 		} else if(message instanceof MatchEnd && this.match != null) {
 			this.endReason = ((MatchEnd) message).getReason();
 			this.stop(State.ENDED);

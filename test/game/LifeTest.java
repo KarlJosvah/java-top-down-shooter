@@ -14,9 +14,11 @@ public class LifeTest {
 
 	private final MatchConfig config = new MatchConfig();
 
-	// The players can stand anywhere, and still know each other
+	// The players can stand anywhere, and still know each other. Nothing is in the way.
 	{
 		this.config.save(this.config.hideOutsideFov, false);
+		this.config.save(this.config.destructiblesStartingDensity, 0.0);
+		this.config.save(this.config.destructiblesMaximumDensity, 0.0);
 	}
 
 	private void check(LifeState life, int hp, int shield) {

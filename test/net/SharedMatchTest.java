@@ -9,6 +9,7 @@ import java.net.DatagramSocket;
 
 import java.util.List;
 import java.util.ArrayList;
+import java.util.stream.Collectors;
 import java.util.function.BooleanSupplier;
 
 import org.junit.After;
@@ -34,9 +35,11 @@ public class SharedMatchTest {
 	private Server server = null;
 	private final MatchConfig config = new MatchConfig();
 
-	// The players can stand anywhere, and still know each other
+	// The players can stand anywhere, and still know each other. Nothing is in the way.
 	{
 		this.config.save(this.config.hideOutsideFov, false);
+		this.config.save(this.config.destructiblesStartingDensity, 0.0);
+		this.config.save(this.config.destructiblesMaximumDensity, 0.0);
 	}
 
 	private final List<Client> clients = new ArrayList<Client>();
@@ -355,5 +358,23 @@ public class SharedMatchTest {
 		}
 		assertEquals(x, bob.getMatch().getPlayer().getX(), 0);
 		assertEquals(y, bob.getMatch().getPlayer().getY(), 0);
+	}
+
+	private static String describe(Client client) {
+		return client.getMatch().getMap().getDestructibles().stream().map(state -> state.x + " " + state.y + " " + state.hp).collect(Collectors.joining(", "));
+	}
+
+	@Test
+	public void everyoneKnowsTheSameDestructibles() throws Exception {
+		this.config.save(this.config.destructiblesMaximumDensity, 5.0);
+		this.config.save(this.config.destructiblesIntervalMin, 0.1);
+		this.config.save(this.config.destructiblesIntervalMax, 0.1);
+		Client bob = this.join("Bob");
+		this.server.start(this.config, 3);
+		this.waitFor(() -> SharedMatchTest.sees(bob, 0) && bob.getMatch().getMap().getDestructibles().size() > 10);
+		// Also those who join later, and what changes after
+		Client eve = this.join("Eve");
+		this.waitFor(() -> SharedMatchTest.sees(eve, 1) && bob.getMatch().getMap().getDestructibles().size() >= 53);
+		this.waitFor(() -> SharedMatchTest.describe(bob).equals(SharedMatchTest.describe(eve)));
 	}
 }

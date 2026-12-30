@@ -30,6 +30,14 @@ public class MatchConfig extends Config {
 	public final Setting<Double> wallDensity = this.addDouble("map.wall-density", 8, 0, 15, "Percentage of the map covered by walls");
 	public final Setting<Integer> tileSize = this.addInt("map.tile-size", 40, 10, 200, "Side of a tile, in pixels");
 
+	public final Setting<Integer> destructiblesHp = this.addInt("destructibles.hp", 75, 1, 100000, "Damage that a destructible takes before it is destroyed");
+	public final Setting<Double> destructiblesStartingDensity = this.addDouble("destructibles.starting-density", 3, 0, 20, "Percentage of the map covered by destructibles at the start");
+	public final Setting<Double> destructiblesMaximumDensity = this.addDouble("destructibles.maximum-density", 4, 0, 20, "No more of them appear above this percentage of the map");
+	public final Setting<Double> destructiblesIntervalMin = this.addDouble("destructibles.interval-min", 5, 0.1, 3600, "Minimum seconds before new ones appear");
+	public final Setting<Double> destructiblesIntervalMax = this.addDouble("destructibles.interval-max", 15, 0.1, 3600, "Maximum seconds before new ones appear");
+	public final Setting<Integer> destructiblesAmountMin = this.addInt("destructibles.amount-min", 1, 0, 1000, "Minimum number of them that appear together");
+	public final Setting<Integer> destructiblesAmountMax = this.addInt("destructibles.amount-max", 4, 0, 1000, "Maximum number of them that appear together");
+	public final Setting<Double> destructiblesPlayerDistance = this.addDouble("destructibles.player-distance", 80, 0, 2000, "Pixels between a new one and the closest player");
 	public final Setting<Boolean> destructiblesBlockVision = this.addBoolean("destructibles.block-vision", true, "Destructibles block the field of view");
 	public final Setting<Boolean> destructiblesBlockBullets = this.addBoolean("destructibles.block-bullets", true, "Destructibles block bullets");
 
@@ -118,6 +126,9 @@ public class MatchConfig extends Config {
 		if(this.collisionSize.get() >= this.tileSize.get() * 2) {
 			this.resetBoth(this.collisionSize, this.tileSize, "does not fit between the walls with");
 		}
+		this.checkOrder(this.destructiblesStartingDensity, this.destructiblesMaximumDensity);
+		this.checkOrder(this.destructiblesIntervalMin, this.destructiblesIntervalMax);
+		this.checkOrder(this.destructiblesAmountMin, this.destructiblesAmountMax);
 		this.checkOrder(this.startingShield, this.maximumShield);
 		this.checkOrder(this.ammoCategoriesMin, this.ammoCategoriesMax);
 		this.checkOrder(this.dropsMin, this.dropsMax);

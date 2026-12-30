@@ -30,6 +30,7 @@ import game.Match;
 import game.GridMap;
 import game.MatchEvent;
 import game.PlayerInput;
+import game.DestructibleState;
 
 // Host side: accepts the clients and talks to them. Only one thread waits for new connections,
 // everything else happens in tick, called by the game loop.
@@ -327,6 +328,10 @@ public class Server {
 			} else {
 				this.sendToAll(new PlayerRespawned(event.playerId));
 			}
+		}
+		DestructibleState destructible = null;
+		while((destructible = this.match.pollDestructibleChange()) != null) {
+			this.sendToAll(new DestructibleChange(destructible));
 		}
 		if(this.scoreSecond >= Server.SCORE_INTERVAL_SECOND && this.match.takeScoreChange()) {
 			this.scoreSecond = 0;

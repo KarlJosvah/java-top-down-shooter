@@ -27,18 +27,18 @@ class Sight {
 		double distance = config.fovDistance.get();
 		double x = player.getX();
 		double y = player.getY();
-		this.view = new FieldOfView(map, x, y, angle, width, distance);
+		this.view = new FieldOfView(map, config.destructiblesBlockVision.get(), x, y, angle, width, distance);
 
 		double moveX = x - player.getX(0);
 		double moveY = y - player.getY(0);
 		double move = Math.hypot(moveX, moveY);
 		double lead = move * Match.TICK_SPEED * config.viewLead.get();
 		if(lead > 0) {
-			// Not through a wall
-			double free = map.getWallDistance(x, y, moveX / move, moveY / move, lead + player.getRadius()) - player.getRadius();
+			// Not through a wall or a destructible
+			double free = map.cast(x, y, moveX / move, moveY / move, lead + player.getRadius(), true).distance - player.getRadius();
 			lead = Math.max(0, Math.min(lead, free));
 		}
-		this.nextView = lead < 1 ? null : new FieldOfView(map, x + moveX / move * lead, y + moveY / move * lead, angle, width, distance);
+		this.nextView = lead < 1 ? null : new FieldOfView(map, config.destructiblesBlockVision.get(), x + moveX / move * lead, y + moveY / move * lead, angle, width, distance);
 	}
 
 // ======================================================================================================================================================

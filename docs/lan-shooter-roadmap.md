@@ -105,9 +105,10 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 ## Phase 5: Destructibles, Guns and Ammo
 
-- [ ] Destructibles: initial placement, respawning, limit, blocking and damage
-- [ ] Never spawn destructibles on players or items, or in a way that seals off areas
-- [ ] Make destructibles block the field of view until destroyed
+- [x] Destructibles: initial placement, respawning, limit, blocking and damage
+- [x] Never spawn destructibles on players, or in a way that seals off areas
+- [ ] Never spawn destructibles on items
+- [x] Make destructibles block the field of view until destroyed
 - [ ] Weighted drop tables (1–2 drops per destructible) and dropped-item lifetime
 - [ ] All gun categories with their own shapes and colors
 - [ ] Precision (spread), stability (recoil) and knockback by power and proximity

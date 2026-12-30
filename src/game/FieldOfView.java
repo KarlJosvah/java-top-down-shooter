@@ -4,8 +4,7 @@ import java.awt.geom.Path2D;
 
 import java.util.Arrays;
 
-// What can be seen from one point: a part of a disc in front of it, cut by the walls.
-// TODO Phase 5: the destructibles also block it
+// What can be seen from one point: a part of a disc in front of it, cut by the walls and the destructibles
 public class FieldOfView {
 	// Between two points of the round side
 	private static final double ARC_STEP = Math.toRadians(2);
@@ -13,6 +12,7 @@ public class FieldOfView {
 	private static final double CORNER_ANGLE = 1E-5;
 
 	private final GridMap map;
+	private final boolean isStoppedByAll;
 	private final double x;
 	private final double y;
 	private final double angle;
@@ -25,9 +25,15 @@ public class FieldOfView {
 
 	private final Path2D shape;
 
-	// angle: where the player looks, in radians. width: in degrees, 360 to see all around. distance: in pixels
+	// The destructibles block the view
 	public FieldOfView(GridMap map, double x, double y, double angle, double width, double distance) {
+		this(map, true, x, y, angle, width, distance);
+	}
+
+	// isStoppedByAll: false to see through the destructibles, angle: where the player looks, in radians. width: in degrees, 360 to see all around. distance: in pixels
+	public FieldOfView(GridMap map, boolean isStoppedByAll, double x, double y, double angle, double width, double distance) {
 		this.map = map;
+		this.isStoppedByAll = isStoppedByAll;
 		this.x = x;
 		this.y = y;
 		this.angle = angle;
@@ -54,7 +60,7 @@ public class FieldOfView {
 		for(int i = 0; i < this.nbDirections; i++) {
 			double directionX = Math.cos(this.angle + this.directions[i]);
 			double directionY = Math.sin(this.angle + this.directions[i]);
-			double length = this.map.getWallDistance(this.x, this.y, directionX, directionY, this.distance);
+			double length = this.map.cast(this.x, this.y, directionX, directionY, this.distance, this.isStoppedByAll).distance;
 			double pointX = this.x + directionX * length;
 			double pointY = this.y + directionY * length;
 			if(i == 0 && isAllAround) {
@@ -90,12 +96,16 @@ public class FieldOfView {
 		}
 	}
 
+	private boolean isBlocked(int tileX, int tileY) {
+		return this.isStoppedByAll ? this.map.isBlocked(tileX, tileY) : this.map.isWall(tileX, tileY);
+	}
+
 	// x and y: where 4 tiles meet. In the middle of a wall or of its side, there is nothing to look at.
 	private boolean isCorner(int cornerX, int cornerY) {
-		boolean topLeft = this.map.isWall(cornerX - 1, cornerY - 1);
-		boolean topRight = this.map.isWall(cornerX, cornerY - 1);
-		boolean bottomLeft = this.map.isWall(cornerX - 1, cornerY);
-		boolean bottomRight = this.map.isWall(cornerX, cornerY);
+		boolean topLeft = this.isBlocked(cornerX - 1, cornerY - 1);
+		boolean topRight = this.isBlocked(cornerX, cornerY - 1);
+		boolean bottomLeft = this.isBlocked(cornerX - 1, cornerY);
+		boolean bottomRight = this.isBlocked(cornerX, cornerY);
 		boolean isSide = topLeft == topRight && bottomLeft == bottomRight || topLeft == bottomLeft && topRight == bottomRight;
 		return !isSide;
 	}

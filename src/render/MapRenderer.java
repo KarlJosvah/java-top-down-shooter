@@ -10,6 +10,7 @@ import java.awt.RenderingHints;
 import tools.Function;
 
 import game.GridMap;
+import game.FieldOfView;
 
 // Draws the map in world pixels: the caller moves and scales the graphics.
 // Only what is inside the clip is drawn. Outside of the map, it is all wall.
@@ -19,11 +20,24 @@ public class MapRenderer {
 	private static final Color WALL_COLOR = Function.getColorFromHex("#3B4252");
 	private static final Color WALL_BORDER_COLOR = Function.getColorFromHex("#222733");
 
+	private static final Color DESTRUCTIBLE_COLOR = Function.getColorFromHex("#B07B47");
+	private static final Color DESTRUCTIBLE_BORDER_COLOR = Function.getColorFromHex("#5F3E1F");
+	// In pixels, for a tile of 40
+	private static final int DESTRUCTIBLE_SPACE = 2;
+	// From side to side, one more at each third of the damage
+	private static final double[][][] CRACKS = {
+		{{0.05, 0.3}, {0.3, 0.42}, {0.42, 0.25}, {0.6, 0.05}},
+		{{0.95, 0.45}, {0.7, 0.55}, {0.62, 0.8}, {0.45, 0.95}},
+		{{0.05, 0.75}, {0.25, 0.65}, {0.5, 0.52}, {0.75, 0.3}, {0.95, 0.2}}
+	};
+
 	private static final Stroke GRID_STROKE = new BasicStroke(1);
 	private static final Stroke WALL_BORDER_STROKE = new BasicStroke(3);
+	private static final Stroke DESTRUCTIBLE_STROKE = new BasicStroke(2.5f);
 
 // ======================================================================================================================================================
 
+	// Without the destructibles
 	public static void render(Graphics2D g, GridMap map) {
 		int size = map.getTileSize();
 		Rectangle clip = g.getClipBounds();
@@ -71,6 +85,41 @@ public class MapRenderer {
 			}
 		}
 		g.setStroke(oldStroke);
+	}
+
+	// view: null for all of them, else only those that the player sees. destructibleHp: of a new one
+	public static void renderDestructibles(Graphics2D g, GridMap map, int destructibleHp, FieldOfView view) {
+		int size = map.getTileSize();
+		Rectangle clip = g.getClipBounds();
+		Stroke oldStroke = g.getStroke();
+		g.setStroke(MapRenderer.DESTRUCTIBLE_STROKE);
+		for(int x = Math.floorDiv(clip.x, size); x <= Math.floorDiv(clip.x + clip.width, size); x++) {
+			for(int y = Math.floorDiv(clip.y, size); y <= Math.floorDiv(clip.y + clip.height, size); y++) {
+				int hp = map.getDestructibleHp(x, y);
+				// The view stops at its side: it only touches it
+				if(hp > 0 && (view == null || view.getShape().intersects(x * size - 1, y * size - 1, size + 2, size + 2))) {
+					MapRenderer.renderDestructible(g, x * size, y * size, size, (double) hp / destructibleHp);
+				}
+			}
+		}
+		g.setStroke(oldStroke);
+	}
+
+	// A wooden box, with more cracks when it is damaged. health: from 0 to 1
+	private static void renderDestructible(Graphics2D g, int left, int top, int size, double health) {
+		int space = MapRenderer.DESTRUCTIBLE_SPACE * size / 40;
+		int side = size - space * 2;
+		g.setColor(MapRenderer.DESTRUCTIBLE_COLOR);
+		g.fillRect(left + space, top + space, side, side);
+		g.setColor(MapRenderer.DESTRUCTIBLE_BORDER_COLOR);
+		g.drawRect(left + space, top + space, side, side);
+		int nbCracks = (int) Math.ceil((1 - health) * MapRenderer.CRACKS.length);
+		for(int i = 0; i < Math.min(nbCracks, MapRenderer.CRACKS.length); i++) {
+			double[][] crack = MapRenderer.CRACKS[i];
+			for(int j = 1; j < crack.length; j++) {
+				g.drawLine((int) (left + crack[j - 1][0] * size), (int) (top + crack[j - 1][1] * size), (int) (left + crack[j][0] * size), (int) (top + crack[j][1] * size));
+			}
+		}
 	}
 
 	// Only the sides next to the floor, so that a wall looks like a single block
