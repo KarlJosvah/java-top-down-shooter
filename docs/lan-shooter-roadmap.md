@@ -120,7 +120,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Have the host also send the nearby guns outside the field of view, for this prompt
 - [x] Ammo batches and automatic collection, leaving the categories that do not match
 - [ ] Item visuals for guns, ammo, heal, shield and accessories
-- [ ] Heal and both shield pickups
+- [x] Heal and both shield pickups
 - [ ] Accessories: aiming line, reload, bigger magazine, stability, scope zoom (Ctrl + scroll)
 - [ ] Accessory compatibility per gun category, from the config
 - [ ] When replacing a gun, carry over compatible accessories and drop incompatible ones

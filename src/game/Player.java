@@ -150,7 +150,7 @@ public class Player {
 		this.push.set(state.pushX, state.pushY);
 	}
 
-	// Only the host calls the six next ones
+	// Only the host calls the seven next ones
 	// See GunSlots
 	GunState pickUp(GunState found) {
 		return this.guns.pickUp(found);
@@ -164,6 +164,11 @@ public class Player {
 	// See GunSlots
 	boolean addAmmo(GunType type, int nbBullets) {
 		return this.guns.addAmmo(type, nbBullets);
+	}
+
+	// See Life
+	boolean use(PickupType type) {
+		return this.life.use(type);
 	}
 
 	// Returns true when the player must respawn
@@ -196,7 +201,7 @@ public class Player {
 		this.y = position.y;
 		this.angle = position.angle;
 		// Its HP are not known here
-		this.life.setState(new LifeState(1, 0, 0, position.isImmune ? 1 : 0, position.spawnNumber, 0, 0));
+		this.life.setState(new LifeState(1, 0, 0, position.isImmune ? 1 : 0, position.isUnbreakable ? 1 : 0, position.spawnNumber, 0, 0));
 	}
 
 	// Where the drawing starts from

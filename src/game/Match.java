@@ -206,7 +206,7 @@ public class Match {
 			Player other = entry.getValue();
 			LifeState life = other.getLife();
 			if(entry.getKey() != id && !life.isDead() && sight.sees(other)) {
-				others.put(entry.getKey(), new Snapshot.Position(other.getX(), other.getY(), other.getAngle(), life.isImmune(), life.spawnNumber));
+				others.put(entry.getKey(), new Snapshot.Position(other.getX(), other.getY(), other.getAngle(), life.isImmune(), life.isUnbreakable(), life.spawnNumber));
 			}
 		}
 		List<Shot> shots = new ArrayList<Shot>();

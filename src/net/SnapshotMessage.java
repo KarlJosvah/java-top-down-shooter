@@ -57,6 +57,7 @@ class SnapshotMessage extends Message {
 		// Only shown, so less exact
 		output.writeFloat((float) own.life.respawnLeft);
 		output.writeFloat((float) own.life.immunityLeft);
+		output.writeFloat((float) own.life.unbreakableLeft);
 		output.writeInt(own.life.spawnNumber);
 		output.writeInt(own.life.hitNumber);
 		output.writeFloat((float) own.life.hitAngle);
@@ -70,7 +71,7 @@ class SnapshotMessage extends Message {
 			output.writeFloat((float) entry.getValue().y);
 			output.writeFloat((float) entry.getValue().angle);
 			// The end of the spawn number is enough to see that it changes
-			output.writeByte((entry.getValue().spawnNumber & 127) << 1 | (entry.getValue().isImmune ? 1 : 0));
+			output.writeByte((entry.getValue().spawnNumber & 63) << 2 | (entry.getValue().isUnbreakable ? 2 : 0) | (entry.getValue().isImmune ? 1 : 0));
 		}
 
 		output.writeByte(this.snapshot.getShots().size());
@@ -142,7 +143,7 @@ class SnapshotMessage extends Message {
 			cooldowns[i] = Protocol.checkFinite(input.readDouble());
 		}
 		GunSlotsState guns = SnapshotMessage.readGuns(input);
-		LifeState life = new LifeState(input.readInt(), input.readInt(), Protocol.checkFinite(input.readFloat()), Protocol.checkFinite(input.readFloat()), input.readInt(), input.readInt(), Protocol.checkFinite(input.readFloat()));
+		LifeState life = new LifeState(input.readInt(), input.readInt(), Protocol.checkFinite(input.readFloat()), Protocol.checkFinite(input.readFloat()), Protocol.checkFinite(input.readFloat()), input.readInt(), input.readInt(), Protocol.checkFinite(input.readFloat()));
 		double pushX = Protocol.checkFinite(input.readDouble());
 		double pushY = Protocol.checkFinite(input.readDouble());
 
@@ -154,7 +155,7 @@ class SnapshotMessage extends Message {
 			double y = Protocol.checkFinite(input.readFloat());
 			double angle = Protocol.checkFinite(input.readFloat());
 			int spawn = input.readUnsignedByte();
-			others.put(id, new Snapshot.Position(x, y, angle, (spawn & 1) != 0, spawn >> 1));
+			others.put(id, new Snapshot.Position(x, y, angle, (spawn & 1) != 0, (spawn & 2) != 0, spawn >> 2));
 		}
 		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, guns, life, pushX, pushY), others, SnapshotMessage.readShots(input, tick), SnapshotMessage.readHits(input, tick)));
 	}

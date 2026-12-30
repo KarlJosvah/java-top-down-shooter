@@ -24,6 +24,7 @@ import game.GunState;
 import game.GroundGun;
 import game.GroundAmmo;
 import game.GroundItem;
+import game.GroundPickup;
 import game.GunSlotsState;
 import game.LifeState;
 import game.MatchView;
@@ -45,6 +46,7 @@ import render.GunRenderer;
 import render.FovRenderer;
 import render.MapRenderer;
 import render.BulletRenderer;
+import render.PickupRenderer;
 import render.PlayerRenderer;
 
 import root.gamestate.GameState;
@@ -79,7 +81,7 @@ public class MatchState extends GameState {
 	private static final Font DEATH_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 72);
 	private static final String DEATH_TEXT = "You died. Respawning in";
 	private static final Color DEATH_COLOR = Function.getColorFromHex("#8C1C1C");
-	private static final Color SHIELD_COLOR = Function.getColorFromHex("#3D9BFF");
+	private static final Color UNBREAKABLE_SHIELD_COLOR = Function.getColorFromHex("#A8E1FF");
 	private static final Color EMPTY_BAR_COLOR = new Color(60, 60, 60, 170);
 	private static final int BAR_WIDTH = 200;
 	private static final Color KILLS_COLOR = Function.getColorFromHex("#2F6FC4");
@@ -316,6 +318,8 @@ public class MatchState extends GameState {
 			List<Color> colors = new ArrayList<Color>();
 			((GroundAmmo) item).types.forEach(type -> colors.add(this.getColor(type)));
 			AmmoRenderer.render(g, colors, item.x, item.y);
+		} else if(item instanceof GroundPickup) {
+			PickupRenderer.render(g, ((GroundPickup) item).type, item.x, item.y);
 		}
 	}
 
@@ -391,7 +395,12 @@ public class MatchState extends GameState {
 	private void renderLife(Graphics2D g, LifeState life, int centerX, int bottom) {
 		int x = centerX - MatchState.BAR_WIDTH / 2;
 		MatchState.renderBar(g, x, bottom - 12, 12, (double) life.hp / this.match.getConfig().playerHp.get(), Color.WHITE);
-		MatchState.renderBar(g, x, bottom - 20, 5, (double) life.shield / Math.max(1, this.match.getConfig().maximumShield.get()), MatchState.SHIELD_COLOR);
+		if(life.isUnbreakable()) {
+			// The time that is left. The normal shield comes back after it.
+			MatchState.renderBar(g, x, bottom - 20, 5, life.unbreakableLeft / this.match.getConfig().unbreakableShieldDuration.get(), MatchState.UNBREAKABLE_SHIELD_COLOR);
+		} else {
+			MatchState.renderBar(g, x, bottom - 20, 5, (double) life.shield / Math.max(1, this.match.getConfig().maximumShield.get()), PickupRenderer.SHIELD_COLOR);
+		}
 	}
 
 	// progress: from 0 to 1

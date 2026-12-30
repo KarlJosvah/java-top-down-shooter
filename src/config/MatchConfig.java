@@ -89,6 +89,12 @@ public class MatchConfig extends Config {
 	public final Setting<Integer> dropsMin = this.addInt("drops.per-destructible-min", 1, 0, 20, "Minimum items dropped by a destructible");
 	public final Setting<Integer> dropsMax = this.addInt("drops.per-destructible-max", 2, 0, 20, "Maximum items dropped by a destructible");
 	public final Setting<Double> dropsAmmoWeight = this.addDouble("drops.ammo-weight", 110, 0, 10000, "How often an ammo batch is found, compared to the other items. The guns have their own weights.");
+	public final Setting<Double> dropsHealWeight = this.addDouble("drops.heal-weight", 50, 0, 10000, "How often a heal is found, compared to the other items");
+	public final Setting<Double> dropsShieldWeight = this.addDouble("drops.shield-weight", 35, 0, 10000, "How often a full shield is found, compared to the other items");
+	public final Setting<Double> dropsUnbreakableShieldWeight = this.addDouble("drops.unbreakable-shield-weight", 10, 0, 10000, "How often an unbreakable shield is found, compared to the other items");
+	public final Setting<Integer> healAmount = this.addInt("drops.heal-amount", 40, 1, 10000, "HP given by a heal, up to player.hp");
+	public final Setting<Double> unbreakableShieldDuration = this.addDouble("drops.unbreakable-shield-duration", 5, 0.1, 600, "Seconds that an unbreakable shield lasts");
+	public final Setting<Double> dropsCollectDistance = this.addDouble("drops.collect-distance", 40, 10, 500, "How close a player must be to collect a heal or a shield, in pixels");
 	public final Setting<Double> dropsLifetime = this.addDouble("drops.lifetime", 60, 1, 3600, "Seconds before something on the ground disappears");
 
 	public final Setting<Boolean> deathDropGuns = this.addBoolean("death.drop-guns", true, "Drop guns on death");

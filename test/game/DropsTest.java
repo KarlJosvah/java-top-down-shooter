@@ -69,11 +69,16 @@ public class DropsTest {
 		assertEquals(30000, items.size(), 400);
 		Map<GunType, Integer> guns = new EnumMap<GunType, Integer>(GunType.class);
 		items.stream().filter(item -> item instanceof GroundGun).forEach(item -> guns.merge(((GroundGun) item).type, 1, Integer::sum));
-		// The guns have 82 together, and the ammo 110
-		assertEquals(items.size() * 82 / 192.0, guns.values().stream().mapToInt(number -> number).sum(), 400);
-		assertEquals(items.size() * 20 / 192.0, guns.get(GunType.SMG), 250);
-		assertEquals(items.size() * 8 / 192.0, guns.get(GunType.MACHINE_GUN), 200);
+		// The guns have 82 together, the ammo 110, the heals 50, the shields 35 and the unbreakable ones 10
+		assertEquals(items.size() * 82 / 287.0, guns.values().stream().mapToInt(number -> number).sum(), 400);
+		assertEquals(items.size() * 20 / 287.0, guns.get(GunType.SMG), 250);
+		assertEquals(items.size() * 8 / 287.0, guns.get(GunType.MACHINE_GUN), 200);
 		assertEquals(null, guns.get(GunType.SNIPER));
+		Map<PickupType, Integer> pickups = new EnumMap<PickupType, Integer>(PickupType.class);
+		items.stream().filter(item -> item instanceof GroundPickup).forEach(item -> pickups.merge(((GroundPickup) item).type, 1, Integer::sum));
+		assertEquals(items.size() * 50 / 287.0, pickups.get(PickupType.HEAL), 300);
+		assertEquals(items.size() * 35 / 287.0, pickups.get(PickupType.SHIELD), 250);
+		assertEquals(items.size() * 10 / 287.0, pickups.get(PickupType.UNBREAKABLE_SHIELD), 150);
 	}
 
 	@Test
@@ -99,6 +104,9 @@ public class DropsTest {
 
 	@Test
 	public void extremeSettingsWork() {
+		this.config.save(this.config.dropsHealWeight, 0.0);
+		this.config.save(this.config.dropsShieldWeight, 0.0);
+		this.config.save(this.config.dropsUnbreakableShieldWeight, 0.0);
 		this.config.save(this.config.ammoCategoriesMax, 20);
 		this.config.save(this.config.ammoCategoriesMin, 20);
 		for(GunType type: GunType.values()) {

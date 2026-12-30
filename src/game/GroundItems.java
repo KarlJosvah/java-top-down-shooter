@@ -13,7 +13,7 @@ import java.util.LinkedHashMap;
 import config.GunType;
 import config.MatchConfig;
 
-// Host side: the guns and the ammo that lie on the map
+// Host side: everything that lies on the map
 class GroundItems {
 	// Around their center, in pixels
 	static final double RADIUS = 25;
@@ -32,6 +32,17 @@ class GroundItems {
 		}
 	}
 
+	// Something that can be found, and how often
+	private static class Drop {
+		private final double weight;
+		private final Runnable adding;
+
+		private Drop(double weight, Runnable adding) {
+			this.weight = weight;
+			this.adding = adding;
+		}
+	}
+
 	private final MatchConfig config;
 	private final Random random;
 	private final Map<Integer, Entry> entries = new LinkedHashMap<Integer, Entry>();
@@ -47,19 +58,21 @@ class GroundItems {
 	void tick(double elapsedSecond, Collection<Player> players) {
 		this.entries.values().forEach(entry -> entry.secondsLeft -= elapsedSecond);
 		this.entries.values().removeIf(entry -> entry.secondsLeft <= 0);
-		for(Entry entry: this.entries.values()) {
-			if(entry.ammo != null) {
-				this.collect(entry, players);
-			}
-		}
-		this.entries.values().removeIf(entry -> entry.ammo != null && entry.ammo.isEmpty());
+		this.entries.values().removeIf(entry -> this.collect(entry, players));
 	}
 
-	// The closest player first. What it cannot use stays for the others.
-	private void collect(Entry entry, Collection<Player> players) {
+	// Returns true if nothing is left. The closest player first: what it cannot use stays for the others.
+	private boolean collect(Entry entry, Collection<Player> players) {
+		if(entry.gun != null) {
+			return false;
+		}
+		double distance = (entry.ammo != null ? this.config.ammoCollectDistance : this.config.dropsCollectDistance).get();
 		List<Player> near = new ArrayList<Player>(players);
-		near.removeIf(player -> player.getLife().isDead() || GroundItems.getDistance(entry.item, player) > this.config.ammoCollectDistance.get());
+		near.removeIf(player -> player.getLife().isDead() || GroundItems.getDistance(entry.item, player) > distance);
 		near.sort(Comparator.comparingDouble(player -> GroundItems.getDistance(entry.item, player)));
+		if(entry.ammo == null) {
+			return near.stream().anyMatch(player -> player.use(((GroundPickup) entry.item).type));
+		}
 		int oldSize = entry.ammo.size();
 		for(Player player: near) {
 			entry.ammo.entrySet().removeIf(ammo -> player.addAmmo(ammo.getKey(), ammo.getValue()));
@@ -67,6 +80,7 @@ class GroundItems {
 		if(!entry.ammo.isEmpty() && entry.ammo.size() < oldSize) {
 			entry.item = new GroundAmmo(entry.item.id, new ArrayList<GunType>(entry.ammo.keySet()), entry.item.x, entry.item.y);
 		}
+		return entry.ammo.isEmpty();
 	}
 
 	private Entry add(GroundItem item) {
@@ -86,6 +100,10 @@ class GroundItems {
 		this.add(new GroundAmmo(++this.lastId, new ArrayList<GunType>(sorted.keySet()), x, y)).ammo = sorted;
 	}
 
+	void addPickup(PickupType type, double x, double y) {
+		this.add(new GroundPickup(++this.lastId, type, x, y));
+	}
+
 	// What a destroyed destructible leaves. x and y: its center
 	void addDrops(double x, double y) {
 		int minimum = this.config.dropsMin.get();
@@ -99,26 +117,28 @@ class GroundItems {
 		}
 	}
 
-	// The chance of each item is its weight, compared to the total of all of them
-	// TODO Phase 5: also the heals, shields and accessories
+	// The chance of each item is its weight, compared to the total of all of them. Without any weight, nothing is dropped.
+	// TODO Phase 5: also the accessories
 	private void addDrop(double x, double y) {
-		List<GunType> ammoTypes = this.getAmmoTypes();
-		double ammoWeight = ammoTypes.isEmpty() ? 0 : this.config.dropsAmmoWeight.get();
-		double total = ammoWeight;
+		List<Drop> drops = new ArrayList<Drop>();
 		for(GunType type: GunType.values()) {
-			total += this.config.getGun(type).dropWeight.get();
+			drops.add(new Drop(this.config.getGun(type).dropWeight.get(), () -> this.addGun(new Gun(this.config.getGun(type)).createNewState(), x, y)));
 		}
-		double left = this.random.nextDouble() * total;
-		for(GunType type: GunType.values()) {
-			left -= this.config.getGun(type).dropWeight.get();
+		List<GunType> ammoTypes = this.getAmmoTypes();
+		if(!ammoTypes.isEmpty()) {
+			drops.add(new Drop(this.config.dropsAmmoWeight.get(), () -> this.addAmmo(this.createBatch(ammoTypes), x, y)));
+		}
+		drops.add(new Drop(this.config.dropsHealWeight.get(), () -> this.addPickup(PickupType.HEAL, x, y)));
+		drops.add(new Drop(this.config.dropsShieldWeight.get(), () -> this.addPickup(PickupType.SHIELD, x, y)));
+		drops.add(new Drop(this.config.dropsUnbreakableShieldWeight.get(), () -> this.addPickup(PickupType.UNBREAKABLE_SHIELD, x, y)));
+
+		double left = this.random.nextDouble() * drops.stream().mapToDouble(drop -> drop.weight).sum();
+		for(Drop drop: drops) {
+			left -= drop.weight;
 			if(left < 0) {
-				this.addGun(new Gun(this.config.getGun(type)).createNewState(), x, y);
+				drop.adding.run();
 				return;
 			}
-		}
-		// Without any weight, nothing is dropped
-		if(ammoWeight > 0) {
-			this.addAmmo(this.createBatch(ammoTypes), x, y);
 		}
 	}
 

@@ -19,6 +19,8 @@ public class PlayerRenderer {
 	private static final Color BORDER_COLOR = Function.getColorFromHex("#141414");
 	private static final float IMMUNE_ALPHA = 0.45f;
 	private static final Stroke BORDER_STROKE = new BasicStroke(2);
+	// Half of it is under the player
+	private static final Stroke OUTLINE_STROKE = new BasicStroke(9, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
 
 	// Shape facing right, for a radius of 1. Its corners go a bit out of the circle used for the walls.
 	private static final double BACK_X = -1;
@@ -33,17 +35,22 @@ public class PlayerRenderer {
 		return PlayerRenderer.POINT_X * player.getRadius();
 	}
 
-	// Translucent while it cannot be hurt after a spawn
+	// Translucent while it cannot be hurt after a spawn, with a blue outline for an unbreakable shield
 	public static void render(Graphics2D g, Player player, Color color, double tickProgress) {
 		Composite oldComposite = g.getComposite();
 		if(player.getLife().isImmune()) {
 			g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, PlayerRenderer.IMMUNE_ALPHA));
 		}
-		PlayerRenderer.render(g, player.getX(tickProgress), player.getY(tickProgress), player.getRadius(), player.getAngle(), color);
+		PlayerRenderer.render(g, player.getX(tickProgress), player.getY(tickProgress), player.getRadius(), player.getAngle(), color, player.getLife().isUnbreakable() ? PickupRenderer.SHIELD_COLOR : null);
 		g.setComposite(oldComposite);
 	}
 
 	public static void render(Graphics2D g, double x, double y, double radius, double angle, Color color) {
+		PlayerRenderer.render(g, x, y, radius, angle, color, null);
+	}
+
+	// outline: null for none
+	private static void render(Graphics2D g, double x, double y, double radius, double angle, Color color, Color outline) {
 		Path2D shape = new Path2D.Double();
 		shape.moveTo(PlayerRenderer.BACK_X, -PlayerRenderer.HALF_HEIGHT);
 		shape.lineTo(PlayerRenderer.FRONT_X, -PlayerRenderer.HALF_HEIGHT);
@@ -59,6 +66,11 @@ public class PlayerRenderer {
 		shape.transform(transform);
 
 		Stroke oldStroke = g.getStroke();
+		if(outline != null) {
+			g.setColor(outline);
+			g.setStroke(PlayerRenderer.OUTLINE_STROKE);
+			g.draw(shape);
+		}
 		g.setColor(color);
 		g.fill(shape);
 		g.setColor(PlayerRenderer.BORDER_COLOR);

@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import game.GroundGun;
 import game.GroundAmmo;
 import game.GroundItem;
+import game.GroundPickup;
 
 import config.GunType;
 
@@ -17,6 +18,7 @@ import config.GunType;
 class GroundItemList extends Message {
 	private static final int GUN = 0;
 	private static final int AMMO = 1;
+	private static final int PICKUP = 2;
 
 	private final List<GroundItem> items;
 
@@ -39,6 +41,9 @@ class GroundItemList extends Message {
 			if(item instanceof GroundGun) {
 				output.writeByte(GroundItemList.GUN);
 				output.writeByte(((GroundGun) item).type.ordinal());
+			} else if(item instanceof GroundPickup) {
+				output.writeByte(GroundItemList.PICKUP);
+				output.writeByte(((GroundPickup) item).type.ordinal());
 			} else {
 				List<GunType> types = ((GroundAmmo) item).types;
 				output.writeByte(GroundItemList.AMMO);
@@ -67,6 +72,8 @@ class GroundItemList extends Message {
 					types.add(Protocol.readGunType(input));
 				}
 				items.add(new GroundAmmo(id, types, x, y));
+			} else if(kind == GroundItemList.PICKUP) {
+				items.add(new GroundPickup(id, Protocol.readPickupType(input), x, y));
 			} else {
 				throw new IOException("unknown item " + kind);
 			}

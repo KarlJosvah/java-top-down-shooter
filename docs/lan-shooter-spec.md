@@ -206,6 +206,12 @@ When throwable or bonus / malus slots are full, matching items cannot be collect
 
 Dropped items are removed after a set time.
 
+**Heal and shields:**
+- Used at once by walking on them. When several players are close enough, the closest one who needs it gets it.
+- A heal stays on the map for a player with full HP, and so does a shield refill for a full shield.
+- An unbreakable shield absorbs every hit completely: no HP or shield is lost, and the shooter gets no damage. The hit still pushes the player and shows its arrow.
+- Taking another unbreakable shield starts its time again, without adding to it.
+
 **Destructible drops:**
 - Each destroyed destructible drops 1–2 things.
 - An ammo batch (2–3 gun categories) counts as one thing.
@@ -263,7 +269,7 @@ All are temporary and come in two types:
 | Gun | Low-poly shape, distinct color per category |
 | Heal | Green orb |
 | Ammo | Rectangle in the color of its gun category |
-| Shield | Blue hexagon |
+| Shield | Blue hexagon, with a second one around it for the unbreakable shield |
 | Throwable | Diamond, distinct color per type |
 | Gun accessory | Basic low-poly shape in yellow (yellow is reserved for accessories) |
 | Instant bonus / malus | Its icon from 7.2 |
@@ -301,7 +307,7 @@ All are temporary and come in two types:
 |---|---|---|
 | Gun slots (2) | Bottom center, horizontal | Pistol by default, second slot empty. Gun silhouettes, each showing its ammo. |
 | HP bar | Above gun slots, same total width | White for remaining HP, translucent grey otherwise. |
-| Shield bar | Small bar above HP bar | Blue for remaining shield, translucent grey otherwise. |
+| Shield bar | Small bar above HP bar | Blue for remaining shield, translucent grey otherwise. Light blue for the time left of an unbreakable shield. |
 | Throwable slots (2) | Left of gun slots, vertical, same height | Up to 2 kinds, 5 throwables in total. |
 | Throwable bonus / malus inventory (6) | Bottom left, vertical | Keys 1–6. |
 | Active effects | Top center, horizontal | Current bonuses and maluses. A translucent grey pie over each icon shows the remaining duration and depletes as time runs out. |
@@ -350,7 +356,7 @@ The **host's config governs the match** and is sent to players when they join. O
 | `switching` | Gun switch cooldown (0.3 s), pickup distance (60 pixels) |
 | `accessories` (per accessory) | Strength, compatible gun categories |
 | `ammo` | Categories per batch (2–3), auto-collect distance (40 pixels) |
-| `drops` | Items per destructible (1–2), weight for every item type and variant (the guns have theirs in `guns`), dropped-item lifetime, heal amount, unbreakable shield duration |
+| `drops` | Items per destructible (1–2), weight for every item type and variant (the guns have theirs in `guns`), dropped-item lifetime, heal amount (40 HP), unbreakable shield duration (5 s), collect distance of heals and shields (40 pixels) |
 | `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (1–6, default 1), drop throwables (off), recent hit window that makes a menu respawn count as a death (5 s) |
 | `inventory` | Starting gun (pistol), gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6) |
 | `throwables` (per item) | Damage, blast radius, throw range, flight speed, fuse or lifetime, flash duration, tone pitch and length |
