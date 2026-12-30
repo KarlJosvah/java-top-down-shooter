@@ -1,7 +1,11 @@
 package game;
 
+import java.util.Set;
+import java.util.EnumSet;
+
 import config.GunType;
 import config.MatchConfig;
+import config.AccessoryType;
 
 // The guns that a player holds: at most one of each category. Without any, the player is unarmed.
 class GunSlots {
@@ -21,7 +25,7 @@ class GunSlots {
 	}
 
 	private Gun createGun(GunType type) {
-		return new Gun(this.config.getGun(type));
+		return new Gun(this.config, type);
 	}
 
 	private Gun createGun(GunState state) {
@@ -85,22 +89,56 @@ class GunSlots {
 		}
 	}
 
-	// Only the host calls it. Returns false if the player does not hold a gun of this category
-	boolean addAmmo(GunType type, int nbBullets) {
+	private Gun findGun(GunType type) {
 		for(Gun gun: this.guns) {
 			if(gun != null && gun.getSettings().type == type) {
-				gun.addAmmo(nbBullets);
+				return gun;
+			}
+		}
+		return null;
+	}
+
+	// Only the host calls it. Returns false if the player does not hold a gun of this category
+	boolean addAmmo(GunType type, int nbBullets) {
+		Gun gun = this.findGun(type);
+		if(gun == null) {
+			return false;
+		}
+		gun.addAmmo(nbBullets);
+		return true;
+	}
+
+	// Only the host calls it. The selected gun first. Returns false if no gun can have it.
+	boolean addAccessory(AccessoryType type) {
+		for(int i = 0; i < this.guns.length; i++) {
+			Gun gun = this.guns[(this.selected + i) % this.guns.length];
+			if(gun != null && gun.addAccessory(type)) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	// Only the host calls it. Returns what stays on the ground: the same gun without its ammo if the player already has one,
-	// nothing (null) if there was an empty slot, else the selected gun, which is replaced.
+	// Returns those that this gun did not take
+	private static Set<AccessoryType> giveAccessories(Gun gun, Set<AccessoryType> accessories) {
+		Set<AccessoryType> result = EnumSet.noneOf(AccessoryType.class);
+		for(AccessoryType type: accessories) {
+			if(!gun.addAccessory(type)) {
+				result.add(type);
+			}
+		}
+		return result;
+	}
+
+	// Only the host calls it. Returns what stays on the ground:
+	// - the same gun, without its ammo and the accessories that were missing, if the player already has one
+	// - nothing (null) if there was an empty slot
+	// - else the selected gun, which is replaced, with only the accessories that the new one does not take
 	GunState pickUp(GunState found) {
-		if(this.addAmmo(found.type, found.magazine + found.ammo)) {
-			return found.withoutAmmo();
+		Gun same = this.findGun(found.type);
+		if(same != null) {
+			same.addAmmo(found.magazine + found.ammo);
+			return found.withoutAmmo().withAccessories(GunSlots.giveAccessories(same, found.accessories));
 		}
 		for(int i = 0; i < this.guns.length; i++) {
 			if(this.guns[i] == null) {
@@ -111,9 +149,11 @@ class GunSlots {
 				return null;
 			}
 		}
-		GunState result = this.guns[this.selected].createDroppedState();
+		Gun old = this.guns[this.selected];
+		Set<AccessoryType> accessories = old.getState().accessories;
+		old.removeAccessories();
 		this.guns[this.selected] = this.createGun(found);
-		return result;
+		return old.createDroppedState().withAccessories(GunSlots.giveAccessories(this.guns[this.selected], accessories));
 	}
 
 // ======================================================================================================================================================

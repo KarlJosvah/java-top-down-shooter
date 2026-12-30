@@ -155,15 +155,19 @@ The circle of the reticle shows the current spread at the distance of the cursor
 
 ### 5.2 Gun Accessories
 Accessories improve a gun's specs:
-- Red aiming line
+- Red aiming line: up to the first wall or destructible, at most as far as the range of the gun. It replaces the white line, and only the player sees it.
 - Faster reload
 - Bigger magazine
-- Better handling stability
+- Better handling stability: less recoil
 - Scope (several levels), which lets the player zoom the top-down view in and out with Ctrl + scroll
+
+**Collecting:** walking on an accessory puts it on the selected gun, or else on the other one. It stays on the ground if neither can have it. A gun can only have one of each kind.
+
+**Dropping:** a gun dropped by its player keeps its accessories. Pressing **F** on a gun of a category the player already holds also takes the accessories that are missing on theirs.
 
 **Compatibility:** some accessories only work on certain gun categories. These restrictions are set in the config file.
 
-**Replacing a gun:** accessories carry over to the new gun if it supports them. Incompatible ones are dropped on the ground.
+**Replacing a gun:** accessories carry over to the new gun if it supports them. The others, incompatible or already on the new gun, are dropped on the ground. Bullets that no longer fit in the old magazine stay with the old gun.
 
 ### 5.3 Switching and Pickup
 - Replacing a gun discards the old gun **and all ammo of its category**, dropping it for others to collect.
@@ -305,7 +309,7 @@ All are temporary and come in two types:
 
 | Element | Position | Details |
 |---|---|---|
-| Gun slots (2) | Bottom center, horizontal | Pistol by default, second slot empty. Gun silhouettes, each showing its ammo. |
+| Gun slots (2) | Bottom center, horizontal | Pistol by default, second slot empty. Gun silhouettes, each showing its ammo and accessories. |
 | HP bar | Above gun slots, same total width | White for remaining HP, translucent grey otherwise. |
 | Shield bar | Small bar above HP bar | Blue for remaining shield, translucent grey otherwise. Light blue for the time left of an unbreakable shield. |
 | Throwable slots (2) | Left of gun slots, vertical, same height | Up to 2 kinds, 5 throwables in total. |
@@ -354,9 +358,9 @@ The **host's config governs the match** and is sent to players when they join. O
 | `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), size of the visible area, camera limits, zoom per scope level |
 | `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, maximum recoil, recoil recovery, pellet count, hold to fire, starting ammo, color, drop weight, amount per ammo batch |
 | `switching` | Gun switch cooldown (0.3 s), pickup distance (60 pixels) |
-| `accessories` (per accessory) | Strength, compatible gun categories |
+| `accessories` (per accessory) | Strength, compatible gun categories, drop weight |
 | `ammo` | Categories per batch (2–3), auto-collect distance (40 pixels) |
-| `drops` | Items per destructible (1–2), weight for every item type and variant (the guns have theirs in `guns`), dropped-item lifetime, heal amount (40 HP), unbreakable shield duration (5 s), collect distance of heals and shields (40 pixels) |
+| `drops` | Items per destructible (1–2), weight for every item type and variant (the guns and accessories have theirs in their own sections), dropped-item lifetime, heal amount (40 HP), unbreakable shield duration (5 s), collect distance of heals, shields and accessories (40 pixels) |
 | `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (1–6, default 1), drop throwables (off), recent hit window that makes a menu respawn count as a death (5 s) |
 | `inventory` | Starting gun (pistol), gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6) |
 | `throwables` (per item) | Damage, blast radius, throw range, flight speed, fuse or lifetime, flash duration, tone pitch and length |

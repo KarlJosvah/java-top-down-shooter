@@ -24,6 +24,7 @@ import game.GroundGun;
 import game.GroundAmmo;
 import game.GroundItem;
 import game.GroundPickup;
+import game.GroundAccessory;
 import game.PickupType;
 import game.GunSlotsState;
 import game.LifeState;
@@ -37,6 +38,7 @@ import game.PlayerState;
 
 import config.GunType;
 import config.MatchConfig;
+import config.AccessoryType;
 
 public class ProtocolTest {
 	private static InputMessage createInputs() {
@@ -44,7 +46,7 @@ public class ProtocolTest {
 	}
 
 	private static SnapshotMessage createSnapshot() {
-		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0}, new GunSlotsState(new GunState[] {null, new GunState(GunType.SMG, 7, 50, 0.1, 0.2, 2.3, true)}, 1, 0.15), new LifeState(150, 12, 3.5, 1.5, 2.5, 4, 6, 0.75), 1.1, -2.2);
+		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0}, new GunSlotsState(new GunState[] {null, new GunState(GunType.SMG, 7, 50, 0.1, 0.2, 2.3, true, List.of(AccessoryType.STABILITY, AccessoryType.FAST_RELOAD))}, 1, 0.15), new LifeState(150, 12, 3.5, 1.5, 2.5, 4, 6, 0.75), 1.1, -2.2);
 		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5, true, false, 5), 4, new Snapshot.Position(10, 20, 0.5, false, true, 63)), List.of(new Shot(3, 44, 6, GunType.SNIPER, 1.5, 2.5, 0.25, 4.5)), List.of(new Hit(3, 44, 2, 7, 12.5))));
 	}
 
@@ -108,7 +110,7 @@ public class ProtocolTest {
 		assertEquals(null, guns.getGun(0));
 		assertEquals(0.15, guns.switchLeft, 0);
 		GunState gun = guns.getSelectedGun();
-		assertEquals("SMG 7 50 0.1 0.2 2.3 true", gun.type + " " + gun.magazine + " " + gun.ammo + " " + gun.cooldown + " " + gun.reloadLeft + " " + gun.recoil + " " + gun.wasTriggerHeld);
+		assertEquals("SMG 7 50 0.1 0.2 2.3 true [FAST_RELOAD, STABILITY]", gun.type + " " + gun.magazine + " " + gun.ammo + " " + gun.cooldown + " " + gun.reloadLeft + " " + gun.recoil + " " + gun.wasTriggerHeld + " " + gun.accessories);
 		Shot shot = snapshot.getShots().get(0);
 		assertEquals("3 44 6 SNIPER 1.5 2.5 0.25 4.5", shot.shooterId + " " + shot.inputNumber + " " + shot.tick + " " + shot.gun + " " + shot.x + " " + shot.y + " " + shot.angle + " " + shot.spread);
 		Hit hit = snapshot.getHits().get(0);
@@ -139,13 +141,15 @@ public class ProtocolTest {
 		}
 		DestructibleState change = ((DestructibleChange) Protocol.decode(Protocol.encode(new DestructibleChange(new DestructibleState(199, 3, 50))))).getState();
 		assertEquals("199 3 50", change.x + " " + change.y + " " + change.hp);
-		List<GroundItem> items = ((GroundItemList) Protocol.decode(Protocol.encode(new GroundItemList(List.of(new GroundGun(5, GunType.SNIPER, 10.5, 20), new GroundAmmo(6, List.of(GunType.SMG, GunType.SHOTGUN), 1, 2.5), new GroundPickup(7, PickupType.UNBREAKABLE_SHIELD, 3, 4)))))).getItems();
+		List<GroundItem> items = ((GroundItemList) Protocol.decode(Protocol.encode(new GroundItemList(List.of(new GroundGun(5, GunType.SNIPER, List.of(AccessoryType.AIMING_LINE), 10.5, 20), new GroundAmmo(6, List.of(GunType.SMG, GunType.SHOTGUN), 1, 2.5), new GroundPickup(7, PickupType.UNBREAKABLE_SHIELD, 3, 4), new GroundAccessory(8, AccessoryType.BIG_MAGAZINE, 5, 6)))))).getItems();
 		GroundGun gun2 = (GroundGun) items.get(0);
 		GroundAmmo ammo = (GroundAmmo) items.get(1);
 		GroundPickup pickup = (GroundPickup) items.get(2);
 		assertEquals("7 UNBREAKABLE_SHIELD 3.0 4.0", pickup.id + " " + pickup.type + " " + pickup.x + " " + pickup.y);
+		GroundAccessory accessory = (GroundAccessory) items.get(3);
+		assertEquals("8 BIG_MAGAZINE 5.0 6.0", accessory.id + " " + accessory.type + " " + accessory.x + " " + accessory.y);
 		assertEquals("6 [SMG, SHOTGUN] 1.0 2.5", ammo.id + " " + ammo.types + " " + ammo.x + " " + ammo.y);
-		assertEquals("5 SNIPER 10.5 20.0", gun2.id + " " + gun2.type + " " + gun2.x + " " + gun2.y);
+		assertEquals("5 SNIPER [AIMING_LINE] 10.5 20.0", gun2.id + " " + gun2.type + " " + gun2.accessories + " " + gun2.x + " " + gun2.y);
 		for(MatchEnd.Reason reason: MatchEnd.Reason.values()) {
 			assertEquals(reason, ((MatchEnd) Protocol.decode(Protocol.encode(new MatchEnd(reason)))).getReason());
 		}
@@ -189,7 +193,7 @@ public class ProtocolTest {
 
 	@Test
 	public void cutOrTooLongMessagesAreRefused() {
-		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2), new PlayerRespawned(1), new DestructibleChange(new DestructibleState(1, 2, 3)), new MatchEnd(MatchEnd.Reason.HOST_QUIT), new GroundItemList(List.of(new GroundGun(1, GunType.SMG, 2, 3), new GroundAmmo(2, List.of(GunType.SMG), 2, 3), new GroundPickup(3, PickupType.HEAL, 2, 3))), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
+		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2), new PlayerRespawned(1), new DestructibleChange(new DestructibleState(1, 2, 3)), new MatchEnd(MatchEnd.Reason.HOST_QUIT), new GroundItemList(List.of(new GroundGun(1, GunType.SMG, 2, 3), new GroundAmmo(2, List.of(GunType.SMG), 2, 3), new GroundPickup(3, PickupType.HEAL, 2, 3), new GroundAccessory(4, AccessoryType.STABILITY, 2, 3))), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
 			byte[] bytes = Protocol.encode(message);
 			for(int length = 0; length < bytes.length; length++) {
 				ProtocolTest.checkRefused(Arrays.copyOf(bytes, length));

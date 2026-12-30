@@ -5,11 +5,12 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
+import config.GunType;
 import config.MatchConfig;
 
 public class GunTest {
 	private final MatchConfig config = new MatchConfig();
-	private final Gun gun = new Gun(this.config.pistol);
+	private final Gun gun = new Gun(this.config, GunType.PISTOL);
 
 	// Returns the number of shots. click: presses again at each tick, else the button stays held
 	private int shoot(int nbTicks, boolean click) {
@@ -87,7 +88,7 @@ public class GunTest {
 	@Test
 	public void lastReloadCanBePartial() {
 		this.config.save(this.config.pistol.startingAmmo, 5);
-		Gun small = new Gun(this.config.pistol);
+		Gun small = new Gun(this.config, GunType.PISTOL);
 		int nbShots = 0;
 		for(int i = 0; i < 1000; i++) {
 			nbShots += small.tick(Match.TICK_SECOND, i % 2 == 0, false) ? 1 : 0;
@@ -98,7 +99,7 @@ public class GunTest {
 	@Test
 	public void copiedGunContinuesTheSame() {
 		this.shoot(231, true);
-		Gun copy = new Gun(this.config.pistol);
+		Gun copy = new Gun(this.config, GunType.PISTOL);
 		copy.setState(this.gun.getState());
 		for(int i = 0; i < 500; i++) {
 			assertEquals(this.gun.tick(Match.TICK_SECOND, i % 3 == 0, i % 100 == 0), copy.tick(Match.TICK_SECOND, i % 3 == 0, i % 100 == 0));

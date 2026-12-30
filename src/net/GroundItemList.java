@@ -11,6 +11,7 @@ import game.GroundGun;
 import game.GroundAmmo;
 import game.GroundItem;
 import game.GroundPickup;
+import game.GroundAccessory;
 
 import config.GunType;
 
@@ -19,6 +20,7 @@ class GroundItemList extends Message {
 	private static final int GUN = 0;
 	private static final int AMMO = 1;
 	private static final int PICKUP = 2;
+	private static final int ACCESSORY = 3;
 
 	private final List<GroundItem> items;
 
@@ -41,9 +43,13 @@ class GroundItemList extends Message {
 			if(item instanceof GroundGun) {
 				output.writeByte(GroundItemList.GUN);
 				output.writeByte(((GroundGun) item).type.ordinal());
+				Protocol.writeAccessories(output, ((GroundGun) item).accessories);
 			} else if(item instanceof GroundPickup) {
 				output.writeByte(GroundItemList.PICKUP);
 				output.writeByte(((GroundPickup) item).type.ordinal());
+			} else if(item instanceof GroundAccessory) {
+				output.writeByte(GroundItemList.ACCESSORY);
+				output.writeByte(((GroundAccessory) item).type.ordinal());
 			} else {
 				List<GunType> types = ((GroundAmmo) item).types;
 				output.writeByte(GroundItemList.AMMO);
@@ -64,7 +70,7 @@ class GroundItemList extends Message {
 			double y = Protocol.checkFinite(input.readFloat());
 			int kind = input.readUnsignedByte();
 			if(kind == GroundItemList.GUN) {
-				items.add(new GroundGun(id, Protocol.readGunType(input), x, y));
+				items.add(new GroundGun(id, Protocol.readGunType(input), Protocol.readAccessories(input), x, y));
 			} else if(kind == GroundItemList.AMMO) {
 				List<GunType> types = new ArrayList<GunType>();
 				int nbTypes = input.readUnsignedByte();
@@ -74,6 +80,8 @@ class GroundItemList extends Message {
 				items.add(new GroundAmmo(id, types, x, y));
 			} else if(kind == GroundItemList.PICKUP) {
 				items.add(new GroundPickup(id, Protocol.readPickupType(input), x, y));
+			} else if(kind == GroundItemList.ACCESSORY) {
+				items.add(new GroundAccessory(id, Protocol.readAccessoryType(input), x, y));
 			} else {
 				throw new IOException("unknown item " + kind);
 			}

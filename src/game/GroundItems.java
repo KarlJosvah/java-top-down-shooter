@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 
 import config.GunType;
 import config.MatchConfig;
+import config.AccessoryType;
 
 // Host side: everything that lies on the map
 class GroundItems {
@@ -70,6 +71,9 @@ class GroundItems {
 		List<Player> near = new ArrayList<Player>(players);
 		near.removeIf(player -> player.getLife().isDead() || GroundItems.getDistance(entry.item, player) > distance);
 		near.sort(Comparator.comparingDouble(player -> GroundItems.getDistance(entry.item, player)));
+		if(entry.item instanceof GroundAccessory) {
+			return near.stream().anyMatch(player -> player.addAccessory(((GroundAccessory) entry.item).type));
+		}
 		if(entry.ammo == null) {
 			return near.stream().anyMatch(player -> player.use(((GroundPickup) entry.item).type));
 		}
@@ -90,7 +94,7 @@ class GroundItems {
 	}
 
 	void addGun(GunState gun, double x, double y) {
-		this.add(new GroundGun(++this.lastId, gun.type, x, y)).gun = gun;
+		this.add(new GroundGun(++this.lastId, gun.type, gun.accessories, x, y)).gun = gun;
 	}
 
 	// ammo: number of bullets of each category
@@ -104,8 +108,11 @@ class GroundItems {
 		this.add(new GroundPickup(++this.lastId, type, x, y));
 	}
 
+	void addAccessory(AccessoryType type, double x, double y) {
+		this.add(new GroundAccessory(++this.lastId, type, x, y));
+	}
+
 	// What a dead player leaves: its guns, empty, and a part of all its ammo together
-	// TODO Phase 5: also the accessories, if death.drop-accessories is on
 	// TODO Phase 6: also the stored bonuses and maluses, and the throwables if death.drop-throwables is on
 	void addLoot(Player player) {
 		List<GunState> guns = new ArrayList<GunState>();
@@ -117,7 +124,7 @@ class GroundItems {
 				continue;
 			}
 			if(this.config.deathDropGuns.get()) {
-				guns.add(gun.withoutAmmo());
+				guns.add(this.config.deathDropAccessories.get() ? gun.withoutAmmo() : gun.withoutAmmo().withAccessories(Collections.emptySet()));
 			}
 			int nbBullets = (int) Math.round((gun.magazine + gun.ammo) * this.config.deathAmmoPercentage.get() / 100);
 			if(nbBullets > 0) {
@@ -151,15 +158,17 @@ class GroundItems {
 	}
 
 	// The chance of each item is its weight, compared to the total of all of them. Without any weight, nothing is dropped.
-	// TODO Phase 5: also the accessories
 	private void addDrop(double x, double y) {
 		List<Drop> drops = new ArrayList<Drop>();
 		for(GunType type: GunType.values()) {
-			drops.add(new Drop(this.config.getGun(type).dropWeight.get(), () -> this.addGun(new Gun(this.config.getGun(type)).createNewState(), x, y)));
+			drops.add(new Drop(this.config.getGun(type).dropWeight.get(), () -> this.addGun(new Gun(this.config, type).createNewState(), x, y)));
 		}
 		List<GunType> ammoTypes = this.getAmmoTypes();
 		if(!ammoTypes.isEmpty()) {
 			drops.add(new Drop(this.config.dropsAmmoWeight.get(), () -> this.addAmmo(this.createBatch(ammoTypes), x, y)));
+		}
+		for(AccessoryType type: AccessoryType.values()) {
+			drops.add(new Drop(this.config.getAccessory(type).dropWeight.get(), () -> this.addAccessory(type, x, y)));
 		}
 		drops.add(new Drop(this.config.dropsHealWeight.get(), () -> this.addPickup(PickupType.HEAL, x, y)));
 		drops.add(new Drop(this.config.dropsShieldWeight.get(), () -> this.addPickup(PickupType.SHIELD, x, y)));
@@ -208,11 +217,26 @@ class GroundItems {
 		GunState left = player.pickUp(entry.gun);
 		if(left != null && left.type == entry.gun.type) {
 			entry.gun = left;
+			if(!left.accessories.equals(((GroundGun) entry.item).accessories)) {
+				entry.item = new GroundGun(id, left.type, left.accessories, entry.item.x, entry.item.y);
+			}
 			return;
 		}
 		this.entries.remove(id);
 		if(left != null) {
-			this.addGun(left, player.getX(), player.getY());
+			this.addReplaced(left, player);
+		}
+	}
+
+	// The gun, then under it the accessories that did not go on the new one. All where the player is: never in a wall.
+	private void addReplaced(GunState gun, Player player) {
+		double distance = gun.accessories.isEmpty() ? 0 : player.getRadius() / 2;
+		this.addGun(gun.withAccessories(Collections.emptySet()), player.getX(), player.getY() - distance);
+		double space = player.getRadius() * 1.6 / Math.max(2, gun.accessories.size());
+		double x = player.getX() - space * (gun.accessories.size() - 1) / 2;
+		for(AccessoryType type: gun.accessories) {
+			this.addAccessory(type, x, player.getY() + distance);
+			x += space;
 		}
 	}
 

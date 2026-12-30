@@ -2,6 +2,7 @@ package game;
 
 import config.GunType;
 import config.GunSettings;
+import config.AccessoryType;
 
 // Position in world pixels. For the walls and the destructibles, a player is a circle: turning never gets it stuck.
 public class Player {
@@ -150,7 +151,7 @@ public class Player {
 		this.push.set(state.pushX, state.pushY);
 	}
 
-	// Only the host calls the seven next ones
+	// Only the host calls the eight next ones
 	// See GunSlots
 	GunState pickUp(GunState found) {
 		return this.guns.pickUp(found);
@@ -164,6 +165,11 @@ public class Player {
 	// See GunSlots
 	boolean addAmmo(GunType type, int nbBullets) {
 		return this.guns.addAmmo(type, nbBullets);
+	}
+
+	// See GunSlots
+	boolean addAccessory(AccessoryType type) {
+		return this.guns.addAccessory(type);
 	}
 
 	// See Life

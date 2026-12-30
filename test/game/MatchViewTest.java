@@ -19,6 +19,7 @@ import org.junit.Test;
 
 import config.GunType;
 import config.MatchConfig;
+import config.AccessoryType;
 
 // A host and its players, with a simulated network between them
 public class MatchViewTest {
@@ -525,7 +526,7 @@ public class MatchViewTest {
 		String result = guns.selected + " " + guns.switchLeft;
 		for(int i = 0; i < guns.getNbSlots(); i++) {
 			GunState gun = guns.getGun(i);
-			result += gun == null ? ", -" : ", " + gun.type + " " + gun.magazine + " " + gun.ammo + " " + gun.cooldown + " " + gun.reloadLeft + " " + gun.recoil;
+			result += gun == null ? ", -" : ", " + gun.type + " " + gun.magazine + " " + gun.ammo + " " + gun.cooldown + " " + gun.reloadLeft + " " + gun.recoil + " " + gun.accessories;
 		}
 		return result;
 	}
@@ -630,5 +631,30 @@ public class MatchViewTest {
 		assertEquals("2 7*", MatchViewTest.describeList(link));
 		this.setGuns(link, 2, 10, 5, 50, 7, 1);
 		assertEquals("2 5 7*", MatchViewTest.describeList(link));
+	}
+
+	// Found while playing: the player only knows it later, but then calculates the same as the host again
+	@Test
+	public void accessoriesStayTheSameForTheHostOnABadNetwork() {
+		Link link = new Link(1);
+		link.minDelay = 2;
+		link.maxDelay = 8;
+		link.loss = 0.2;
+		this.config.save(this.config.pistol.recoil, 1.5);
+		this.playStill(50);
+		for(AccessoryType type: AccessoryType.values()) {
+			this.match.getGroundItems().addGun(new GunState(GunType.SMG, 30, 1000, 0, 0, 0, true), link.getHostPlayer().getX(), link.getHostPlayer().getY());
+			for(int i = 0; i < 600; i++) {
+				if(i == 100) {
+					this.match.getGroundItems().addAccessory(type, link.getHostPlayer().getX(), link.getHostPlayer().getY());
+				}
+				this.tickHost();
+				link.view.setGroundItems(this.match.createSnapshot(1, 0, null).getGroundItems());
+				GroundGun near = i == 20 ? link.view.getGunToPickUp() : null;
+				link.play(new PlayerInput(0, 0, 0, false, i < 500, i == 300, i == 60, false, near != null ? near.id : 0));
+			}
+			assertEquals(MatchViewTest.describe(link.getHostPlayer()), MatchViewTest.describe(link.view.getPlayer()));
+			assertTrue(MatchViewTest.describe(link.view.getPlayer()), MatchViewTest.describe(link.view.getPlayer()).contains(type.toString()));
+		}
 	}
 }

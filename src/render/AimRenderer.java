@@ -19,6 +19,8 @@ public class AimRenderer {
 	private static final Color LINE_START_COLOR = new Color(255, 255, 255, 200);
 	private static final Color LINE_END_COLOR = new Color(255, 255, 255, 0);
 	private static final Stroke LINE_STROKE = new BasicStroke(1.5f);
+	private static final Color RED_LINE_COLOR = new Color(255, 40, 40, 210);
+	private static final Stroke RED_LINE_STROKE = new BasicStroke(2);
 
 	private static final Color RETICLE_COLOR = Color.WHITE;
 	private static final Stroke RETICLE_STROKE = new BasicStroke(2);
@@ -46,6 +48,21 @@ public class AimRenderer {
 		g.setStroke(AimRenderer.LINE_STROKE);
 		g.draw(new Line2D.Double(startX, startY, cursor.getX(), cursor.getY()));
 		g.setPaint(oldPaint);
+		g.setStroke(oldStroke);
+	}
+
+	// In world pixels, for the aiming line of a gun: shows where a bullet without spread stops. length: from the center of the player
+	public static void renderRedLine(Graphics2D g, Player player, double angle, double length, double tickProgress) {
+		double start = PlayerRenderer.getPointDistance(player);
+		if(length <= start) {
+			return;
+		}
+		double x = player.getX(tickProgress);
+		double y = player.getY(tickProgress);
+		Stroke oldStroke = g.getStroke();
+		g.setColor(AimRenderer.RED_LINE_COLOR);
+		g.setStroke(AimRenderer.RED_LINE_STROKE);
+		g.draw(new Line2D.Double(x + Math.cos(angle) * start, y + Math.sin(angle) * start, x + Math.cos(angle) * length, y + Math.sin(angle) * length));
 		g.setStroke(oldStroke);
 	}
 

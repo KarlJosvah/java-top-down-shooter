@@ -69,6 +69,13 @@ public class MatchConfig extends Config {
 	public final GunSettings shotgun = this.addGun(new GunSettings(this, GunType.SHOTGUN, 320, 1100, 14, 10, 80, 1.2, false, 6, 2.4, 24, 8, 12, 4, 6, 6, "#F0605F", 17, 8));
 	public final GunSettings machineGun = this.addGun(new GunSettings(this, GunType.MACHINE_GUN, 800, 1400, 20, 15, 50, 11, true, 80, 4.5, 160, 1, 3, 0.8, 9, 6, "#E573B5", 8, 40));
 
+	private final Map<AccessoryType, AccessorySettings> accessories = new EnumMap<AccessoryType, AccessorySettings>(AccessoryType.class);
+	// Strength, its maximum and description, guns, drop weight
+	public final AccessorySettings aimingLine = this.addAccessory(new AccessorySettings(this, AccessoryType.AIMING_LINE, 100, 100, "length of the line, in percent of the range of the gun", "PISTOL, ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, SNIPER, MACHINE_GUN", 12));
+	public final AccessorySettings fastReload = this.addAccessory(new AccessorySettings(this, AccessoryType.FAST_RELOAD, 35, 100, "percentage of the reload time that is saved", "PISTOL, ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, SNIPER, SHOTGUN, MACHINE_GUN", 12));
+	public final AccessorySettings bigMagazine = this.addAccessory(new AccessorySettings(this, AccessoryType.BIG_MAGAZINE, 50, 1000, "percentage of bullets added to a full magazine", "PISTOL, ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, SHOTGUN", 12));
+	public final AccessorySettings stability = this.addAccessory(new AccessorySettings(this, AccessoryType.STABILITY, 40, 100, "percentage of the recoil that is removed", "ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, MACHINE_GUN", 12));
+
 	public final Setting<Double> switchCooldown = this.addDouble("switching.cooldown", 0.3, 0.05, 10, "Seconds before a player can shoot or switch again, after a switch, a drop or a pickup");
 	public final Setting<Double> pickupDistance = this.addDouble("switching.pickup-distance", 60, 10, 500, "How far a gun can be picked up, in pixels");
 
@@ -94,11 +101,11 @@ public class MatchConfig extends Config {
 	public final Setting<Double> dropsUnbreakableShieldWeight = this.addDouble("drops.unbreakable-shield-weight", 10, 0, 10000, "How often an unbreakable shield is found, compared to the other items");
 	public final Setting<Integer> healAmount = this.addInt("drops.heal-amount", 40, 1, 10000, "HP given by a heal, up to player.hp");
 	public final Setting<Double> unbreakableShieldDuration = this.addDouble("drops.unbreakable-shield-duration", 5, 0.1, 600, "Seconds that an unbreakable shield lasts");
-	public final Setting<Double> dropsCollectDistance = this.addDouble("drops.collect-distance", 40, 10, 500, "How close a player must be to collect a heal or a shield, in pixels");
+	public final Setting<Double> dropsCollectDistance = this.addDouble("drops.collect-distance", 40, 10, 500, "How close a player must be to collect a heal, a shield or an accessory, in pixels");
 	public final Setting<Double> dropsLifetime = this.addDouble("drops.lifetime", 60, 1, 3600, "Seconds before something on the ground disappears");
 
 	public final Setting<Boolean> deathDropGuns = this.addBoolean("death.drop-guns", true, "Drop guns on death");
-	public final Setting<Boolean> deathDropAccessories = this.addBoolean("death.drop-accessories", false, "Dropped guns keep their accessories");
+	public final Setting<Boolean> deathDropAccessories = this.addBoolean("death.drop-accessories", false, "The guns dropped on death keep their accessories");
 	public final Setting<Double> deathAmmoPercentage = this.addDouble("death.ammo-percentage", 50, 0, 100, "Percentage of ammo dropped on death");
 	public final Setting<Integer> deathEffectCount = this.addInt("death.bonus-malus-count", 1, 1, 6, "Number of stored bonuses / maluses dropped on death");
 	public final Setting<Boolean> deathDropThrowables = this.addBoolean("death.drop-throwables", false, "Drop throwables on death");
@@ -127,6 +134,15 @@ public class MatchConfig extends Config {
 	private GunSettings addGun(GunSettings gun) {
 		this.guns.put(gun.type, gun);
 		return gun;
+	}
+
+	private AccessorySettings addAccessory(AccessorySettings accessory) {
+		this.accessories.put(accessory.type, accessory);
+		return accessory;
+	}
+
+	public AccessorySettings getAccessory(AccessoryType type) {
+		return this.accessories.get(type);
 	}
 
 	public GunSettings getGun(GunType type) {

@@ -120,6 +120,11 @@ public class GridMap {
 		return this.cast(x, y, directionX, directionY, maxDistance, false).distance;
 	}
 
+	// Same as getWallDistance, but also up to the first destructible
+	public double getFreeDistance(double x, double y, double directionX, double directionY, double maxDistance) {
+		return this.cast(x, y, directionX, directionY, maxDistance, true).distance;
+	}
+
 	// Goes from tile to tile, so nothing can be missed. isStoppedByAll: also by the destructibles
 	Ray cast(double x, double y, double directionX, double directionY, double maxDistance, boolean isStoppedByAll) {
 		int tileX = (int) Math.floor(x / this.tileSize);

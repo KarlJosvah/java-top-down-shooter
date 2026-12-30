@@ -1,10 +1,18 @@
 package game;
 
+import java.util.Set;
+import java.util.EnumSet;
+
+import config.GunType;
 import config.GunSettings;
+import config.MatchConfig;
+import config.AccessoryType;
 
 // Gun of a player: decides when it can shoot
 class Gun {
+	private final MatchConfig config;
 	private final GunSettings settings;
+	private final Set<AccessoryType> accessories = EnumSet.noneOf(AccessoryType.class);
 
 	private int magazine;
 	private int ammo;
@@ -17,10 +25,11 @@ class Gun {
 	private boolean wasTriggerHeld = false;
 	private double lastSpread = 0;
 
-	Gun(GunSettings settings) {
-		this.settings = settings;
-		this.magazine = settings.magazine.get();
-		this.ammo = settings.startingAmmo.get();
+	Gun(MatchConfig config, GunType type) {
+		this.config = config;
+		this.settings = config.getGun(type);
+		this.magazine = this.settings.magazine.get();
+		this.ammo = this.settings.startingAmmo.get();
 	}
 
 // ======================================================================================================================================================
@@ -43,7 +52,8 @@ class Gun {
 			this.cooldown = 1 / this.settings.fireRate.get();
 			// The first bullet does not have its own recoil
 			this.lastSpread = this.getSpread();
-			this.recoil = Math.min(this.settings.maximumRecoil.get(), this.recoil + this.settings.recoil.get());
+			double kept = 1 - this.getStrength(AccessoryType.STABILITY);
+			this.recoil = Math.min(this.settings.maximumRecoil.get() * kept, this.recoil + this.settings.recoil.get() * kept);
 		}
 		if(isReloadAsked || this.magazine == 0) {
 			this.startReload();
@@ -70,18 +80,31 @@ class Gun {
 		this.ammo += nbBullets;
 	}
 
+	// Returns false if the gun cannot have it, or already has one
+	boolean addAccessory(AccessoryType type) {
+		return this.config.getAccessory(type).isFor(this.settings.type) && this.accessories.add(type);
+	}
+
+	// The bullets that do not fit in the magazine anymore are not lost
+	void removeAccessories() {
+		this.accessories.clear();
+		int excess = Math.max(0, this.magazine - this.getMagazineSize());
+		this.magazine -= excess;
+		this.ammo += excess;
+	}
+
 	private void startReload() {
-		if(this.reloadLeft > 0 || this.ammo == 0 || this.magazine >= this.settings.magazine.get()) {
+		if(this.reloadLeft > 0 || this.ammo == 0 || this.magazine >= this.getMagazineSize()) {
 			return;
 		}
-		this.reloadLeft = this.settings.reloadTime.get();
+		this.reloadLeft = this.settings.reloadTime.get() * (1 - this.getStrength(AccessoryType.FAST_RELOAD));
 		if(this.reloadLeft == 0) {
 			this.fillMagazine();
 		}
 	}
 
 	private void fillMagazine() {
-		int nbBullets = Math.min(this.ammo, this.settings.magazine.get() - this.magazine);
+		int nbBullets = Math.min(this.ammo, this.getMagazineSize() - this.magazine);
 		this.magazine += nbBullets;
 		this.ammo -= nbBullets;
 	}
@@ -89,17 +112,17 @@ class Gun {
 // ======================================================================================================================================================
 
 	GunState getState() {
-		return new GunState(this.settings.type, this.magazine, this.ammo, this.cooldown, this.reloadLeft, this.recoil, this.wasTriggerHeld);
+		return new GunState(this.settings.type, this.magazine, this.ammo, this.cooldown, this.reloadLeft, this.recoil, this.wasTriggerHeld, this.accessories);
 	}
 
-	// For a respawn. The trigger must be released first: a button still held from before the death does not shoot.
+	// For a respawn: without accessories. The trigger must be released first: a button still held from before the death does not shoot.
 	GunState createNewState() {
 		return new GunState(this.settings.type, this.settings.magazine.get(), this.settings.startingAmmo.get(), 0, 0, 0, true);
 	}
 
-	// With all its ammo. The cooldown stays: dropping a gun is not a way to shoot sooner.
+	// With all its ammo and accessories. The cooldown stays: dropping a gun is not a way to shoot sooner.
 	GunState createDroppedState() {
-		return new GunState(this.settings.type, this.magazine, this.ammo, this.cooldown, 0, this.recoil, true);
+		return new GunState(this.settings.type, this.magazine, this.ammo, this.cooldown, 0, this.recoil, true, this.accessories);
 	}
 
 	// Of the same category
@@ -110,6 +133,17 @@ class Gun {
 		this.reloadLeft = state.reloadLeft;
 		this.recoil = state.recoil;
 		this.wasTriggerHeld = state.wasTriggerHeld;
+		this.accessories.clear();
+		this.accessories.addAll(state.accessories);
+	}
+
+	// From 0 to 1 for 100 %. 0 without this accessory
+	private double getStrength(AccessoryType type) {
+		return this.accessories.contains(type) ? this.config.getAccessory(type).strength.get() / 100 : 0;
+	}
+
+	private int getMagazineSize() {
+		return (int) Math.ceil(this.settings.magazine.get() * (1 + this.getStrength(AccessoryType.BIG_MAGAZINE)));
 	}
 
 	// In degrees, if it shoots now

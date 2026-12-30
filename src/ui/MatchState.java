@@ -25,6 +25,7 @@ import game.GroundGun;
 import game.GroundAmmo;
 import game.GroundItem;
 import game.GroundPickup;
+import game.GroundAccessory;
 import game.GunSlotsState;
 import game.LifeState;
 import game.MatchView;
@@ -33,6 +34,7 @@ import game.PlayerInput;
 
 import config.GunType;
 import config.MatchConfig;
+import config.AccessoryType;
 
 import net.Client;
 import net.MatchEnd;
@@ -47,6 +49,7 @@ import render.FovRenderer;
 import render.MapRenderer;
 import render.BulletRenderer;
 import render.PickupRenderer;
+import render.AccessoryRenderer;
 import render.PlayerRenderer;
 
 import root.gamestate.GameState;
@@ -74,6 +77,10 @@ public class MatchState extends GameState {
 	private static final int PROMPT_ROW_HEIGHT = 23;
 	private static final int PROMPT_HELP_HEIGHT = 18;
 	private static final int PROMPT_MARGIN = 7;
+	private static final int PROMPT_ACCESSORY_WIDTH = 17;
+	private static final double PROMPT_ACCESSORY_SCALE = 0.6;
+	private static final int SLOT_ACCESSORY_SPACE = 11;
+	private static final double SLOT_ACCESSORY_SCALE = 0.45;
 
 	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
@@ -97,6 +104,9 @@ public class MatchState extends GameState {
 	private Camera camera = null;
 	private Notifications notifications = null;
 	private HitFeedback hitFeedback = null;
+	// To tell what the player found
+	private GunSlotsState lastGuns = null;
+	private GroundGun lastAskedGun = null;
 
 	// Size of the last frame
 	private int screenWidth = 0;
@@ -152,6 +162,7 @@ public class MatchState extends GameState {
 		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked, this.isSwitchAsked, this.isDropAsked, this.askedGun));
 		if(this.match.getPlayer() != null) {
 			this.hitFeedback.tick(elapsedSecond, this.match.getPlayer().getLife());
+			this.tellNewAccessories(this.match.getPlayer().getGunSlots());
 		}
 		this.isDodgeAsked = false;
 		this.isReloadAsked = false;
@@ -182,6 +193,35 @@ public class MatchState extends GameState {
 		while((event = this.session.getClient().pollEvent()) != null) {
 			this.notifications.add(MatchState.getText(event));
 		}
+	}
+
+	private void tellNewAccessories(GunSlotsState guns) {
+		if(this.lastGuns != null) {
+			MatchState.getNewAccessories(this.lastGuns, guns, this.lastAskedGun).forEach(this.notifications::add);
+		}
+		this.lastGuns = guns;
+	}
+
+	// Texts for the accessories that a gun of the player received: found, or moved from the gun that it replaces.
+	// askedGun: the last one that the player wanted to pick up, or null. Its own accessories are not new.
+	static List<String> getNewAccessories(GunSlotsState oldGuns, GunSlotsState guns, GroundGun askedGun) {
+		List<String> result = new ArrayList<String>();
+		for(int i = 0; i < guns.getNbSlots(); i++) {
+			GunState gun = guns.getGun(i);
+			GunState oldGun = oldGuns.getGun(i);
+			if(gun == null || oldGun == null) {
+				continue;
+			}
+			boolean isReplaced = gun.type != oldGun.type;
+			for(AccessoryType accessory: gun.accessories) {
+				boolean isItsOwn = askedGun != null && askedGun.type == gun.type && askedGun.accessories.contains(accessory);
+				boolean isNew = isReplaced ? oldGun.accessories.contains(accessory) && !isItsOwn : !oldGun.accessories.contains(accessory);
+				if(isNew) {
+					result.add(gun.type.getTitle() + ": " + accessory.getTitle());
+				}
+			}
+		}
+		return result;
 	}
 
 	private static String getText(PlayerEvent event) {
@@ -248,7 +288,7 @@ public class MatchState extends GameState {
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), view);
 		this.renderSeen(worldG, view, tickProgress);
 		if(this.hasCursor && player.getGunSettings() != null) {
-			AimRenderer.renderLine(worldG, player, this.getWorldCursor(tickProgress), tickProgress);
+			this.renderAim(worldG, player, tickProgress);
 		}
 		this.renderPlayer(worldG, this.session.getClient().getPlayerId(), player, tickProgress);
 		this.hitFeedback.renderArrows(worldG, player, tickProgress);
@@ -279,8 +319,23 @@ public class MatchState extends GameState {
 		}
 	}
 
+	private void renderAim(Graphics2D worldG, Player player, double tickProgress) {
+		Point2D cursor = this.getWorldCursor(tickProgress);
+		if(!player.getGunState().accessories.contains(AccessoryType.AIMING_LINE)) {
+			AimRenderer.renderLine(worldG, player, cursor, tickProgress);
+			return;
+		}
+		double x = player.getX(tickProgress);
+		double y = player.getY(tickProgress);
+		// Like updateAimAngle
+		double angle = cursor.distance(x, y) < MatchState.MIN_AIM_DISTANCE ? player.getAngle() : Math.atan2(cursor.getY() - y, cursor.getX() - x);
+		double length = player.getGunSettings().range.get() * this.match.getConfig().aimingLine.strength.get() / 100;
+		boolean isStoppedByAll = this.match.getConfig().destructiblesBlockBullets.get();
+		double freeLength = isStoppedByAll ? this.match.getMap().getFreeDistance(x, y, Math.cos(angle), Math.sin(angle), length) : this.match.getMap().getWallDistance(x, y, Math.cos(angle), Math.sin(angle), length);
+		AimRenderer.renderRedLine(worldG, player, angle, freeLength, tickProgress);
+	}
+
 	// Everything that is hidden outside of the field of view
-	// TODO Phase 5: also the other items
 	private void renderSeen(Graphics2D worldG, FieldOfView view, double tickProgress) {
 		boolean isHiding = this.match.getConfig().hideOutsideFov.get();
 		Graphics2D g = (Graphics2D) worldG.create();
@@ -320,6 +375,8 @@ public class MatchState extends GameState {
 			AmmoRenderer.render(g, colors, item.x, item.y);
 		} else if(item instanceof GroundPickup) {
 			PickupRenderer.render(g, ((GroundPickup) item).type, item.x, item.y);
+		} else if(item instanceof GroundAccessory) {
+			AccessoryRenderer.render(g, ((GroundAccessory) item).type, item.x, item.y, 1);
 		}
 	}
 
@@ -340,7 +397,7 @@ public class MatchState extends GameState {
 		int keyWidth = g.getFontMetrics().stringWidth(MatchState.PROMPT_KEY);
 		int width = 0;
 		for(GroundGun gun: guns) {
-			width = Math.max(width, keyWidth + g.getFontMetrics().stringWidth(gun.type.getTitle()) + MatchState.PROMPT_MARGIN * 2);
+			width = Math.max(width, keyWidth + g.getFontMetrics().stringWidth(gun.type.getTitle()) + MatchState.PROMPT_ACCESSORY_WIDTH * gun.accessories.size() + MatchState.PROMPT_MARGIN * 2);
 		}
 		int x = (int) (player.getX(tickProgress) + player.getRadius()) + 7;
 		int height = guns.size() * MatchState.PROMPT_ROW_HEIGHT + (guns.size() > 1 ? MatchState.PROMPT_HELP_HEIGHT : 0);
@@ -351,8 +408,14 @@ public class MatchState extends GameState {
 			g.fillRect(x, y, width, MatchState.PROMPT_ROW_HEIGHT);
 			g.setColor(this.getColor(gun.type));
 			g.drawString(gun.type.getTitle(), x + MatchState.PROMPT_MARGIN + keyWidth, y + 16);
+			int accessoryX = x + MatchState.PROMPT_MARGIN + keyWidth + g.getFontMetrics().stringWidth(gun.type.getTitle()) + MatchState.PROMPT_ACCESSORY_WIDTH * 2 / 3;
+			for(AccessoryType accessory: gun.accessories) {
+				AccessoryRenderer.render(g, accessory, accessoryX, y + MatchState.PROMPT_ROW_HEIGHT / 2.0, MatchState.PROMPT_ACCESSORY_SCALE);
+				accessoryX += MatchState.PROMPT_ACCESSORY_WIDTH;
+			}
 			if(isChosen) {
 				if(guns.size() > 1) {
+					g.setColor(this.getColor(gun.type));
 					g.drawRect(x, y, width - 1, MatchState.PROMPT_ROW_HEIGHT - 1);
 				}
 				g.setColor(Color.WHITE);
@@ -436,6 +499,12 @@ public class MatchState extends GameState {
 			if(isSelected) {
 				g.setColor(color);
 				g.drawRect(x, top, width - 1, MatchState.SLOT_HEIGHT - 1);
+			}
+			// On the left side, from top to bottom
+			int accessoryY = top + 8;
+			for(AccessoryType accessory: gun.accessories) {
+				AccessoryRenderer.render(g, accessory, x + 9, accessoryY, MatchState.SLOT_ACCESSORY_SCALE);
+				accessoryY += MatchState.SLOT_ACCESSORY_SPACE;
 			}
 			String text = MatchState.getAmmoText(gun);
 			g.setColor(isSelected ? Color.WHITE : Color.LIGHT_GRAY);
@@ -528,6 +597,7 @@ public class MatchState extends GameState {
 		} else if(keyCode == KeyEvent.VK_F) {
 			GroundGun gun = this.match.getGunToPickUp();
 			this.askedGun = gun == null ? 0 : gun.id;
+			this.lastAskedGun = gun == null ? this.lastAskedGun : gun;
 		} else if(keyCode == KeyEvent.VK_Q && this.isKeyDown(KeyEvent.VK_CONTROL)) {
 			this.isDropAsked = true;
 		} else if(keyCode == KeyEvent.VK_R) {

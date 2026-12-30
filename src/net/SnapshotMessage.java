@@ -111,6 +111,7 @@ class SnapshotMessage extends Message {
 				output.writeDouble(gun.reloadLeft);
 				output.writeDouble(gun.recoil);
 				output.writeBoolean(gun.wasTriggerHeld);
+				Protocol.writeAccessories(output, gun.accessories);
 			}
 		}
 	}
@@ -124,7 +125,7 @@ class SnapshotMessage extends Message {
 		}
 		for(int i = 0; i < guns.length; i++) {
 			if(input.readBoolean()) {
-				guns[i] = new GunState(Protocol.readGunType(input), input.readInt(), input.readInt(), Protocol.checkFinite(input.readDouble()), Protocol.checkFinite(input.readDouble()), Protocol.checkFinite(input.readDouble()), input.readBoolean());
+				guns[i] = new GunState(Protocol.readGunType(input), input.readInt(), input.readInt(), Protocol.checkFinite(input.readDouble()), Protocol.checkFinite(input.readDouble()), Protocol.checkFinite(input.readDouble()), input.readBoolean(), Protocol.readAccessories(input));
 			}
 		}
 		return new GunSlotsState(guns, selected, switchLeft);
