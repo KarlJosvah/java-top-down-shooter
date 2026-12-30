@@ -73,19 +73,19 @@ public class DropsTest {
 		assertEquals(30000, items.size(), 400);
 		Map<GunType, Integer> guns = new EnumMap<GunType, Integer>(GunType.class);
 		items.stream().filter(item -> item instanceof GroundGun).forEach(item -> guns.merge(((GroundGun) item).type, 1, Integer::sum));
-		// The guns have 82 together, the ammo 110, the heals 50, the shields 35, the unbreakable ones 10 and the 4 accessories 48
-		assertEquals(items.size() * 82 / 335.0, guns.values().stream().mapToInt(number -> number).sum(), 400);
-		assertEquals(items.size() * 20 / 335.0, guns.get(GunType.SMG), 250);
-		assertEquals(items.size() * 8 / 335.0, guns.get(GunType.MACHINE_GUN), 200);
+		// The guns have 82 together, the ammo 110, the heals 50, the shields 35, the unbreakable ones 10 and the accessories 66
+		assertEquals(items.size() * 82 / 353.0, guns.values().stream().mapToInt(number -> number).sum(), 400);
+		assertEquals(items.size() * 20 / 353.0, guns.get(GunType.SMG), 250);
+		assertEquals(items.size() * 8 / 353.0, guns.get(GunType.MACHINE_GUN), 200);
 		assertEquals(null, guns.get(GunType.SNIPER));
 		Map<PickupType, Integer> pickups = new EnumMap<PickupType, Integer>(PickupType.class);
 		items.stream().filter(item -> item instanceof GroundPickup).forEach(item -> pickups.merge(((GroundPickup) item).type, 1, Integer::sum));
-		assertEquals(items.size() * 50 / 335.0, pickups.get(PickupType.HEAL), 300);
-		assertEquals(items.size() * 35 / 335.0, pickups.get(PickupType.SHIELD), 250);
+		assertEquals(items.size() * 50 / 353.0, pickups.get(PickupType.HEAL), 300);
+		assertEquals(items.size() * 35 / 353.0, pickups.get(PickupType.SHIELD), 250);
 		for(AccessoryType type: AccessoryType.values()) {
-			assertEquals(items.size() * 12 / 335.0, items.stream().filter(item -> item instanceof GroundAccessory && ((GroundAccessory) item).type == type).count(), 170);
+			assertEquals(items.size() * this.config.getAccessory(type).dropWeight.get() / 353.0, items.stream().filter(item -> item instanceof GroundAccessory && ((GroundAccessory) item).type == type).count(), 170);
 		}
-		assertEquals(items.size() * 10 / 335.0, pickups.get(PickupType.UNBREAKABLE_SHIELD), 150);
+		assertEquals(items.size() * 10 / 353.0, pickups.get(PickupType.UNBREAKABLE_SHIELD), 150);
 	}
 
 	@Test

@@ -24,7 +24,8 @@ class Sight {
 			return;
 		}
 		double width = config.fovAngle.get() + config.viewMargin.get() * 2;
-		double distance = config.fovDistance.get();
+		// Also when the player does not zoom: it can at any time
+		double distance = config.fovDistance.get() * player.getMaximumZoom();
 		double x = player.getX();
 		double y = player.getY();
 		this.view = new FieldOfView(map, config.destructiblesBlockVision.get(), x, y, angle, width, distance);

@@ -654,7 +654,9 @@ public class MatchViewTest {
 				link.play(new PlayerInput(0, 0, 0, false, i < 500, i == 300, i == 60, false, near != null ? near.id : 0));
 			}
 			assertEquals(MatchViewTest.describe(link.getHostPlayer()), MatchViewTest.describe(link.view.getPlayer()));
-			assertTrue(MatchViewTest.describe(link.view.getPlayer()), MatchViewTest.describe(link.view.getPlayer()).contains(type.toString()));
+			// The strongest scopes do not go on these guns
+			boolean isTaken = this.config.getAccessory(type).isFor(GunType.PISTOL) || this.config.getAccessory(type).isFor(GunType.SMG);
+			assertEquals(MatchViewTest.describe(link.view.getPlayer()), isTaken, MatchViewTest.describe(link.view.getPlayer()).contains(type.toString()));
 		}
 	}
 }

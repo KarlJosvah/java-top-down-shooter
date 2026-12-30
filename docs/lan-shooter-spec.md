@@ -118,14 +118,14 @@ A pentagon: essentially a square plus a triangular point showing the facing dire
 
 ### 4.5 Camera
 - The player is not always at the screen center.
-- Every screen shows the same part of the map (1280 × 720 pixels by default), so a bigger one is not an advantage.
+- Every screen shows the same part of the map (1280 × 720 pixels by default), so a bigger one is not an advantage. Only a scope shows more (see 5.2).
 - Camera movement is limited by:
   - Player position
   - Mouse cursor position
   - Range of the active gun
 
 ### 4.6 Field of View
-- Players see only in the direction they are facing: 100° wide and 900 pixels far by default. Walls hide what is behind them.
+- Players see only in the direction they are facing: 100° wide and 900 pixels far by default, and farther with a scope (see 5.2). Walls hide what is behind them.
 - Everything else is darkened: visibility is greatly reduced, but not fully black.
 - Enemies, projectiles and items outside the FOV are hidden. Only the dimmed map (walls and destructibles) is visible.
 - An enemy partly behind a wall is partly drawn.
@@ -161,7 +161,11 @@ Accessories improve a gun's specs:
 - Better handling stability: less recoil
 - Scope (several levels), which lets the player zoom the top-down view in and out with Ctrl + scroll
 
-**Collecting:** walking on an accessory puts it on the selected gun, or else on the other one. It stays on the ground if neither can have it. A gun can only have one of each kind.
+**Scopes:** there are three levels. By default they show 25%, 50% or 80% more of the map in each direction, and the player sees farther by the same percentage, zoomed out or not. The angle of the view and the range of the gun do not change.
+- Only the scope of the selected gun counts. The chosen zoom is kept when switching guns, as far as the other scope allows.
+- A gun has one scope at most. A stronger one replaces it, and the old one is left on the ground.
+
+**Collecting:** walking on an accessory puts it on the selected gun, or else on the other one. It stays on the ground if neither can have it. A gun can only have one of each kind, and only one scope.
 
 **Dropping:** a gun dropped by its player keeps its accessories. Pressing **F** on a gun of a category the player already holds also takes the accessories that are missing on theirs.
 
@@ -355,7 +359,7 @@ The **host's config governs the match** and is sent to players when they join. O
 | `destructibles` | HP, starting and maximum percentage of the map, spawn interval range, spawn amount range, distance from players, only next to walls (off), block vision (on), block bullets (on) |
 | `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size, knockback duration |
 | `dodge` | Charges (3), cooldown (3 s), distance, duration, invulnerability (off) |
-| `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), size of the visible area, camera limits, zoom per scope level |
+| `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), size of the visible area, camera limits (the zoom of each scope is its strength in `accessories`) |
 | `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, maximum recoil, recoil recovery, pellet count, hold to fire, starting ammo, color, drop weight, amount per ammo batch |
 | `switching` | Gun switch cooldown (0.3 s), pickup distance (60 pixels) |
 | `accessories` (per accessory) | Strength, compatible gun categories, drop weight |

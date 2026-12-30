@@ -75,6 +75,9 @@ public class MatchConfig extends Config {
 	public final AccessorySettings fastReload = this.addAccessory(new AccessorySettings(this, AccessoryType.FAST_RELOAD, 35, 100, "percentage of the reload time that is saved", "PISTOL, ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, SNIPER, SHOTGUN, MACHINE_GUN", 12));
 	public final AccessorySettings bigMagazine = this.addAccessory(new AccessorySettings(this, AccessoryType.BIG_MAGAZINE, 50, 1000, "percentage of bullets added to a full magazine", "PISTOL, ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, SHOTGUN", 12));
 	public final AccessorySettings stability = this.addAccessory(new AccessorySettings(this, AccessoryType.STABILITY, 40, 100, "percentage of the recoil that is removed", "ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, MACHINE_GUN", 12));
+	public final AccessorySettings smallScope = this.addAccessory(new AccessorySettings(this, AccessoryType.SMALL_SCOPE, 25, 200, "how much more of the map it can show, and how much farther the player sees, in percent", "PISTOL, ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, SNIPER, MACHINE_GUN", 8));
+	public final AccessorySettings mediumScope = this.addAccessory(new AccessorySettings(this, AccessoryType.MEDIUM_SCOPE, 50, 200, "how much more of the map it can show, and how much farther the player sees, in percent", "ASSAULT_RIFLE, MARKSMAN_RIFLE, SNIPER, MACHINE_GUN", 6));
+	public final AccessorySettings largeScope = this.addAccessory(new AccessorySettings(this, AccessoryType.LARGE_SCOPE, 80, 200, "how much more of the map it can show, and how much farther the player sees, in percent", "MARKSMAN_RIFLE, SNIPER", 4));
 
 	public final Setting<Double> switchCooldown = this.addDouble("switching.cooldown", 0.3, 0.05, 10, "Seconds before a player can shoot or switch again, after a switch, a drop or a pickup");
 	public final Setting<Double> pickupDistance = this.addDouble("switching.pickup-distance", 60, 10, 500, "How far a gun can be picked up, in pixels");

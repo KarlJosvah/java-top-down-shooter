@@ -72,7 +72,7 @@ class GroundItems {
 		near.removeIf(player -> player.getLife().isDead() || GroundItems.getDistance(entry.item, player) > distance);
 		near.sort(Comparator.comparingDouble(player -> GroundItems.getDistance(entry.item, player)));
 		if(entry.item instanceof GroundAccessory) {
-			return near.stream().anyMatch(player -> player.addAccessory(((GroundAccessory) entry.item).type));
+			return this.collectAccessory(entry, near);
 		}
 		if(entry.ammo == null) {
 			return near.stream().anyMatch(player -> player.use(((GroundPickup) entry.item).type));
@@ -85,6 +85,22 @@ class GroundItems {
 			entry.item = new GroundAmmo(entry.item.id, new ArrayList<GunType>(entry.ammo.keySet()), entry.item.x, entry.item.y);
 		}
 		return entry.ammo.isEmpty();
+	}
+
+	// Returns true if nothing is left. A scope can be replaced by a weaker one.
+	private boolean collectAccessory(Entry entry, List<Player> players) {
+		AccessoryType type = ((GroundAccessory) entry.item).type;
+		for(Player player: players) {
+			AccessoryType left = player.addAccessory(type);
+			if(left == null) {
+				return true;
+			}
+			if(left != type) {
+				entry.item = new GroundAccessory(entry.item.id, left, entry.item.x, entry.item.y);
+				return false;
+			}
+		}
+		return false;
 	}
 
 	private Entry add(GroundItem item) {

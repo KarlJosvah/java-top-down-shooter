@@ -79,8 +79,10 @@ public class MatchState extends GameState {
 	private static final int PROMPT_MARGIN = 7;
 	private static final int PROMPT_ACCESSORY_WIDTH = 17;
 	private static final double PROMPT_ACCESSORY_SCALE = 0.6;
-	private static final int SLOT_ACCESSORY_SPACE = 11;
-	private static final double SLOT_ACCESSORY_SCALE = 0.45;
+	private static final int SLOT_ACCESSORY_SPACE = 9;
+	private static final double SLOT_ACCESSORY_SCALE = 0.4;
+	private static final String SCOPE_HELP_TEXT = " (Ctrl + scroll)";
+	private static final double ZOOM_STEP = 0.1;
 
 	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
@@ -123,6 +125,8 @@ public class MatchState extends GameState {
 	private boolean isDropAsked = false;
 	// Id of the gun to pick up, or 0
 	private int askedGun = 0;
+	// Kept for the next gun with a scope
+	private double wantedZoom = 1;
 	// A click shorter than a tick must shoot too
 	private boolean isFireAsked = false;
 
@@ -172,8 +176,13 @@ public class MatchState extends GameState {
 		this.askedGun = 0;
 		this.heldKeys.removeIf(keyCode -> !this.isKeyDown(keyCode));
 		if(canAim) {
-			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.match.getPlayer().getGunSettings() == null ? 0 : this.match.getPlayer().getGunSettings().range.get());
+			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.match.getPlayer().getGunSettings() == null ? 0 : this.match.getPlayer().getGunSettings().range.get(), this.getZoom());
 		}
+	}
+
+	// As much as the scope of the selected gun allows
+	private double getZoom() {
+		return Math.min(this.wantedZoom, this.match.getPlayer().getMaximumZoom());
 	}
 
 	private String getEndText() {
@@ -217,7 +226,7 @@ public class MatchState extends GameState {
 				boolean isItsOwn = askedGun != null && askedGun.type == gun.type && askedGun.accessories.contains(accessory);
 				boolean isNew = isReplaced ? oldGun.accessories.contains(accessory) && !isItsOwn : !oldGun.accessories.contains(accessory);
 				if(isNew) {
-					result.add(gun.type.getTitle() + ": " + accessory.getTitle());
+					result.add(gun.type.getTitle() + ": " + accessory.getTitle() + (accessory.isScope() ? MatchState.SCOPE_HELP_TEXT : ""));
 				}
 			}
 		}
@@ -283,7 +292,7 @@ public class MatchState extends GameState {
 		MatchConfig config = this.match.getConfig();
 		MapRenderer.render(worldG, this.match.getMap());
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), null);
-		FieldOfView view = new FieldOfView(this.match.getMap(), config.destructiblesBlockVision.get(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), config.fovAngle.get(), config.fovDistance.get());
+		FieldOfView view = new FieldOfView(this.match.getMap(), config.destructiblesBlockVision.get(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), config.fovAngle.get(), config.fovDistance.get() * player.getMaximumZoom());
 		FovRenderer.render(worldG, view, config.darkness.get());
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), view);
 		this.renderSeen(worldG, view, tickProgress);
@@ -292,6 +301,11 @@ public class MatchState extends GameState {
 		}
 		this.renderPlayer(worldG, this.session.getClient().getPlayerId(), player, tickProgress);
 		this.hitFeedback.renderArrows(worldG, player, tickProgress);
+		// Always as big as without the zoom
+		double zoom = this.camera.getZoom(tickProgress);
+		worldG.translate(player.getX(tickProgress), player.getY(tickProgress));
+		worldG.scale(zoom, zoom);
+		worldG.translate(-player.getX(tickProgress), -player.getY(tickProgress));
 		this.renderPrompt(worldG, player, tickProgress);
 		worldG.dispose();
 		this.hitFeedback.renderFlash(g, renderWidth, renderHeight);
@@ -315,7 +329,7 @@ public class MatchState extends GameState {
 			// As wide as where the bullets can go, at this distance
 			double distance = this.getWorldCursor(tickProgress).distance(player.getX(tickProgress), player.getY(tickProgress));
 			double spread = distance * Math.tan(Math.toRadians(Math.min(MatchState.MAX_SHOWN_SPREAD, player.getSpread())));
-			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight), spread);
+			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight), spread / zoom);
 		}
 	}
 
@@ -501,7 +515,7 @@ public class MatchState extends GameState {
 				g.drawRect(x, top, width - 1, MatchState.SLOT_HEIGHT - 1);
 			}
 			// On the left side, from top to bottom
-			int accessoryY = top + 8;
+			int accessoryY = top + 6;
 			for(AccessoryType accessory: gun.accessories) {
 				AccessoryRenderer.render(g, accessory, x + 9, accessoryY, MatchState.SLOT_ACCESSORY_SCALE);
 				accessoryY += MatchState.SLOT_ACCESSORY_SPACE;
@@ -636,9 +650,11 @@ public class MatchState extends GameState {
 
 	@Override
 	public void mouseWheelMoved(int rotation) {
-		// With Ctrl, it will be the zoom of the scopes
 		if(!this.isKeyDown(KeyEvent.VK_CONTROL)) {
 			this.isSwitchAsked = true;
+		} else if(this.match.getPlayer() != null && this.match.getPlayer().getMaximumZoom() > 1) {
+			// Down to see farther
+			this.wantedZoom = Math.max(1, Math.min(this.match.getPlayer().getMaximumZoom(), this.getZoom() + rotation * MatchState.ZOOM_STEP));
 		}
 	}
 }

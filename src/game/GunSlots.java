@@ -108,23 +108,25 @@ class GunSlots {
 		return true;
 	}
 
-	// Only the host calls it. The selected gun first. Returns false if no gun can have it.
-	boolean addAccessory(AccessoryType type) {
+	// Only the host calls it. The selected gun first. Returns what is left, like Gun.addAccessory.
+	AccessoryType addAccessory(AccessoryType type) {
 		for(int i = 0; i < this.guns.length; i++) {
 			Gun gun = this.guns[(this.selected + i) % this.guns.length];
-			if(gun != null && gun.addAccessory(type)) {
-				return true;
+			AccessoryType left = gun == null ? type : gun.addAccessory(type);
+			if(left != type) {
+				return left;
 			}
 		}
-		return false;
+		return type;
 	}
 
-	// Returns those that this gun did not take
+	// Returns those that are left: not taken, or replaced
 	private static Set<AccessoryType> giveAccessories(Gun gun, Set<AccessoryType> accessories) {
 		Set<AccessoryType> result = EnumSet.noneOf(AccessoryType.class);
 		for(AccessoryType type: accessories) {
-			if(!gun.addAccessory(type)) {
-				result.add(type);
+			AccessoryType left = gun.addAccessory(type);
+			if(left != null) {
+				result.add(left);
 			}
 		}
 		return result;

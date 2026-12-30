@@ -36,7 +36,7 @@ public class AccessoriesTest {
 	private Gun createGun(GunType type, AccessoryType... accessories) {
 		Gun result = new Gun(this.config, type);
 		for(AccessoryType accessory: accessories) {
-			assertTrue(result.addAccessory(accessory));
+			assertEquals(null, result.addAccessory(accessory));
 		}
 		return result;
 	}
@@ -123,14 +123,14 @@ public class AccessoriesTest {
 	@Test
 	public void gunsOnlyTakeWhatTheConfigAllowsOnce() {
 		Gun sniper = this.createGun(GunType.SNIPER);
-		assertFalse(sniper.addAccessory(AccessoryType.BIG_MAGAZINE));
-		assertTrue(sniper.addAccessory(AccessoryType.FAST_RELOAD));
-		assertFalse(sniper.addAccessory(AccessoryType.FAST_RELOAD));
+		assertEquals(AccessoryType.BIG_MAGAZINE, sniper.addAccessory(AccessoryType.BIG_MAGAZINE));
+		assertEquals(null, sniper.addAccessory(AccessoryType.FAST_RELOAD));
+		assertEquals(AccessoryType.FAST_RELOAD, sniper.addAccessory(AccessoryType.FAST_RELOAD));
 		this.config.save(this.config.bigMagazine.guns, "smg ,Sniper");
-		assertTrue(sniper.addAccessory(AccessoryType.BIG_MAGAZINE));
-		assertFalse(this.createGun(GunType.PISTOL).addAccessory(AccessoryType.BIG_MAGAZINE));
+		assertEquals(null, sniper.addAccessory(AccessoryType.BIG_MAGAZINE));
+		assertEquals(AccessoryType.BIG_MAGAZINE, this.createGun(GunType.PISTOL).addAccessory(AccessoryType.BIG_MAGAZINE));
 		this.config.save(this.config.bigMagazine.guns, "");
-		assertFalse(this.createGun(GunType.SMG).addAccessory(AccessoryType.BIG_MAGAZINE));
+		assertEquals(AccessoryType.BIG_MAGAZINE, this.createGun(GunType.SMG).addAccessory(AccessoryType.BIG_MAGAZINE));
 		for(String wrong: new String[] {"BAZOOKA", "SMG,", "SMG SNIPER", ","}) {
 			try {
 				this.config.save(this.config.bigMagazine.guns, wrong);
@@ -198,6 +198,56 @@ public class AccessoriesTest {
 		// The players are told
 		assertFalse(before.equals(this.match.getGroundItems().getAll().get(0)));
 		assertEquals(id, this.match.getGroundItems().getAll().get(0).id);
+	}
+
+	@Test
+	public void onlyTheStrongestScopeStaysOnAGun() {
+		this.play(false, false, this.addGun(GunType.SNIPER, 5, 15));
+		this.rest();
+		this.play(true, false, 0);
+		assertEquals(1, this.player.getMaximumZoom(), 0);
+		this.find(AccessoryType.MEDIUM_SCOPE);
+		assertEquals("PISTOL 12/60 [] *SNIPER 5/15 [MEDIUM_SCOPE]", this.getSlots());
+		assertEquals(1.5, this.player.getMaximumZoom(), 0);
+		// The old one stays there, and the pistol cannot have it
+		this.find(AccessoryType.LARGE_SCOPE);
+		assertEquals("PISTOL 12/60 [] *SNIPER 5/15 [LARGE_SCOPE]", this.getSlots());
+		assertEquals("MEDIUM_SCOPE", this.getGround());
+		assertEquals(1.8, this.player.getMaximumZoom(), 0);
+		// A weaker one goes on the other gun
+		this.find(AccessoryType.SMALL_SCOPE);
+		assertEquals("PISTOL 12/60 [SMALL_SCOPE] *SNIPER 5/15 [LARGE_SCOPE]", this.getSlots());
+		assertEquals("MEDIUM_SCOPE", this.getGround());
+	}
+
+	@Test
+	public void strongestScopeIsKeptWhenAGunIsReplaced() {
+		this.find(AccessoryType.SMALL_SCOPE);
+		this.play(false, false, this.addGun(GunType.SHOTGUN, 6, 24));
+		this.rest();
+		this.play(false, false, this.addGun(GunType.SNIPER, 5, 15, AccessoryType.LARGE_SCOPE));
+		assertEquals("*SNIPER 5/15 [LARGE_SCOPE] SHOTGUN 6/24 []", this.getSlots());
+		assertEquals("PISTOL [], SMALL_SCOPE", this.getGround());
+		// Same category: the better scope is taken, the other one is left on the gun
+		this.rest();
+		int id = this.addGun(GunType.SHOTGUN, 1, 1, AccessoryType.FAST_RELOAD);
+		this.play(false, false, id);
+		assertEquals("*SNIPER 5/15 [LARGE_SCOPE] SHOTGUN 6/26 [FAST_RELOAD]", this.getSlots());
+	}
+
+	@Test
+	public void scopeMakesThePlayerSeeFarther() {
+		this.match.addPlayer(2);
+		PlayerState old = this.match.getPlayer(2).getState();
+		// On the map of 1600 pixels, at 1050 pixels of the player
+		this.match.getPlayer(2).setState(new PlayerState(1500, 600, 0, 0, 0, old.getDodgeCooldowns(), old.guns, old.life, 0, 0));
+		PlayerState own = this.player.getState();
+		this.player.setState(new PlayerState(450, 600, 0, 0, 0, own.getDodgeCooldowns(), own.guns, own.life, 0, 0));
+		assertEquals(0, this.match.createSnapshot(1, 0, null).getOthers().size());
+		this.match.getGroundItems().addAccessory(AccessoryType.SMALL_SCOPE, 450, 600);
+		this.match.tick();
+		assertEquals(1, this.match.createSnapshot(1, 0, null).getOthers().size());
+		assertEquals(0, this.match.createSnapshot(2, 0, null).getOthers().size());
 	}
 
 	@Test

@@ -41,6 +41,11 @@ public class NewAccessoriesTest {
 	}
 
 	@Test
+	public void scopesTellTheirKeys() {
+		NewAccessoriesTest.check("[Pistol: Small Scope (Ctrl + scroll)]", NewAccessoriesTest.gun(GunType.PISTOL), NewAccessoriesTest.gun(GunType.PISTOL, AccessoryType.SMALL_SCOPE), null);
+	}
+
+	@Test
 	public void emptySlotsTellNothing() {
 		NewAccessoriesTest.check("[]", null, NewAccessoriesTest.gun(GunType.SMG, AccessoryType.FAST_RELOAD), null);
 		NewAccessoriesTest.check("[]", NewAccessoriesTest.gun(GunType.SMG, AccessoryType.FAST_RELOAD), null, null);

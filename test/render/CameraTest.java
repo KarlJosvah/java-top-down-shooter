@@ -20,7 +20,7 @@ public class CameraTest {
 
 	private void look(double cursorX, double cursorY, int width, int height, double range, int nbTicks) {
 		for(int i = 0; i < nbTicks; i++) {
-			this.camera.tick(CameraTest.TICK, cursorX, cursorY, width, height, range);
+			this.camera.tick(CameraTest.TICK, cursorX, cursorY, width, height, range, 1);
 		}
 	}
 
@@ -78,6 +78,26 @@ public class CameraTest {
 			Point2D size = this.camera.getTransform(0, 0, screen[0], screen[1], 1).createInverse().deltaTransform(new Point2D.Double(screen[0], screen[1]), null);
 			assertTrue(size.toString(), size.getX() <= 1280 + CameraTest.DELTA && size.getY() <= 720 + CameraTest.DELTA);
 			assertTrue(size.toString(), size.getX() >= 1280 - CameraTest.DELTA || size.getY() >= 720 - CameraTest.DELTA);
+		}
+	}
+
+	@Test
+	public void zoomShowsMoreOnEveryScreen() throws Exception {
+		for(int i = 0; i < 500; i++) {
+			this.camera.tick(CameraTest.TICK, 300, 200, 1280, 720, 1000, 1.8);
+		}
+		assertEquals(1.8, this.camera.getZoom(1), CameraTest.DELTA);
+		for(int[] screen: new int[][] {{1280, 720}, {1920, 1080}, {640, 360}}) {
+			Point2D size = this.camera.getTransform(0, 0, screen[0], screen[1], 1).createInverse().deltaTransform(new Point2D.Double(screen[0], screen[1]), null);
+			assertEquals(1280 * 1.8, size.getX(), 1E-3);
+			assertEquals(720 * 1.8, size.getY(), 1E-3);
+		}
+		// Still the opposite of the drawing, also during a change
+		this.camera.tick(CameraTest.TICK, 300, 200, 1280, 720, 1000, 1);
+		for(double progress: new double[] {0, 0.5, 1}) {
+			Point2D world = this.camera.toWorld(300, 200, CameraTest.PLAYER_X, CameraTest.PLAYER_Y, 1280, 720, progress);
+			Point2D point = this.camera.getTransform(CameraTest.PLAYER_X, CameraTest.PLAYER_Y, 1280, 720, progress).transform(world, null);
+			assertEquals(0, point.distance(300, 200), CameraTest.DELTA);
 		}
 	}
 

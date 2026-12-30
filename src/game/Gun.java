@@ -80,9 +80,19 @@ class Gun {
 		this.ammo += nbBullets;
 	}
 
-	// Returns false if the gun cannot have it, or already has one
-	boolean addAccessory(AccessoryType type) {
-		return this.config.getAccessory(type).isFor(this.settings.type) && this.accessories.add(type);
+	// Returns what is left: nothing (null), the same one if the gun cannot have it or already has one,
+	// or its old scope if this one is stronger
+	AccessoryType addAccessory(AccessoryType type) {
+		if(!this.config.getAccessory(type).isFor(this.settings.type) || this.accessories.contains(type)) {
+			return type;
+		}
+		AccessoryType oldScope = type.isScope() ? this.getScope() : null;
+		if(oldScope != null && oldScope.compareTo(type) > 0) {
+			return type;
+		}
+		this.accessories.remove(oldScope);
+		this.accessories.add(type);
+		return oldScope;
 	}
 
 	// The bullets that do not fit in the magazine anymore are not lost
@@ -140,6 +150,17 @@ class Gun {
 	// From 0 to 1 for 100 %. 0 without this accessory
 	private double getStrength(AccessoryType type) {
 		return this.accessories.contains(type) ? this.config.getAccessory(type).strength.get() / 100 : 0;
+	}
+
+	// Null without any
+	private AccessoryType getScope() {
+		return this.accessories.stream().filter(AccessoryType::isScope).findFirst().orElse(null);
+	}
+
+	// 1 without a scope, 2 to show and see twice as far
+	double getMaximumZoom() {
+		AccessoryType scope = this.getScope();
+		return scope == null ? 1 : 1 + this.getStrength(scope);
 	}
 
 	private int getMagazineSize() {

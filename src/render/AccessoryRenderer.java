@@ -36,6 +36,11 @@ public class AccessoryRenderer {
 		AccessoryRenderer.add(AccessoryType.BIG_MAGAZINE, new int[][] {{-7, -10, 5, -10, 5, -6, -7, -6}, {-5, -7, 3, -7, 5, 1, -3, 2}, {-3, 1, 5, 0, 9, 8, 1, 10}});
 		// Two feet under a bar
 		AccessoryRenderer.add(AccessoryType.STABILITY, new int[][] {{-10, -8, 10, -8, 10, -3, -10, -3}, {-3, -4, 1, -4, -5, 9, -9, 9}, {-1, -4, 3, -4, 9, 9, 5, 9}});
+		// One, two or three marks under the tube
+		int[] tube = {-10, -8, -4, -6, 4, -6, 10, -9, 10, 3, 4, 0, -4, 0, -10, 2};
+		AccessoryRenderer.add(AccessoryType.SMALL_SCOPE, new int[][] {tube, {-2, 4, 2, 4, 2, 9, -2, 9}});
+		AccessoryRenderer.add(AccessoryType.MEDIUM_SCOPE, new int[][] {tube, {-5, 4, -1, 4, -1, 9, -5, 9}, {2, 4, 6, 4, 6, 9, 2, 9}});
+		AccessoryRenderer.add(AccessoryType.LARGE_SCOPE, new int[][] {tube, {-9, 4, -5, 4, -5, 9, -9, 9}, {-2, 4, 2, 4, 2, 9, -2, 9}, {5, 4, 9, 4, 9, 9, 5, 9}});
 	}
 
 // ======================================================================================================================================================

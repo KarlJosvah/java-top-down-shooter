@@ -168,7 +168,7 @@ public class Player {
 	}
 
 	// See GunSlots
-	boolean addAccessory(AccessoryType type) {
+	AccessoryType addAccessory(AccessoryType type) {
 		return this.guns.addAccessory(type);
 	}
 
@@ -256,6 +256,11 @@ public class Player {
 	// Values of the selected gun, or null for an unarmed player
 	public GunSettings getGunSettings() {
 		return this.guns.getSelected() == null ? null : this.guns.getSelected().getSettings();
+	}
+
+	// 1 without a scope on the selected gun, 2 to show and see twice as far
+	public double getMaximumZoom() {
+		return this.guns.getSelected() == null ? 1 : this.guns.getSelected().getMaximumZoom();
 	}
 
 	// In degrees, if it shoots now
