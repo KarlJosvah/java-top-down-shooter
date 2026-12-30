@@ -1,0 +1,80 @@
+package net;
+
+import java.io.IOException;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+
+import java.util.List;
+import java.util.ArrayList;
+
+import game.GroundGun;
+import game.GroundAmmo;
+import game.GroundItem;
+
+import config.GunType;
+
+// Sent by the host to one player when the items on the ground that it can see or pick up change: all of them
+class GroundItemList extends Message {
+	private static final int GUN = 0;
+	private static final int AMMO = 1;
+
+	private final List<GroundItem> items;
+
+	GroundItemList(List<GroundItem> items) {
+		this.items = items;
+	}
+
+	@Override
+	MessageType getType() {
+		return MessageType.GROUND_ITEM_LIST;
+	}
+
+	@Override
+	void write(DataOutputStream output) throws IOException {
+		output.writeShort(this.items.size());
+		for(GroundItem item: this.items) {
+			output.writeInt(item.id);
+			output.writeFloat((float) item.x);
+			output.writeFloat((float) item.y);
+			if(item instanceof GroundGun) {
+				output.writeByte(GroundItemList.GUN);
+				output.writeByte(((GroundGun) item).type.ordinal());
+			} else {
+				List<GunType> types = ((GroundAmmo) item).types;
+				output.writeByte(GroundItemList.AMMO);
+				output.writeByte(types.size());
+				for(GunType type: types) {
+					output.writeByte(type.ordinal());
+				}
+			}
+		}
+	}
+
+	static GroundItemList read(DataInputStream input) throws IOException {
+		List<GroundItem> items = new ArrayList<GroundItem>();
+		int nbItems = input.readUnsignedShort();
+		for(int i = 0; i < nbItems; i++) {
+			int id = input.readInt();
+			double x = Protocol.checkFinite(input.readFloat());
+			double y = Protocol.checkFinite(input.readFloat());
+			int kind = input.readUnsignedByte();
+			if(kind == GroundItemList.GUN) {
+				items.add(new GroundGun(id, Protocol.readGunType(input), x, y));
+			} else if(kind == GroundItemList.AMMO) {
+				List<GunType> types = new ArrayList<GunType>();
+				int nbTypes = input.readUnsignedByte();
+				for(int j = 0; j < nbTypes; j++) {
+					types.add(Protocol.readGunType(input));
+				}
+				items.add(new GroundAmmo(id, types, x, y));
+			} else {
+				throw new IOException("unknown item " + kind);
+			}
+		}
+		return new GroundItemList(items);
+	}
+
+	List<GroundItem> getItems() {
+		return this.items;
+	}
+}

@@ -23,9 +23,10 @@ public class GunSettings {
 	public final Setting<Double> recoilRecovery;
 	public final Setting<String> color;
 	public final Setting<Double> dropWeight;
+	public final Setting<Integer> ammoPerBatch;
 
 	// The values are the defaults
-	GunSettings(Config config, GunType type, double range, double bulletSpeed, int damage, double knockback, double falloff, double fireRate, boolean holdToFire, int magazine, double reloadTime, int startingAmmo, int pellets, double spread, double recoil, double maximumRecoil, double recoilRecovery, String color, double dropWeight) {
+	GunSettings(Config config, GunType type, double range, double bulletSpeed, int damage, double knockback, double falloff, double fireRate, boolean holdToFire, int magazine, double reloadTime, int startingAmmo, int pellets, double spread, double recoil, double maximumRecoil, double recoilRecovery, String color, double dropWeight, int ammoPerBatch) {
 		this.type = type;
 		// Like guns.assault-rifle-range
 		String key = "guns." + type.name().toLowerCase(Locale.ROOT).replace('_', '-') + "-";
@@ -46,6 +47,7 @@ public class GunSettings {
 		this.maximumRecoil = config.addDouble(key + "maximum-recoil", maximumRecoil, 0, 90, title + "most degrees that the recoil can add");
 		this.recoilRecovery = config.addDouble(key + "recoil-recovery", recoilRecovery, 0.1, 1000, title + "degrees of recoil that go away per second");
 		this.color = config.addText(key + "color", color, text -> text.matches("#[0-9a-fA-F]{6}"), title + "its color, like " + color);
-		this.dropWeight = config.addDouble(key + "drop-weight", dropWeight, 0, 1000, title + "how often it is found, compared to the other guns");
+		this.dropWeight = config.addDouble(key + "drop-weight", dropWeight, 0, 1000, title + "how often it is found, compared to the other items");
+		this.ammoPerBatch = config.addInt(key + "ammo-per-batch", ammoPerBatch, 0, 10000, title + "its bullets in an ammo batch, 0 to never find them");
 	}
 }

@@ -109,7 +109,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Never spawn destructibles on players, or in a way that seals off areas
 - [x] Never spawn destructibles on items
 - [x] Make destructibles block the field of view until destroyed
-- [ ] Weighted drop tables (1–2 drops per destructible) and dropped-item lifetime
+- [x] Weighted drop tables (1–2 drops per destructible) and dropped-item lifetime
 - [x] All gun categories with their own shapes and colors
 - [x] Precision (spread), stability (recoil) and knockback by power and proximity
 - [x] Shotgun multiple pellets
@@ -118,7 +118,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Ctrl + Q to drop the selected object
 - [x] Pickup prompt `F {gun_name}` next to the player, with a vertical list and RMB cycling for several guns
 - [x] Have the host also send the nearby guns outside the field of view, for this prompt
-- [ ] Ammo batches and automatic collection, leaving the categories that do not match
+- [x] Ammo batches and automatic collection, leaving the categories that do not match
 - [ ] Item visuals for guns, ammo, heal, shield and accessories
 - [ ] Heal and both shield pickups
 - [ ] Accessories: aiming line, reload, bigger magazine, stability, scope zoom (Ctrl + scroll)

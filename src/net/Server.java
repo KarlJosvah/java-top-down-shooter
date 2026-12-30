@@ -372,7 +372,7 @@ public class Server {
 				if(player.getPacketAddress() != null) {
 					Snapshot snapshot = this.match.createSnapshot(player.getId(), player.getInputs().getLastInput(), player.getInputs().getNewest());
 					this.packets.send(new SnapshotMessage(snapshot), player.getPacketAddress());
-					player.sendGroundGuns(snapshot.getGroundGuns());
+					player.sendGroundItems(snapshot.getGroundItems());
 				}
 			}
 		}

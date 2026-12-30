@@ -182,6 +182,8 @@ Accessories improve a gun's specs:
 - No carry limit.
 - Collected automatically. Supply is limited naturally, since all ammo originally comes from destructibles and starting guns. Deaths and discarded guns only put existing ammo back on the map.
 - Only ammo matching a held gun can be collected. From a batch, the player takes the matching categories and the rest stays on the ground.
+- When several players are close enough, the closest one is served first.
+- A batch only contains categories whose gun can be found on the map, plus the starting gun's.
 
 ### 5.5 Damage Feedback
 - Screen hit flash
@@ -344,11 +346,11 @@ The **host's config governs the match** and is sent to players when they join. O
 | `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size, knockback duration |
 | `dodge` | Charges (3), cooldown (3 s), distance, duration, invulnerability (off) |
 | `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), size of the visible area, camera limits, zoom per scope level |
-| `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, maximum recoil, recoil recovery, pellet count, hold to fire, starting ammo, color, drop weight |
+| `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, maximum recoil, recoil recovery, pellet count, hold to fire, starting ammo, color, drop weight, amount per ammo batch |
 | `switching` | Gun switch cooldown (0.3 s), pickup distance (60 pixels) |
 | `accessories` (per accessory) | Strength, compatible gun categories |
-| `ammo` | Amount per batch by category, categories per batch (2–3), auto-collect distance |
-| `drops` | Items per destructible (1–2), weight for every item type and variant, dropped-item lifetime, heal amount, unbreakable shield duration |
+| `ammo` | Categories per batch (2–3), auto-collect distance (40 pixels) |
+| `drops` | Items per destructible (1–2), weight for every item type and variant (the guns have theirs in `guns`), dropped-item lifetime, heal amount, unbreakable shield duration |
 | `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (1–6, default 1), drop throwables (off), recent hit window that makes a menu respawn count as a death (5 s) |
 | `inventory` | Starting gun (pistol), gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6) |
 | `throwables` (per item) | Damage, blast radius, throw range, flight speed, fuse or lifetime, flash duration, tone pitch and length |

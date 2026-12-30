@@ -60,14 +60,14 @@ public class MatchConfig extends Config {
 
 	private final Map<GunType, GunSettings> guns = new EnumMap<GunType, GunSettings>(GunType.class);
 	// Range, bullet speed, damage, knockback, falloff, fire rate, hold to fire, magazine, reload time, starting ammo,
-	// pellets, spread, recoil, maximum recoil, recoil recovery, color, drop weight
-	public final GunSettings pistol = this.addGun(new GunSettings(this, GunType.PISTOL, 500, 1200, 25, 30, 50, 5, false, 12, 1.2, 60, 1, 1.5, 1.5, 6, 12, "#C9D1D9", 10));
-	public final GunSettings assaultRifle = this.addGun(new GunSettings(this, GunType.ASSAULT_RIFLE, 750, 1500, 22, 15, 50, 9, true, 30, 2, 90, 1, 2, 1, 7, 6, "#5DBB63", 15));
-	public final GunSettings smg = this.addGun(new GunSettings(this, GunType.SMG, 400, 1200, 14, 8, 50, 14, true, 35, 1.6, 105, 1, 5, 0.6, 8, 6, "#3FC1D6", 20));
-	public final GunSettings marksmanRifle = this.addGun(new GunSettings(this, GunType.MARKSMAN_RIFLE, 1000, 2000, 50, 35, 30, 3, false, 10, 2.2, 30, 1, 0.5, 4, 10, 8, "#FF8A3D", 12));
-	public final GunSettings sniper = this.addGun(new GunSettings(this, GunType.SNIPER, 1200, 2600, 130, 80, 20, 0.8, false, 5, 3, 15, 1, 0.2, 8, 8, 8, "#A987F0", 6));
-	public final GunSettings shotgun = this.addGun(new GunSettings(this, GunType.SHOTGUN, 320, 1100, 14, 10, 80, 1.2, false, 6, 2.4, 24, 8, 12, 4, 6, 6, "#F0605F", 17));
-	public final GunSettings machineGun = this.addGun(new GunSettings(this, GunType.MACHINE_GUN, 800, 1400, 20, 15, 50, 11, true, 80, 4.5, 160, 1, 3, 0.8, 9, 6, "#E573B5", 8));
+	// pellets, spread, recoil, maximum recoil, recoil recovery, color, drop weight, ammo per batch
+	public final GunSettings pistol = this.addGun(new GunSettings(this, GunType.PISTOL, 500, 1200, 25, 30, 50, 5, false, 12, 1.2, 60, 1, 1.5, 1.5, 6, 12, "#C9D1D9", 10, 24));
+	public final GunSettings assaultRifle = this.addGun(new GunSettings(this, GunType.ASSAULT_RIFLE, 750, 1500, 22, 15, 50, 9, true, 30, 2, 90, 1, 2, 1, 7, 6, "#5DBB63", 15, 30));
+	public final GunSettings smg = this.addGun(new GunSettings(this, GunType.SMG, 400, 1200, 14, 8, 50, 14, true, 35, 1.6, 105, 1, 5, 0.6, 8, 6, "#3FC1D6", 20, 30));
+	public final GunSettings marksmanRifle = this.addGun(new GunSettings(this, GunType.MARKSMAN_RIFLE, 1000, 2000, 50, 35, 30, 3, false, 10, 2.2, 30, 1, 0.5, 4, 10, 8, "#FF8A3D", 12, 10));
+	public final GunSettings sniper = this.addGun(new GunSettings(this, GunType.SNIPER, 1200, 2600, 130, 80, 20, 0.8, false, 5, 3, 15, 1, 0.2, 8, 8, 8, "#A987F0", 6, 5));
+	public final GunSettings shotgun = this.addGun(new GunSettings(this, GunType.SHOTGUN, 320, 1100, 14, 10, 80, 1.2, false, 6, 2.4, 24, 8, 12, 4, 6, 6, "#F0605F", 17, 8));
+	public final GunSettings machineGun = this.addGun(new GunSettings(this, GunType.MACHINE_GUN, 800, 1400, 20, 15, 50, 11, true, 80, 4.5, 160, 1, 3, 0.8, 9, 6, "#E573B5", 8, 40));
 
 	public final Setting<Double> switchCooldown = this.addDouble("switching.cooldown", 0.3, 0.05, 10, "Seconds before a player can shoot or switch again, after a switch, a drop or a pickup");
 	public final Setting<Double> pickupDistance = this.addDouble("switching.pickup-distance", 60, 10, 500, "How far a gun can be picked up, in pixels");
@@ -84,10 +84,11 @@ public class MatchConfig extends Config {
 
 	public final Setting<Integer> ammoCategoriesMin = this.addInt("ammo.categories-per-batch-min", 2, 1, 20, "Minimum gun categories in an ammo batch");
 	public final Setting<Integer> ammoCategoriesMax = this.addInt("ammo.categories-per-batch-max", 3, 1, 20, "Maximum gun categories in an ammo batch");
+	public final Setting<Double> ammoCollectDistance = this.addDouble("ammo.collect-distance", 40, 10, 500, "How close a player must be to collect ammo, in pixels");
 
 	public final Setting<Integer> dropsMin = this.addInt("drops.per-destructible-min", 1, 0, 20, "Minimum items dropped by a destructible");
 	public final Setting<Integer> dropsMax = this.addInt("drops.per-destructible-max", 2, 0, 20, "Maximum items dropped by a destructible");
-	public final Setting<Double> dropsGunChance = this.addDouble("drops.gun-chance", 40, 0, 100, "How often a destroyed destructible drops a gun, in percent");
+	public final Setting<Double> dropsAmmoWeight = this.addDouble("drops.ammo-weight", 110, 0, 10000, "How often an ammo batch is found, compared to the other items. The guns have their own weights.");
 	public final Setting<Double> dropsLifetime = this.addDouble("drops.lifetime", 60, 1, 3600, "Seconds before something on the ground disappears");
 
 	public final Setting<Boolean> deathDropGuns = this.addBoolean("death.drop-guns", true, "Drop guns on death");

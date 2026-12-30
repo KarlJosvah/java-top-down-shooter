@@ -1,0 +1,228 @@
+package game;
+
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.List;
+import java.util.Random;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+import org.junit.Before;
+import org.junit.Test;
+
+import config.GunType;
+import config.MatchConfig;
+
+public class DropsTest {
+	private final MatchConfig config = new MatchConfig();
+	private Match match;
+	private int inputNumber = 0;
+
+	@Before
+	public void createMatch() {
+		this.config.save(this.config.wallDensity, 0.0);
+		this.config.save(this.config.destructiblesStartingDensity, 0.0);
+		this.config.save(this.config.destructiblesMaximumDensity, 0.0);
+		this.config.save(this.config.pistol.spread, 0.0);
+		this.match = new Match(this.config, MapSize.SMALL, 3);
+		this.match.addPlayer(1);
+		this.place(1, 600, 600);
+	}
+
+	private Player place(int id, double x, double y) {
+		Player player = this.match.getPlayer(id);
+		PlayerState old = player.getState();
+		player.setState(new PlayerState(x, y, 0, 0, 0, old.getDodgeCooldowns(), old.guns, old.life, 0, 0));
+		player.setOldPosition(x, y);
+		return player;
+	}
+
+	private int getAmmo(int id, int slot) {
+		return this.match.getPlayer(id).getGunSlots().getGun(slot).ammo;
+	}
+
+	// Like "[SMG, SHOTGUN]"
+	private String getGround() {
+		return this.match.getGroundItems().getAll().stream().map(item -> ((GroundAmmo) item).types.toString()).collect(Collectors.joining(" "));
+	}
+
+	private GroundItems drop(int nbBoxes) {
+		GroundItems result = new GroundItems(this.config, new Random(1));
+		for(int i = 0; i < nbBoxes; i++) {
+			result.addDrops(100, 100);
+		}
+		return result;
+	}
+
+// ======================================================================================================================================================
+
+	@Test
+	public void dropsFollowTheirWeights() {
+		this.config.save(this.config.sniper.dropWeight, 0.0);
+		List<GroundItem> items = this.drop(20000).getAll();
+		// 1 or 2 for each box
+		assertEquals(30000, items.size(), 400);
+		Map<GunType, Integer> guns = new EnumMap<GunType, Integer>(GunType.class);
+		items.stream().filter(item -> item instanceof GroundGun).forEach(item -> guns.merge(((GroundGun) item).type, 1, Integer::sum));
+		// The guns have 82 together, and the ammo 110
+		assertEquals(items.size() * 82 / 192.0, guns.values().stream().mapToInt(number -> number).sum(), 400);
+		assertEquals(items.size() * 20 / 192.0, guns.get(GunType.SMG), 250);
+		assertEquals(items.size() * 8 / 192.0, guns.get(GunType.MACHINE_GUN), 200);
+		assertEquals(null, guns.get(GunType.SNIPER));
+	}
+
+	@Test
+	public void batchesHaveTwoOrThreeCategoriesThatCanBeFound() {
+		this.config.save(this.config.sniper.dropWeight, 0.0);
+		// Everyone starts with it
+		this.config.save(this.config.pistol.dropWeight, 0.0);
+		this.config.save(this.config.shotgun.ammoPerBatch, 0);
+		Map<Integer, Integer> sizes = new TreeMap<Integer, Integer>();
+		Set<GunType> found = new HashSet<GunType>();
+		for(GroundItem item: this.drop(5000).getAll()) {
+			if(item instanceof GroundAmmo) {
+				List<GunType> types = ((GroundAmmo) item).types;
+				sizes.merge(types.size(), 1, Integer::sum);
+				found.addAll(types);
+				assertEquals(types.size(), new HashSet<GunType>(types).size());
+			}
+		}
+		assertEquals(Set.of(2, 3), sizes.keySet());
+		assertEquals(sizes.get(2), sizes.get(3), 250);
+		assertEquals(Set.of(GunType.PISTOL, GunType.ASSAULT_RIFLE, GunType.SMG, GunType.MARKSMAN_RIFLE, GunType.MACHINE_GUN), found);
+	}
+
+	@Test
+	public void extremeSettingsWork() {
+		this.config.save(this.config.ammoCategoriesMax, 20);
+		this.config.save(this.config.ammoCategoriesMin, 20);
+		for(GunType type: GunType.values()) {
+			this.config.save(this.config.getGun(type).dropWeight, type == GunType.SMG ? 0.001 : 0.0);
+		}
+		assertTrue(this.drop(100).getAll().stream().allMatch(item -> ((GroundAmmo) item).types.equals(List.of(GunType.PISTOL, GunType.SMG))));
+		this.config.save(this.config.dropsAmmoWeight, 0.0);
+		assertTrue(this.drop(100).getAll().stream().allMatch(item -> item instanceof GroundGun));
+		this.config.save(this.config.smg.dropWeight, 0.0);
+		assertEquals(0, this.drop(100).getAll().size());
+		this.config.save(this.config.smg.dropWeight, 1.0);
+		this.config.save(this.config.dropsMin, 0);
+		this.config.save(this.config.dropsMax, 0);
+		assertEquals(0, this.drop(100).getAll().size());
+	}
+
+	@Test
+	public void dropsOfABoxAreApartInsideItsTile() {
+		this.config.save(this.config.dropsMax, 5);
+		this.config.save(this.config.dropsMin, 5);
+		List<GroundItem> items = this.drop(1).getAll();
+		assertEquals(5, items.size());
+		for(GroundItem item: items) {
+			assertEquals(10, Math.hypot(item.x - 100, item.y - 100), 1E-9);
+			assertEquals(1, items.stream().filter(other -> Math.hypot(item.x - other.x, item.y - other.y) < 5).count());
+		}
+	}
+
+	@Test
+	public void destroyedBoxLeavesItsDrops() {
+		this.config.save(this.config.dropsMin, 2);
+		this.config.save(this.config.pistol.damage, 1000);
+		int size = this.match.getMap().getTileSize();
+		this.place(1, 10.5 * size, 10.5 * size);
+		assertTrue(this.match.getMap().setDestructible(13, 10, 75));
+		for(int i = 0; i < 30; i++) {
+			this.match.tickPlayer(1, ++this.inputNumber, new PlayerInput(0, 0, 0, false, i == 0, false));
+			this.match.tick();
+		}
+		List<GroundItem> items = this.match.getGroundItems().getAll();
+		assertEquals(2, items.size());
+		assertEquals(13.5 * size, items.get(0).x, 1E-9);
+		assertEquals(10.5 * size - 10, items.get(0).y, 1E-9);
+		assertEquals(10.5 * size + 10, items.get(1).y, 1E-9);
+	}
+
+	@Test
+	public void onlyTheAmmoOfHeldGunsIsCollected() {
+		this.match.getPlayer(1).pickUp(new GunState(GunType.SMG, 5, 10, 0, 0, 0, true));
+		this.match.getGroundItems().addAmmo(Map.of(GunType.PISTOL, 24, GunType.SMG, 30, GunType.SNIPER, 5), 639, 600);
+		GroundItem before = this.match.getGroundItems().getAll().get(0);
+		assertEquals("[PISTOL, SMG, SNIPER]", this.getGround());
+		this.match.tick();
+		assertEquals(84, this.getAmmo(1, 0));
+		assertEquals(40, this.getAmmo(1, 1));
+		assertEquals("[SNIPER]", this.getGround());
+		// The players are told that it has changed
+		assertTrue(!before.equals(this.match.getGroundItems().getAll().get(0)));
+		assertEquals(before.id, this.match.getGroundItems().getAll().get(0).id);
+		// Only once
+		this.match.tick();
+		assertEquals(84, this.getAmmo(1, 0));
+	}
+
+	@Test
+	public void emptyBatchDisappears() {
+		this.match.getGroundItems().addAmmo(Map.of(GunType.PISTOL, 24), 600, 600);
+		this.match.tick();
+		assertEquals("", this.getGround());
+	}
+
+	@Test
+	public void farDeadOrUnarmedPlayersCollectNothing() {
+		this.match.getGroundItems().addAmmo(Map.of(GunType.PISTOL, 24), 641, 600);
+		this.match.tick();
+		assertEquals("[PISTOL]", this.getGround());
+		this.place(1, 641, 600);
+		// Unarmed. Its own pistol falls there too.
+		this.match.tickPlayer(1, ++this.inputNumber, new PlayerInput(0, 0, 0, false, false, false, false, true, 0));
+		this.match.tick();
+		assertEquals(2, this.match.getGroundItems().getAll().size());
+
+		this.createMatch();
+		this.config.save(this.config.spawnImmunity, 0.0);
+		this.match = new Match(this.config, MapSize.SMALL, 3);
+		this.match.addPlayer(1);
+		this.place(1, 600, 600);
+		this.match.hit(1, 1, 10000, 0, 0);
+		assertTrue(this.match.getPlayer(1).getLife().isDead());
+		this.match.getGroundItems().addAmmo(Map.of(GunType.PISTOL, 24), 600, 600);
+		this.match.tick();
+		assertEquals("[PISTOL]", this.getGround());
+	}
+
+	@Test
+	public void closestPlayerIsServedFirstAndTheOthersGetTheRest() {
+		this.match.addPlayer(2);
+		this.place(1, 570, 600);
+		this.place(2, 620, 600);
+		this.match.getPlayer(1).pickUp(new GunState(GunType.SMG, 5, 10, 0, 0, 0, true));
+		this.match.getGroundItems().addAmmo(Map.of(GunType.PISTOL, 24, GunType.SMG, 30), 600, 600);
+		this.match.tick();
+		assertEquals(60, this.getAmmo(1, 0));
+		assertEquals(84, this.getAmmo(2, 0));
+		assertEquals(40, this.getAmmo(1, 1));
+		assertEquals("", this.getGround());
+	}
+
+	@Test
+	public void ammoCannotBePickedUpLikeAGun() {
+		this.match.getGroundItems().addAmmo(Map.of(GunType.SMG, 30), 600, 600);
+		int id = this.match.getGroundItems().getAll().get(0).id;
+		this.match.tickPlayer(1, ++this.inputNumber, new PlayerInput(0, 0, 0, false, false, false, false, false, id));
+		assertEquals(null, this.match.getPlayer(1).getGunSlots().getGun(1));
+		assertEquals("[SMG]", this.getGround());
+	}
+
+	@Test
+	public void ammoIsOnlyKnownInView() {
+		// The player looks to the right
+		this.match.getGroundItems().addAmmo(Map.of(GunType.SMG, 30), 900, 600);
+		this.match.getGroundItems().addAmmo(Map.of(GunType.SHOTGUN, 8), 535, 600);
+		List<GroundItem> known = this.match.createSnapshot(1, 0, null).getGroundItems();
+		assertEquals(1, known.size());
+		assertEquals(900, known.get(0).x, 0);
+	}
+}

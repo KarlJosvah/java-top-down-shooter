@@ -547,12 +547,16 @@ public class MatchViewTest {
 		for(int i = 0; i < 6000; i++) {
 			if(i % 150 == 0) {
 				GunType type = GunType.values()[i / 150 % GunType.values().length];
-				this.match.getGroundGuns().add(new GunState(type, 5, 40, 0, 0, 0, true), link.getHostPlayer().getX(), link.getHostPlayer().getY());
+				this.match.getGroundItems().addGun(new GunState(type, 5, 40, 0, 0, 0, true), link.getHostPlayer().getX(), link.getHostPlayer().getY());
+			}
+			// Collected while it walks and shoots
+			if(i % 200 == 90) {
+				this.match.getGroundItems().addAmmo(Map.of(GunType.values()[i / 200 % GunType.values().length], 7), link.getHostPlayer().getX(), link.getHostPlayer().getY());
 			}
 			this.tickHost();
 			// On TCP: a bit late, but never lost
 			if(i % 5 == 0) {
-				link.view.setGroundGuns(this.match.createSnapshot(1, 0, null).getGroundGuns());
+				link.view.setGroundItems(this.match.createSnapshot(1, 0, null).getGroundItems());
 			}
 			for(Shot shot: this.match.createSnapshot(2, 0, null).getShots()) {
 				if(shot.shooterId == 1) {
@@ -577,11 +581,13 @@ public class MatchViewTest {
 	}
 
 	private void setGuns(Link link, int... idsAndDistances) {
-		List<GroundGun> guns = new ArrayList<GroundGun>();
+		List<GroundItem> guns = new ArrayList<GroundItem>();
+		// It is not in the list
+		guns.add(new GroundAmmo(1, List.of(GunType.SMG), link.view.getPlayer().getX(), link.view.getPlayer().getY()));
 		for(int i = 0; i < idsAndDistances.length; i += 2) {
 			guns.add(new GroundGun(idsAndDistances[i], GunType.SMG, link.view.getPlayer().getX() + idsAndDistances[i + 1], link.view.getPlayer().getY()));
 		}
-		link.view.setGroundGuns(guns);
+		link.view.setGroundItems(guns);
 	}
 
 	private static String describeList(Link link) {

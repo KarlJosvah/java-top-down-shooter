@@ -5,7 +5,7 @@ import java.net.SocketAddress;
 import java.util.List;
 import java.util.Collections;
 
-import game.GroundGun;
+import game.GroundItem;
 import game.InputQueue;
 
 // A player who joined, seen by the host
@@ -23,7 +23,7 @@ public class RemotePlayer {
 	private SocketAddress packetAddress = null;
 	private double silentSecond = 0;
 	// The last ones that were sent
-	private List<GroundGun> groundGuns = Collections.emptyList();
+	private List<GroundItem> groundItems = Collections.emptyList();
 	private long pingSentNano = 0;
 	private boolean isPingWaiting = false;
 	private double pingMillis = -1;
@@ -45,10 +45,10 @@ public class RemotePlayer {
 	}
 
 	// Only sends what changes
-	void sendGroundGuns(List<GroundGun> newGuns) {
-		if(!newGuns.equals(this.groundGuns)) {
-			this.groundGuns = newGuns;
-			this.connection.send(new GroundGunList(newGuns));
+	void sendGroundItems(List<GroundItem> newItems) {
+		if(!newItems.equals(this.groundItems)) {
+			this.groundItems = newItems;
+			this.connection.send(new GroundItemList(newItems));
 		}
 	}
 

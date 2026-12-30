@@ -85,14 +85,22 @@ class GunSlots {
 		}
 	}
 
+	// Only the host calls it. Returns false if the player does not hold a gun of this category
+	boolean addAmmo(GunType type, int nbBullets) {
+		for(Gun gun: this.guns) {
+			if(gun != null && gun.getSettings().type == type) {
+				gun.addAmmo(nbBullets);
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// Only the host calls it. Returns what stays on the ground: the same gun without its ammo if the player already has one,
 	// nothing (null) if there was an empty slot, else the selected gun, which is replaced.
 	GunState pickUp(GunState found) {
-		for(Gun gun: this.guns) {
-			if(gun != null && gun.getSettings().type == found.type) {
-				gun.addAmmo(found.magazine + found.ammo);
-				return found.withoutAmmo();
-			}
+		if(this.addAmmo(found.type, found.magazine + found.ammo)) {
+			return found.withoutAmmo();
 		}
 		for(int i = 0; i < this.guns.length; i++) {
 			if(this.guns[i] == null) {

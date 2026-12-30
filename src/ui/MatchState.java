@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.ArrayList;
 
 import tools.Function;
 
@@ -21,6 +22,8 @@ import game.Player;
 import game.Bullet;
 import game.GunState;
 import game.GroundGun;
+import game.GroundAmmo;
+import game.GroundItem;
 import game.GunSlotsState;
 import game.LifeState;
 import game.MatchView;
@@ -37,6 +40,7 @@ import net.PlayerEvent;
 
 import render.Camera;
 import render.AimRenderer;
+import render.AmmoRenderer;
 import render.GunRenderer;
 import render.FovRenderer;
 import render.MapRenderer;
@@ -282,9 +286,8 @@ public class MatchState extends GameState {
 			// Someone half behind a wall is half drawn
 			g.clip(view.getShape());
 		}
-		for(GroundGun gun: this.match.getGroundGuns()) {
-			double scale = MatchState.GROUND_GUN_SCALE;
-			GunRenderer.render(g, gun.type, this.getColor(gun.type), gun.x - GunRenderer.WIDTH * scale / 2, gun.y - GunRenderer.HEIGHT * scale / 2, scale);
+		for(GroundItem item: this.match.getGroundItems()) {
+			this.renderItem(g, item);
 		}
 		// Under the players: a bullet starts at the center of its shooter
 		for(MatchView.BulletView bullet: this.match.getBullets()) {
@@ -301,6 +304,18 @@ public class MatchState extends GameState {
 			if(bullet.getImpactProgress() >= 0 && (!isHiding || MatchState.isImpactSeen(bullet.getBullet(), view))) {
 				BulletRenderer.renderImpact(worldG, bullet.getBullet(), bullet.getImpactProgress());
 			}
+		}
+	}
+
+	private void renderItem(Graphics2D g, GroundItem item) {
+		if(item instanceof GroundGun) {
+			GunType type = ((GroundGun) item).type;
+			double scale = MatchState.GROUND_GUN_SCALE;
+			GunRenderer.render(g, type, this.getColor(type), item.x - GunRenderer.WIDTH * scale / 2, item.y - GunRenderer.HEIGHT * scale / 2, scale);
+		} else if(item instanceof GroundAmmo) {
+			List<Color> colors = new ArrayList<Color>();
+			((GroundAmmo) item).types.forEach(type -> colors.add(this.getColor(type)));
+			AmmoRenderer.render(g, colors, item.x, item.y);
 		}
 	}
 

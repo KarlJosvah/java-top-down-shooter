@@ -2,12 +2,9 @@ package game;
 
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 
-import java.util.Map;
 import java.util.List;
 import java.util.Random;
-import java.util.EnumMap;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -51,9 +48,9 @@ public class GunSlotsTest {
 
 	// Returns its id
 	private int addGun(GunType type, int magazine, int ammo, double x) {
-		this.match.getGroundGuns().add(new GunState(type, magazine, ammo, 0, 0, 0, true), x, 600);
-		List<GroundGun> guns = this.match.getGroundGuns().getAll();
-		return guns.get(guns.size() - 1).id;
+		this.match.getGroundItems().addGun(new GunState(type, magazine, ammo, 0, 0, 0, true), x, 600);
+		List<GroundItem> items = this.match.getGroundItems().getAll();
+		return items.get(items.size() - 1).id;
 	}
 
 	// Like "*PISTOL 12/60 -", with a star for the selected one
@@ -69,8 +66,8 @@ public class GunSlotsTest {
 
 	private String getGround() {
 		String result = "";
-		for(GroundGun gun: this.match.getGroundGuns().getAll()) {
-			result += gun.type + " ";
+		for(GroundItem item: this.match.getGroundItems().getAll()) {
+			result += ((GroundGun) item).type + " ";
 		}
 		return result.trim();
 	}
@@ -96,7 +93,7 @@ public class GunSlotsTest {
 		// With all its ammo, for the others
 		assertEquals("SMG", this.getGround());
 		this.rest(40);
-		this.play(false, false, false, false, this.match.getGroundGuns().getAll().get(0).id);
+		this.play(false, false, false, false, this.match.getGroundItems().getAll().get(0).id);
 		assertEquals("PISTOL 12/60 *SMG 20/30", this.getSlots());
 		assertEquals("SNIPER", this.getGround());
 	}
@@ -203,7 +200,7 @@ public class GunSlotsTest {
 	}
 
 	@Test
-	public void groundGunsDisappearAfterTheirLifetime() {
+	public void groundItemsDisappearAfterTheirLifetime() {
 		this.config.save(this.config.dropsLifetime, 2.0);
 		this.addGun(GunType.SMG, 20, 30, 640);
 		this.rest(198);
@@ -218,43 +215,11 @@ public class GunSlotsTest {
 		int seen = this.addGun(GunType.SMG, 1, 1, 900);
 		int near = this.addGun(GunType.SNIPER, 1, 1, 550);
 		int behind = this.addGun(GunType.SHOTGUN, 1, 1, 300);
-		List<GroundGun> known = this.match.createSnapshot(1, 0, null).getGroundGuns();
+		List<GroundItem> known = this.match.createSnapshot(1, 0, null).getGroundItems();
 		assertEquals(2, known.size());
 		assertEquals(seen, known.get(0).id);
 		assertEquals(near, known.get(1).id);
 		assertTrue(behind > near);
-	}
-
-	@Test
-	public void foundGunsFollowTheirWeights() {
-		this.config.save(this.config.sniper.dropWeight, 0.0);
-		GroundGuns guns = new GroundGuns(this.config, new Random(1));
-		for(int i = 0; i < 20000; i++) {
-			guns.addRandom(100, 100);
-		}
-		Map<GunType, Integer> numbers = new EnumMap<GunType, Integer>(GunType.class);
-		guns.getAll().forEach(gun -> numbers.merge(gun.type, 1, Integer::sum));
-		// 40 %
-		assertEquals(8000, guns.getAll().size(), 300);
-		assertEquals(null, numbers.get(GunType.SNIPER));
-		assertEquals(8000 * 20 / 82.0, numbers.get(GunType.SMG), 200);
-		assertEquals(8000 * 8 / 82.0, numbers.get(GunType.MACHINE_GUN), 150);
-	}
-
-	@Test
-	public void destroyedBoxCanDropAGun() {
-		this.config.save(this.config.dropsGunChance, 100.0);
-		this.config.save(this.config.pistol.damage, 1000);
-		this.config.save(this.config.pistol.spread, 0.0);
-		int size = this.match.getMap().getTileSize();
-		this.place(this.player, 10.5 * size, 10.5 * size);
-		assertTrue(this.match.getMap().setDestructible(13, 10, 75));
-		this.play(true, false, false, false, 0);
-		this.rest(30);
-		List<GroundGun> guns = this.match.getGroundGuns().getAll();
-		assertEquals(1, guns.size());
-		assertEquals(13.5 * size, guns.get(0).x, 0);
-		assertNotNull(guns.get(0).type);
 	}
 
 	@Test
@@ -263,9 +228,9 @@ public class GunSlotsTest {
 		this.config.save(this.config.destructiblesIntervalMin, 0.1);
 		this.config.save(this.config.destructiblesIntervalMax, 0.1);
 		GridMap map = new GridMap(40, 30, 40);
-		GroundGuns guns = new GroundGuns(this.config, new Random(1));
+		GroundItems guns = new GroundItems(this.config, new Random(1));
 		for(int i = 0; i < 40; i++) {
-			guns.add(new GunState(GunType.SMG, 1, 1, 0, 0, 0, true), 100 + i % 8 * 190, 100 + i / 8 * 220);
+			guns.addGun(new GunState(GunType.SMG, 1, 1, 0, 0, 0, true), 100 + i % 8 * 190, 100 + i / 8 * 220);
 		}
 		Destructibles destructibles = new Destructibles(this.config, map, new Random(1));
 		for(int i = 0; i < 20000; i++) {

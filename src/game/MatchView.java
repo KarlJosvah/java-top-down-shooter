@@ -72,7 +72,7 @@ public class MatchView {
 	// The others follow the clock of the host. By shot: see getKey.
 	private final Map<Long, List<BulletView>> ownBullets = new LinkedHashMap<Long, List<BulletView>>();
 	private final Map<Long, List<BulletView>> otherBullets = new LinkedHashMap<Long, List<BulletView>>();
-	private List<GroundGun> groundGuns = Collections.emptyList();
+	private List<GroundItem> groundItems = Collections.emptyList();
 	// Id of the near gun that the player chose, or 0 for the closest one
 	private int chosenGun = 0;
 	private int lastTick = -1;
@@ -301,21 +301,24 @@ public class MatchView {
 	}
 
 	// Replaces all of them
-	public void setGroundGuns(List<GroundGun> guns) {
-		this.groundGuns = guns;
+	public void setGroundItems(List<GroundItem> items) {
+		this.groundItems = items;
 	}
 
-	// Those in view, and the near ones
-	public List<GroundGun> getGroundGuns() {
-		return Collections.unmodifiableList(this.groundGuns);
+	// Those in view, and the near guns
+	public List<GroundItem> getGroundItems() {
+		return Collections.unmodifiableList(this.groundItems);
 	}
 
 	// All the guns that the player can pick up. Always in the same order: they do not move in the list while the player walks.
 	public List<GroundGun> getGunsToPickUp() {
 		List<GroundGun> result = new ArrayList<GroundGun>();
 		if(this.player != null) {
-			result.addAll(this.groundGuns);
-			result.removeIf(gun -> GroundGuns.getDistance(gun, this.player) > this.config.pickupDistance.get());
+			for(GroundItem item: this.groundItems) {
+				if(item instanceof GroundGun && GroundItems.getDistance(item, this.player) <= this.config.pickupDistance.get()) {
+					result.add((GroundGun) item);
+				}
+			}
 			result.sort(Comparator.comparingInt(gun -> gun.id));
 		}
 		return result;
@@ -329,7 +332,7 @@ public class MatchView {
 				return gun;
 			}
 		}
-		return guns.stream().min(Comparator.comparingDouble(gun -> GroundGuns.getDistance(gun, this.player))).orElse(null);
+		return guns.stream().min(Comparator.comparingDouble(gun -> GroundItems.getDistance(gun, this.player))).orElse(null);
 	}
 
 	// Chooses the next one of the list, and goes back to the first one after the last one.

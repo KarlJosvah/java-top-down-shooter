@@ -42,23 +42,23 @@ class Destructibles {
 
 // ======================================================================================================================================================
 
-	void tick(double elapsedSecond, Collection<Player> players, GroundGuns groundGuns) {
+	void tick(double elapsedSecond, Collection<Player> players, GroundItems groundItems) {
 		this.secondsLeft -= elapsedSecond;
 		if(this.secondsLeft > 0) {
 			return;
 		}
 		this.secondsLeft = this.randomInterval();
 		int min = this.config.destructiblesAmountMin.get();
-		this.add(min + this.random.nextInt(this.config.destructiblesAmountMax.get() - min + 1), players, groundGuns);
+		this.add(min + this.random.nextInt(this.config.destructiblesAmountMax.get() - min + 1), players, groundItems);
 	}
 
-	// players and groundGuns: null before the match
-	private void add(int amount, Collection<Player> players, GroundGuns groundGuns) {
+	// players and groundItems: null before the match
+	private void add(int amount, Collection<Player> players, GroundItems groundItems) {
 		for(int i = 0; i < amount && this.number < this.maximum; i++) {
 			for(int j = 0; j < Destructibles.MAX_TRIES; j++) {
 				int x = 1 + this.random.nextInt(this.map.getWidth() - 2);
 				int y = 1 + this.random.nextInt(this.map.getHeight() - 2);
-				if(!this.map.isBlocked(x, y) && this.isWantedPlace(x, y) && this.leavesPaths(x, y) && (players == null || this.isFarFrom(players, x, y) && !groundGuns.isOn(x, y, this.map.getTileSize()))) {
+				if(!this.map.isBlocked(x, y) && this.isWantedPlace(x, y) && this.leavesPaths(x, y) && (players == null || this.isFarFrom(players, x, y) && !groundItems.isOn(x, y, this.map.getTileSize()))) {
 					this.number++;
 					this.set(x, y, this.config.destructiblesHp.get());
 					break;

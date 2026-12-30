@@ -31,7 +31,7 @@ public class Match {
 	private final GridMap map;
 	private final SpawnFinder spawnFinder;
 	private final Destructibles destructibles;
-	private final GroundGuns groundGuns;
+	private final GroundItems groundItems;
 	// By player id
 	private final Map<Integer, Player> players = new LinkedHashMap<Integer, Player>();
 	private final List<Bullet> bullets = new ArrayList<Bullet>();
@@ -51,7 +51,7 @@ public class Match {
 		this.map = MapGenerator.generate(config, size, seed);
 		this.spawnFinder = new SpawnFinder(this.map, this.random);
 		this.destructibles = new Destructibles(config, this.map, new Random(seed + 1));
-		this.groundGuns = new GroundGuns(config, new Random(seed + 2));
+		this.groundItems = new GroundItems(config, new Random(seed + 2));
 	}
 
 	static Player createPlayer(MatchConfig config, double x, double y) {
@@ -96,10 +96,10 @@ public class Match {
 			return;
 		}
 		if(player.getDroppedGun() != null) {
-			this.groundGuns.add(player.getDroppedGun(), player.getX(), player.getY());
+			this.groundItems.addGun(player.getDroppedGun(), player.getX(), player.getY());
 		}
 		if(input.getPickedGun() != 0) {
-			this.groundGuns.pickUp(input.getPickedGun(), player);
+			this.groundItems.pickUp(input.getPickedGun(), player);
 		}
 	}
 
@@ -111,8 +111,8 @@ public class Match {
 			this.checkHit(bullet);
 		}
 		this.bullets.removeIf(Bullet::isStopped);
-		this.groundGuns.tick(Match.TICK_SECOND);
-		this.destructibles.tick(Match.TICK_SECOND, this.players.values(), this.groundGuns);
+		this.groundItems.tick(Match.TICK_SECOND, this.players.values());
+		this.destructibles.tick(Match.TICK_SECOND, this.players.values(), this.groundItems);
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
 			Player player = entry.getValue();
 			if(player.tickLife(Match.TICK_SECOND)) {
@@ -151,7 +151,7 @@ public class Match {
 		if(obstacle != null && bullet.getDistance(0) + obstacle.distance < hitDistance) {
 			this.stop(bullet, bullet.getDistance(0) + obstacle.distance);
 			if(this.destructibles.damage(obstacle.tileX, obstacle.tileY, bullet.getGun().damage.get())) {
-				this.groundGuns.addRandom((obstacle.tileX + 0.5) * this.map.getTileSize(), (obstacle.tileY + 0.5) * this.map.getTileSize());
+				this.groundItems.addDrops((obstacle.tileX + 0.5) * this.map.getTileSize(), (obstacle.tileY + 0.5) * this.map.getTileSize());
 			}
 		} else if(hitDistance < Double.POSITIVE_INFINITY) {
 			this.stop(bullet, hitDistance);
@@ -224,10 +224,14 @@ public class Match {
 				hits.add(hit);
 			}
 		}
-		// The near ones can be picked up without looking at them. A bit farther, because the player moves before this arrives.
-		List<GroundGun> guns = this.groundGuns.getAll();
-		guns.removeIf(gun -> viewer.getLife().isDead() || !sight.sees(gun.x, gun.y, GroundGuns.RADIUS * 2) && GroundGuns.getDistance(gun, viewer) > this.config.pickupDistance.get() * Match.PICKUP_MARGIN);
-		return new Snapshot(this.tick, lastInput, viewer.getState(), others, Match.getLast(shots, Match.MAX_SHOTS), Match.getLast(hits, Match.MAX_HITS), guns);
+		List<GroundItem> items = this.groundItems.getAll();
+		items.removeIf(item -> viewer.getLife().isDead() || !this.canPickUp(viewer, item) && !sight.sees(item.x, item.y, GroundItems.RADIUS * 2));
+		return new Snapshot(this.tick, lastInput, viewer.getState(), others, Match.getLast(shots, Match.MAX_SHOTS), Match.getLast(hits, Match.MAX_HITS), items);
+	}
+
+	// The near guns are in the list even without looking at them. A bit farther, because the player moves before this arrives.
+	private boolean canPickUp(Player viewer, GroundItem item) {
+		return item instanceof GroundGun && GroundItems.getDistance(item, viewer) <= this.config.pickupDistance.get() * Match.PICKUP_MARGIN;
 	}
 
 // ======================================================================================================================================================
@@ -268,8 +272,8 @@ public class Match {
 	}
 
 	// Everywhere on the map
-	GroundGuns getGroundGuns() {
-		return this.groundGuns;
+	GroundItems getGroundItems() {
+		return this.groundItems;
 	}
 
 	public Player getPlayer(int id) {

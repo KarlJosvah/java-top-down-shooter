@@ -46,7 +46,7 @@ public class Snapshot {
 	private final Map<Integer, Position> others;
 	private final List<Shot> shots;
 	private final List<Hit> hits;
-	private final List<GroundGun> groundGuns;
+	private final List<GroundItem> groundItems;
 
 	// lastInput: number of the last input of the player that is included, others: by player id, without the player and the dead ones,
 	// shots and hits: the last ones, each is in several snapshots in case one is lost
@@ -54,22 +54,22 @@ public class Snapshot {
 		this(tick, lastInput, ownState, others, shots, hits, Collections.emptyList());
 	}
 
-	// groundGuns: they change less often, so they are sent apart
-	Snapshot(int tick, int lastInput, PlayerState ownState, Map<Integer, Position> others, List<Shot> shots, List<Hit> hits, List<GroundGun> groundGuns) {
+	// groundItems: they change less often, so they are sent apart
+	Snapshot(int tick, int lastInput, PlayerState ownState, Map<Integer, Position> others, List<Shot> shots, List<Hit> hits, List<GroundItem> groundItems) {
 		this.tick = tick;
 		this.lastInput = lastInput;
 		this.ownState = ownState;
 		this.others = Collections.unmodifiableMap(new LinkedHashMap<Integer, Position>(others));
 		this.shots = shots;
 		this.hits = hits;
-		this.groundGuns = groundGuns;
+		this.groundItems = groundItems;
 	}
 
 // ======================================================================================================================================================
 
 	// Only known by the host: a snapshot that comes from the network has none
-	public List<GroundGun> getGroundGuns() {
-		return this.groundGuns;
+	public List<GroundItem> getGroundItems() {
+		return this.groundItems;
 	}
 
 	public int getTick() {
