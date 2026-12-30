@@ -24,11 +24,14 @@ public class Match {
 	public static final int MAX_SHOTS = 16;
 	public static final int MAX_HITS = 22;
 
+	private static final double PICKUP_MARGIN = 1.5;
+
 	private final MatchConfig config;
 	private final Random random;
 	private final GridMap map;
 	private final SpawnFinder spawnFinder;
 	private final Destructibles destructibles;
+	private final GroundGuns groundGuns;
 	// By player id
 	private final Map<Integer, Player> players = new LinkedHashMap<Integer, Player>();
 	private final List<Bullet> bullets = new ArrayList<Bullet>();
@@ -48,10 +51,11 @@ public class Match {
 		this.map = MapGenerator.generate(config, size, seed);
 		this.spawnFinder = new SpawnFinder(this.map, this.random);
 		this.destructibles = new Destructibles(config, this.map, new Random(seed + 1));
+		this.groundGuns = new GroundGuns(config, new Random(seed + 2));
 	}
 
 	static Player createPlayer(MatchConfig config, double x, double y) {
-		return new Player(x, y, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config), new Gun(config.getGun(config.startingGun.get())), new Life(config), new Push(config));
+		return new Player(x, y, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config), new GunSlots(config), new Life(config), new Push(config));
 	}
 
 // ======================================================================================================================================================
@@ -88,6 +92,15 @@ public class Match {
 			this.bullets.addAll(newBullets);
 			this.lastBullets.addAll(newBullets);
 		}
+		if(player.getLife().isDead()) {
+			return;
+		}
+		if(player.getDroppedGun() != null) {
+			this.groundGuns.add(player.getDroppedGun(), player.getX(), player.getY());
+		}
+		if(input.getPickedGun() != 0) {
+			this.groundGuns.pickUp(input.getPickedGun(), player);
+		}
 	}
 
 	// Everything else than the players, called once per tick
@@ -98,7 +111,8 @@ public class Match {
 			this.checkHit(bullet);
 		}
 		this.bullets.removeIf(Bullet::isStopped);
-		this.destructibles.tick(Match.TICK_SECOND, this.players.values());
+		this.groundGuns.tick(Match.TICK_SECOND);
+		this.destructibles.tick(Match.TICK_SECOND, this.players.values(), this.groundGuns);
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
 			Player player = entry.getValue();
 			if(player.tickLife(Match.TICK_SECOND)) {
@@ -136,7 +150,9 @@ public class Match {
 		GridMap.Ray obstacle = this.config.destructiblesBlockBullets.get() ? bullet.findDestructible(this.map) : null;
 		if(obstacle != null && bullet.getDistance(0) + obstacle.distance < hitDistance) {
 			this.stop(bullet, bullet.getDistance(0) + obstacle.distance);
-			this.destructibles.damage(obstacle.tileX, obstacle.tileY, bullet.getGun().damage.get());
+			if(this.destructibles.damage(obstacle.tileX, obstacle.tileY, bullet.getGun().damage.get())) {
+				this.groundGuns.addRandom((obstacle.tileX + 0.5) * this.map.getTileSize(), (obstacle.tileY + 0.5) * this.map.getTileSize());
+			}
 		} else if(hitDistance < Double.POSITIVE_INFINITY) {
 			this.stop(bullet, hitDistance);
 			this.hit(targetId, shot.shooterId, bullet.getGun().damage.get(), Match.getKnockback(bullet.getGun(), hitDistance), bullet.getAngle());
@@ -208,7 +224,10 @@ public class Match {
 				hits.add(hit);
 			}
 		}
-		return new Snapshot(this.tick, lastInput, viewer.getState(), others, Match.getLast(shots, Match.MAX_SHOTS), Match.getLast(hits, Match.MAX_HITS));
+		// The near ones can be picked up without looking at them. A bit farther, because the player moves before this arrives.
+		List<GroundGun> guns = this.groundGuns.getAll();
+		guns.removeIf(gun -> viewer.getLife().isDead() || !sight.sees(gun.x, gun.y, GroundGuns.RADIUS * 2) && GroundGuns.getDistance(gun, viewer) > this.config.pickupDistance.get() * Match.PICKUP_MARGIN);
+		return new Snapshot(this.tick, lastInput, viewer.getState(), others, Match.getLast(shots, Match.MAX_SHOTS), Match.getLast(hits, Match.MAX_HITS), guns);
 	}
 
 // ======================================================================================================================================================
@@ -246,6 +265,11 @@ public class Match {
 	// Next destructible that has changed, or null
 	public DestructibleState pollDestructibleChange() {
 		return this.destructibles.pollChange();
+	}
+
+	// Everywhere on the map
+	GroundGuns getGroundGuns() {
+		return this.groundGuns;
 	}
 
 	public Player getPlayer(int id) {

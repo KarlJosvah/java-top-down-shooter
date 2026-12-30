@@ -11,7 +11,7 @@ public class Player {
 	private final double radius;
 	private final double speed;
 	private final Dodge dodge;
-	private final Gun gun;
+	private final GunSlots guns;
 	private final Life life;
 	private final Push push;
 
@@ -22,7 +22,7 @@ public class Player {
 	private double angle = 0;
 
 	// collisionSize: diameter in pixels, speed: pixels per second
-	Player(double x, double y, double collisionSize, double speed, Dodge dodge, Gun gun, Life life, Push push) {
+	Player(double x, double y, double collisionSize, double speed, Dodge dodge, GunSlots guns, Life life, Push push) {
 		this.x = x;
 		this.y = y;
 		this.oldX = x;
@@ -30,7 +30,7 @@ public class Player {
 		this.radius = collisionSize / 2;
 		this.speed = speed;
 		this.dodge = dodge;
-		this.gun = gun;
+		this.guns = guns;
 		this.life = life;
 		this.push = push;
 	}
@@ -45,12 +45,12 @@ public class Player {
 			return false;
 		}
 		this.tick(elapsedSecond, input.getDirectionX(), input.getDirectionY(), input.getAimAngle(), input.isDodging(), map);
-		return this.gun.tick(elapsedSecond, input.isFiring(), input.isReloading());
+		return this.guns.tick(elapsedSecond, input);
 	}
 
 	// Called when tick returns true
 	Shot createShot(int id, int inputNumber, int hostTick) {
-		return new Shot(id, inputNumber, hostTick, this.gun.getSettings().type, this.x, this.y, this.angle, this.gun.getLastSpread());
+		return new Shot(id, inputNumber, hostTick, this.guns.getSelected().getSettings().type, this.x, this.y, this.angle, this.guns.getSelected().getLastSpread());
 	}
 
 	// directionX and directionY: -1, 0 or 1. Diagonals are not faster.
@@ -137,19 +137,29 @@ public class Player {
 // ======================================================================================================================================================
 
 	PlayerState getState() {
-		return this.dodge.createState(this.x, this.y, this.gun.getState(), this.life.getState(), this.push);
+		return this.dodge.createState(this.x, this.y, this.guns.getState(), this.life.getState(), this.push);
 	}
 
 	void setState(PlayerState state) {
 		this.x = state.x;
 		this.y = state.y;
 		this.dodge.setState(state);
-		this.gun.setState(state.gun);
+		this.guns.setState(state.guns);
 		this.life.setState(state.life);
 		this.push.set(state.pushX, state.pushY);
 	}
 
-	// Only the host calls the three next ones
+	// Only the host calls the five next ones
+	// See GunSlots
+	GunState pickUp(GunState found) {
+		return this.guns.pickUp(found);
+	}
+
+	// By the last tick, or null
+	GunState getDroppedGun() {
+		return this.guns.getDroppedGun();
+	}
+
 
 	// Returns true when the player must respawn
 	boolean tickLife(double elapsedSecond) {
@@ -169,7 +179,7 @@ public class Player {
 	void respawn(double newX, double newY) {
 		this.life.spawn();
 		double[] cooldowns = new double[this.getState().getDodgeCooldowns().length];
-		this.setState(new PlayerState(newX, newY, 0, 0, 0, cooldowns, this.gun.createNewState(), this.life.getState(), 0, 0));
+		this.setState(new PlayerState(newX, newY, 0, 0, 0, cooldowns, this.guns.createNewState(), this.life.getState(), 0, 0));
 		this.setOldPosition(newX, newY);
 	}
 
@@ -218,18 +228,23 @@ public class Player {
 		return this.dodge.countCharges();
 	}
 
-	public GunState getGunState() {
-		return this.gun.getState();
+	public GunSlotsState getGunSlots() {
+		return this.guns.getState();
 	}
 
-	// Values of its gun
+	// The selected gun, or null for an unarmed player
+	public GunState getGunState() {
+		return this.getGunSlots().getSelectedGun();
+	}
+
+	// Values of the selected gun, or null for an unarmed player
 	public GunSettings getGunSettings() {
-		return this.gun.getSettings();
+		return this.guns.getSelected() == null ? null : this.guns.getSelected().getSettings();
 	}
 
 	// In degrees, if it shoots now
 	public double getSpread() {
-		return this.gun.getSpread();
+		return this.guns.getSelected() == null ? 0 : this.guns.getSelected().getSpread();
 	}
 
 	public LifeState getLife() {

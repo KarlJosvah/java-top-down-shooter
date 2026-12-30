@@ -77,7 +77,7 @@ public class PushTest {
 	public void protectedPlayerIsNotPushed() {
 		Player player = this.createPlayer(800, 600);
 		PlayerState old = player.getState();
-		player.setState(new PlayerState(800, 600, 0, 0, 0, old.getDodgeCooldowns(), old.gun, new LifeState(200, 20, 0, 1, 0, 0, 0), 0, 0));
+		player.setState(new PlayerState(800, 600, 0, 0, 0, old.getDodgeCooldowns(), old.guns, new LifeState(200, 20, 0, 1, 0, 0, 0), 0, 0));
 		player.takeHit(10, 30, 0);
 		this.tick(player, PushTest.STILL, 50);
 		assertEquals(800, player.getX(), 0);

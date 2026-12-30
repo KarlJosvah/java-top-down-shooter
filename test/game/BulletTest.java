@@ -122,7 +122,7 @@ public class BulletTest {
 		double wall = match.getMap().getWallDistance(shooter.getX(), shooter.getY(), 1, 0, 500);
 		double angle = wall > 200 ? 0 : Math.PI;
 		PlayerState old = target.getState();
-		target.setState(new PlayerState(shooter.getX() + Math.cos(angle) * 100, shooter.getY(), 0, 0, 0, old.getDodgeCooldowns(), old.gun, old.life, 0, 0));
+		target.setState(new PlayerState(shooter.getX() + Math.cos(angle) * 100, shooter.getY(), 0, 0, 0, old.getDodgeCooldowns(), old.guns, old.life, 0, 0));
 		match.tickPlayer(1, 1, new PlayerInput(0, 0, angle, false, true, false));
 		for(int i = 0; i < 20; i++) {
 			match.tick();
@@ -136,7 +136,7 @@ public class BulletTest {
 		Hit hit = snapshot.getHits().get(0);
 		assertEquals(1, hit.shooterId);
 		assertEquals(100 - 19 - Bullet.RADIUS, hit.distance, 0.001);
-		assertEquals(11, snapshot.getOwnState().gun.magazine);
+		assertEquals(11, snapshot.getOwnState().guns.getSelectedGun().magazine);
 		// Forgotten once everyone had the time to receive them
 		for(int i = 0; i < 100; i++) {
 			match.tick();

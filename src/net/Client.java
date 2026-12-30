@@ -139,6 +139,8 @@ public class Client {
 		} else if(message instanceof DestructibleChange && this.match != null && this.match.setDestructible(((DestructibleChange) message).getState())) {
 			// Nothing more to do
 			return;
+		} else if(message instanceof GroundGunList && this.match != null) {
+			this.match.setGroundGuns(((GroundGunList) message).getGuns());
 		} else if(message instanceof MatchEnd && this.match != null) {
 			this.endReason = ((MatchEnd) message).getReason();
 			this.stop(State.ENDED);

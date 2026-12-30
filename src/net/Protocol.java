@@ -6,11 +6,13 @@ import java.io.DataOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 
+import config.GunType;
+
 // Messages as bytes: the type on one byte, then the content.
 // On TCP, their length comes first, on 4 bytes.
 public class Protocol {
 	// To increase at each change of the messages. Only players with the same version can play together.
-	public static final int VERSION = 13;
+	public static final int VERSION = 14;
 
 	// "LANS": tells that the other side is this game, and not another program
 	static final int MARK = 0x4C414E53;
@@ -55,6 +57,14 @@ public class Protocol {
 		if(input.readInt() != Protocol.MARK) {
 			throw new IOException("not from this game");
 		}
+	}
+
+	static GunType readGunType(DataInputStream input) throws IOException {
+		int number = input.readUnsignedByte();
+		if(number >= GunType.values().length) {
+			throw new IOException("unknown gun " + number);
+		}
+		return GunType.values()[number];
 	}
 
 	static double checkFinite(double number) throws IOException {

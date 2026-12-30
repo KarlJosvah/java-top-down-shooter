@@ -62,7 +62,7 @@ class Sight {
 	}
 
 	// Any part of a square around this point
-	private boolean sees(double x, double y, double size) {
+	boolean sees(double x, double y, double size) {
 		if(!this.isHiding) {
 			return true;
 		}

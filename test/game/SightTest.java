@@ -41,7 +41,7 @@ public class SightTest {
 
 	private static void place(Match match, int id, double x, double y) {
 		PlayerState old = match.getPlayer(id).getState();
-		match.getPlayer(id).setState(new PlayerState(x, y, 0, 0, 0, old.getDodgeCooldowns(), old.gun, old.life, 0, 0));
+		match.getPlayer(id).setState(new PlayerState(x, y, 0, 0, 0, old.getDodgeCooldowns(), old.guns, old.life, 0, 0));
 		match.getPlayer(id).setOldPosition(x, y);
 	}
 

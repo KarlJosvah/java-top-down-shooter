@@ -8,20 +8,20 @@ public class PlayerState {
 	public final double dodgeDirectionX;
 	public final double dodgeDirectionY;
 	private final double[] dodgeCooldowns;
-	public final GunState gun;
+	public final GunSlotsState guns;
 	public final LifeState life;
 	// Knockback that is left, in pixels
 	public final double pushX;
 	public final double pushY;
 
-	public PlayerState(double x, double y, double dodgeTimeLeft, double dodgeDirectionX, double dodgeDirectionY, double[] dodgeCooldowns, GunState gun, LifeState life, double pushX, double pushY) {
+	public PlayerState(double x, double y, double dodgeTimeLeft, double dodgeDirectionX, double dodgeDirectionY, double[] dodgeCooldowns, GunSlotsState guns, LifeState life, double pushX, double pushY) {
 		this.x = x;
 		this.y = y;
 		this.dodgeTimeLeft = dodgeTimeLeft;
 		this.dodgeDirectionX = dodgeDirectionX;
 		this.dodgeDirectionY = dodgeDirectionY;
 		this.dodgeCooldowns = dodgeCooldowns.clone();
-		this.gun = gun;
+		this.guns = guns;
 		this.life = life;
 		this.pushX = pushX;
 		this.pushY = pushY;

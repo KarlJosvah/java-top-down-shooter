@@ -17,7 +17,10 @@ class InputMessage extends Message {
 	private static final int DODGE_BIT = 16;
 	private static final int FIRE_BIT = 32;
 	private static final int RELOAD_BIT = 64;
-	private static final int ALL_BITS = 127;
+	private static final int SWITCH_BIT = 128;
+	private static final int DROP_BIT = 256;
+	private static final int PICKUP_BIT = 512;
+	private static final int ALL_BITS = 1023;
 
 	private final long key;
 	private final int firstNumber;
@@ -48,8 +51,14 @@ class InputMessage extends Message {
 			keys |= input.isDodging() ? InputMessage.DODGE_BIT : 0;
 			keys |= input.isFiring() ? InputMessage.FIRE_BIT : 0;
 			keys |= input.isReloading() ? InputMessage.RELOAD_BIT : 0;
-			output.writeByte(keys);
+			keys |= input.isSwitching() ? InputMessage.SWITCH_BIT : 0;
+			keys |= input.isDropping() ? InputMessage.DROP_BIT : 0;
+			keys |= input.getPickedGun() != 0 ? InputMessage.PICKUP_BIT : 0;
+			output.writeShort(keys);
 			output.writeFloat((float) input.getAimAngle());
+			if(input.getPickedGun() != 0) {
+				output.writeInt(input.getPickedGun());
+			}
 		}
 	}
 
@@ -62,13 +71,14 @@ class InputMessage extends Message {
 		}
 		List<PlayerInput> inputs = new ArrayList<PlayerInput>();
 		for(int i = 0; i < nbInputs; i++) {
-			int keys = input.readUnsignedByte();
+			int keys = input.readUnsignedShort();
 			int direction = keys & InputMessage.DIRECTION_BITS;
 			if(direction >= 9 || keys > InputMessage.ALL_BITS) {
 				throw new IOException("unknown input " + keys);
 			}
 			double angle = Protocol.checkFinite(input.readFloat());
-			inputs.add(new PlayerInput(direction / 3 - 1, direction % 3 - 1, angle, (keys & InputMessage.DODGE_BIT) != 0, (keys & InputMessage.FIRE_BIT) != 0, (keys & InputMessage.RELOAD_BIT) != 0));
+			int pickedGun = (keys & InputMessage.PICKUP_BIT) != 0 ? input.readInt() : 0;
+			inputs.add(new PlayerInput(direction / 3 - 1, direction % 3 - 1, angle, (keys & InputMessage.DODGE_BIT) != 0, (keys & InputMessage.FIRE_BIT) != 0, (keys & InputMessage.RELOAD_BIT) != 0, (keys & InputMessage.SWITCH_BIT) != 0, (keys & InputMessage.DROP_BIT) != 0, pickedGun));
 		}
 		return new InputMessage(key, firstNumber, inputs);
 	}

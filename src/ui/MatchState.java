@@ -10,6 +10,8 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 
 import tools.Function;
 
@@ -17,11 +19,14 @@ import game.Score;
 import game.Player;
 import game.Bullet;
 import game.GunState;
+import game.GroundGun;
+import game.GunSlotsState;
 import game.LifeState;
 import game.MatchView;
 import game.FieldOfView;
 import game.PlayerInput;
 
+import config.GunType;
 import config.MatchConfig;
 
 import net.Client;
@@ -41,13 +46,21 @@ import root.gamestate.GameState;
 import root.gamestate.GameStateHandler;
 
 public class MatchState extends GameState {
-	private static final String HELP_TEXT = "WASD or arrows: move, mouse: aim and shoot, R: reload, Esc: leave, Space: dodge ";
+	private static final String HELP_TEXT = "Scroll: switch gun, F: pick up, Ctrl+Q: drop, R: reload, Esc: leave, Space: dodge ";
 	private static final String LOADING_TEXT = "Entering the match...";
 	private static final int HELP_HEIGHT = 24;
 	private static final double MIN_AIM_DISTANCE = 2;
 	// In degrees
 	private static final double MAX_SHOWN_SPREAD = 45;
-	private static final double GUN_SCALE = 0.7;
+	private static final Font SLOT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 13);
+	private static final double SLOT_GUN_SCALE = 0.6;
+	private static final double GROUND_GUN_SCALE = 0.5;
+	private static final int SLOT_HEIGHT = 48;
+	private static final int SLOT_GAP = 4;
+	private static final int SLOT_BOTTOM = 8;
+	private static final Color SLOT_COLOR = new Color(0, 0, 0, 170);
+	private static final Color OTHER_SLOT_COLOR = new Color(0, 0, 0, 90);
+	private static final Font PROMPT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 15);
 
 	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
@@ -79,10 +92,13 @@ public class MatchState extends GameState {
 	private int cursorX = 0;
 	private int cursorY = 0;
 	private double aimAngle = 0;
-	// Windows repeats a held key: a dodge only starts when Space goes down
-	private boolean isDodgeKeyHeld = false;
+	// Windows repeats a held key: only the first time counts
+	private final Set<Integer> heldKeys = new HashSet<Integer>();
 	private boolean isDodgeAsked = false;
 	private boolean isReloadAsked = false;
+	private boolean isSwitchAsked = false;
+	private boolean isDropAsked = false;
+	private boolean isPickupAsked = false;
 	// A click shorter than a tick must shoot too
 	private boolean isFireAsked = false;
 
@@ -119,16 +135,20 @@ public class MatchState extends GameState {
 			this.updateAimAngle();
 		}
 		boolean isFiring = this.isFireAsked || this.stateHandler.isButtonDown(MouseEvent.BUTTON1);
-		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked));
+		GroundGun gunToPickUp = this.isPickupAsked ? this.match.getGunToPickUp() : null;
+		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked, this.isSwitchAsked, this.isDropAsked, gunToPickUp == null ? 0 : gunToPickUp.id));
 		if(this.match.getPlayer() != null) {
 			this.hitFeedback.tick(elapsedSecond, this.match.getPlayer().getLife());
 		}
 		this.isDodgeAsked = false;
 		this.isReloadAsked = false;
 		this.isFireAsked = false;
-		this.isDodgeKeyHeld = this.isKeyDown(KeyEvent.VK_SPACE);
+		this.isSwitchAsked = false;
+		this.isDropAsked = false;
+		this.isPickupAsked = false;
+		this.heldKeys.removeIf(keyCode -> !this.isKeyDown(keyCode));
 		if(canAim) {
-			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.match.getPlayer().getGunSettings().range.get());
+			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.match.getPlayer().getGunSettings() == null ? 0 : this.match.getPlayer().getGunSettings().range.get());
 		}
 	}
 
@@ -214,11 +234,12 @@ public class MatchState extends GameState {
 		FovRenderer.render(worldG, view, config.darkness.get());
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), view);
 		this.renderSeen(worldG, view, tickProgress);
-		if(this.hasCursor) {
+		if(this.hasCursor && player.getGunSettings() != null) {
 			AimRenderer.renderLine(worldG, player, this.getWorldCursor(tickProgress), tickProgress);
 		}
 		this.renderPlayer(worldG, this.session.getClient().getPlayerId(), player, tickProgress);
 		this.hitFeedback.renderArrows(worldG, player, tickProgress);
+		this.renderPrompt(worldG, player, tickProgress);
 		worldG.dispose();
 		this.hitFeedback.renderFlash(g, renderWidth, renderHeight);
 
@@ -232,8 +253,9 @@ public class MatchState extends GameState {
 
 		this.renderPing(g);
 		this.renderCounters(g, renderWidth);
-		this.renderAmmo(g, player, renderWidth / 2, renderHeight);
-		this.renderLife(g, player.getLife(), renderWidth / 2, renderHeight - 50);
+		int slotsTop = renderHeight - MatchState.SLOT_BOTTOM - MatchState.SLOT_HEIGHT;
+		this.renderGunSlots(g, player.getGunSlots(), renderWidth / 2 - MatchState.BAR_WIDTH / 2, slotsTop);
+		this.renderLife(g, player.getLife(), renderWidth / 2, slotsTop - MatchState.SLOT_GAP);
 		this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10);
 
 		if(this.hasCursor) {
@@ -245,13 +267,17 @@ public class MatchState extends GameState {
 	}
 
 	// Everything that is hidden outside of the field of view
-	// TODO Phase 5: also the items
+	// TODO Phase 5: also the other items
 	private void renderSeen(Graphics2D worldG, FieldOfView view, double tickProgress) {
 		boolean isHiding = this.match.getConfig().hideOutsideFov.get();
 		Graphics2D g = (Graphics2D) worldG.create();
 		if(isHiding) {
 			// Someone half behind a wall is half drawn
 			g.clip(view.getShape());
+		}
+		for(GroundGun gun: this.match.getGroundGuns()) {
+			double scale = MatchState.GROUND_GUN_SCALE;
+			GunRenderer.render(g, gun.type, this.getColor(gun.type), gun.x - GunRenderer.WIDTH * scale / 2, gun.y - GunRenderer.HEIGHT * scale / 2, scale);
 		}
 		// Under the players: a bullet starts at the center of its shooter
 		for(MatchView.BulletView bullet: this.match.getBullets()) {
@@ -269,6 +295,32 @@ public class MatchState extends GameState {
 				BulletRenderer.renderImpact(worldG, bullet.getBullet(), bullet.getImpactProgress());
 			}
 		}
+	}
+
+	private Color getColor(GunType type) {
+		return Function.getColorFromHex(this.match.getConfig().getGun(type).color.get());
+	}
+
+	// Next to the player, in world pixels. It also works for a gun behind the player.
+	// TODO Phase 5: list all the near guns
+	private void renderPrompt(Graphics2D g, Player player, double tickProgress) {
+		GroundGun gun = this.match.getGunToPickUp();
+		if(gun == null) {
+			return;
+		}
+		Font oldFont = g.getFont();
+		g.setFont(MatchState.PROMPT_FONT);
+		String key = "F  ";
+		int keyWidth = g.getFontMetrics().stringWidth(key);
+		int x = (int) (player.getX(tickProgress) + player.getRadius()) + 14;
+		int y = (int) (player.getY(tickProgress) - player.getRadius()) - 14;
+		g.setColor(MatchState.SLOT_COLOR);
+		g.fillRect(x - 7, y - 16, keyWidth + g.getFontMetrics().stringWidth(gun.type.getTitle()) + 14, 23);
+		g.setColor(Color.WHITE);
+		g.drawString(key, x, y);
+		g.setColor(this.getColor(gun.type));
+		g.drawString(gun.type.getTitle(), x + keyWidth, y);
+		g.setFont(oldFont);
 	}
 
 	// Just before the wall, which is not in the field of view
@@ -292,7 +344,7 @@ public class MatchState extends GameState {
 		g.setFont(oldFont);
 	}
 
-	// TODO Phase 7: same width as the gun slots
+	// Same width as the gun slots
 	private void renderLife(Graphics2D g, LifeState life, int centerX, int bottom) {
 		int x = centerX - MatchState.BAR_WIDTH / 2;
 		MatchState.renderBar(g, x, bottom - 12, 12, (double) life.hp / this.match.getConfig().playerHp.get(), Color.WHITE);
@@ -313,26 +365,38 @@ public class MatchState extends GameState {
 		return false;
 	}
 
-	// TODO Phase 7: draw the gun slots instead
-	private void renderAmmo(Graphics2D g, Player player, int centerX, int bottom) {
-		GunState gun = player.getGunState();
-		String text = player.getGunSettings().type.getTitle() + "  " + gun.magazine + " / " + gun.ammo;
-		if(gun.reloadLeft > 0) {
-			text = "Reloading...";
-		} else if(gun.magazine == 0) {
-			text = "No ammo";
-		}
+	// The selected gun has a border
+	private void renderGunSlots(Graphics2D g, GunSlotsState guns, int left, int top) {
 		Font oldFont = g.getFont();
-		g.setFont(MatchState.AMMO_FONT);
-		int gunWidth = (int) (GunRenderer.WIDTH * MatchState.GUN_SCALE);
-		int width = gunWidth + 12 + g.getFontMetrics().stringWidth(text);
-		int left = centerX - width / 2;
-		g.setColor(MatchState.HELP_BACKGROUND_COLOR);
-		g.fillRect(left - 12, bottom - 42, width + 24, 34);
-		GunRenderer.render(g, player.getGunSettings().type, Function.getColorFromHex(player.getGunSettings().color.get()), left, bottom - 39, MatchState.GUN_SCALE);
-		g.setColor(Color.WHITE);
-		g.drawString(text, left + gunWidth + 12, bottom - 19);
+		g.setFont(MatchState.SLOT_FONT);
+		int width = (MatchState.BAR_WIDTH - MatchState.SLOT_GAP * (guns.getNbSlots() - 1)) / guns.getNbSlots();
+		for(int i = 0; i < guns.getNbSlots(); i++) {
+			int x = left + i * (width + MatchState.SLOT_GAP);
+			GunState gun = guns.getGun(i);
+			boolean isSelected = gun != null && i == guns.selected;
+			g.setColor(isSelected ? MatchState.SLOT_COLOR : MatchState.OTHER_SLOT_COLOR);
+			g.fillRect(x, top, width, MatchState.SLOT_HEIGHT);
+			if(gun == null) {
+				continue;
+			}
+			Color color = this.getColor(gun.type);
+			GunRenderer.render(g, gun.type, color, x + (width - GunRenderer.WIDTH * MatchState.SLOT_GUN_SCALE) / 2, top + 4, MatchState.SLOT_GUN_SCALE);
+			if(isSelected) {
+				g.setColor(color);
+				g.drawRect(x, top, width - 1, MatchState.SLOT_HEIGHT - 1);
+			}
+			String text = MatchState.getAmmoText(gun);
+			g.setColor(isSelected ? Color.WHITE : Color.LIGHT_GRAY);
+			g.drawString(text, x + (width - g.getFontMetrics().stringWidth(text)) / 2, top + MatchState.SLOT_HEIGHT - 6);
+		}
 		g.setFont(oldFont);
+	}
+
+	private static String getAmmoText(GunState gun) {
+		if(gun.reloadLeft > 0) {
+			return "Reloading...";
+		}
+		return gun.magazine == 0 && gun.ammo == 0 ? "No ammo" : gun.magazine + " / " + gun.ammo;
 	}
 
 	// Under the FPS
@@ -405,9 +469,14 @@ public class MatchState extends GameState {
 		if(keyCode == KeyEvent.VK_ESCAPE) {
 			// TODO Phase 7: open the pause menu instead
 			this.showResults(this.session.isHost() ? "You ended the match." : "You left the match.");
-		} else if(keyCode == KeyEvent.VK_SPACE && !this.isDodgeKeyHeld) {
-			this.isDodgeKeyHeld = true;
+		} else if(!this.heldKeys.add(keyCode)) {
+			return;
+		} else if(keyCode == KeyEvent.VK_SPACE) {
 			this.isDodgeAsked = true;
+		} else if(keyCode == KeyEvent.VK_F) {
+			this.isPickupAsked = true;
+		} else if(keyCode == KeyEvent.VK_Q && this.isKeyDown(KeyEvent.VK_CONTROL)) {
+			this.isDropAsked = true;
 		} else if(keyCode == KeyEvent.VK_R) {
 			this.isReloadAsked = true;
 		}
@@ -442,5 +511,9 @@ public class MatchState extends GameState {
 
 	@Override
 	public void mouseWheelMoved(int rotation) {
+		// With Ctrl, it will be the zoom of the scopes
+		if(!this.isKeyDown(KeyEvent.VK_CONTROL)) {
+			this.isSwitchAsked = true;
+		}
 	}
 }

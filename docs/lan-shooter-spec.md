@@ -106,7 +106,8 @@ A pentagon: essentially a square plus a triangular point showing the facing dire
 - The pistol is selected by default, and scrolling switches guns.
 - G, middle mouse or 1–6 selects that item instead.
 - The selected object is the one used for aiming and the one dropped with Ctrl + Q.
-- Switching guns has a short cooldown.
+- Switching guns has a short cooldown (0.3 s by default), during which the player cannot shoot. Dropping a gun or pressing F starts it too.
+- Scrolling skips an empty slot. Switching stops a reload, which starts again from the beginning.
 
 **Gun aim hint:** a very thin, faint white line that fades out from the player toward the mouse. It only hints at direction and is not a bullet guide.
 
@@ -166,7 +167,7 @@ Accessories improve a gun's specs:
 
 ### 5.3 Switching and Pickup
 - Replacing a gun discards the old gun **and all ammo of its category**, dropping it for others to collect.
-- With an empty slot, a picked-up gun simply fills it.
+- With an empty slot, a picked-up gun simply fills it. The selected gun does not change, unless the player was unarmed.
 - To pick up a gun, approach it and press **F**.
 - When near a gun, a prompt appears next to the player on screen: `F {gun_name}`.
 - When near several guns, they are all shown in a vertical list. **RMB** moves the highlight through the list, wrapping around, and **F** picks up the highlighted gun.
@@ -341,8 +342,8 @@ The **host's config governs the match** and is sent to players when they join. O
 | `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size, knockback duration |
 | `dodge` | Charges (3), cooldown (3 s), distance, duration, invulnerability (off) |
 | `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), size of the visible area, camera limits, zoom per scope level |
-| `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, maximum recoil, recoil recovery, pellet count, hold to fire, starting ammo, color |
-| `switching` | Gun switch cooldown, pickup distance |
+| `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, maximum recoil, recoil recovery, pellet count, hold to fire, starting ammo, color, drop weight |
+| `switching` | Gun switch cooldown (0.3 s), pickup distance (60 pixels) |
 | `accessories` (per accessory) | Strength, compatible gun categories |
 | `ammo` | Amount per batch by category, categories per batch (2–3), auto-collect distance |
 | `drops` | Items per destructible (1–2), weight for every item type and variant, dropped-item lifetime, heal amount, unbreakable shield duration |

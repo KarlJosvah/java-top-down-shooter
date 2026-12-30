@@ -7,7 +7,6 @@ import java.util.Collection;
 import config.MatchConfig;
 
 // Host side: places the destructibles on the map, damages them, and makes new ones appear.
-// TODO Phase 5: what they drop, and none on the items
 class Destructibles {
 	// For each one to place. If no good tile is found, it is for the next time.
 	private static final int MAX_TRIES = 200;
@@ -26,7 +25,7 @@ class Destructibles {
 		this.map = map;
 		this.random = random;
 		this.maximum = this.count(config.destructiblesMaximumDensity.get());
-		this.add(this.count(config.destructiblesStartingDensity.get()), null);
+		this.add(this.count(config.destructiblesStartingDensity.get()), null, null);
 		// They are sent with the map
 		this.changes.clear();
 		this.secondsLeft = this.randomInterval();
@@ -43,23 +42,23 @@ class Destructibles {
 
 // ======================================================================================================================================================
 
-	void tick(double elapsedSecond, Collection<Player> players) {
+	void tick(double elapsedSecond, Collection<Player> players, GroundGuns groundGuns) {
 		this.secondsLeft -= elapsedSecond;
 		if(this.secondsLeft > 0) {
 			return;
 		}
 		this.secondsLeft = this.randomInterval();
 		int min = this.config.destructiblesAmountMin.get();
-		this.add(min + this.random.nextInt(this.config.destructiblesAmountMax.get() - min + 1), players);
+		this.add(min + this.random.nextInt(this.config.destructiblesAmountMax.get() - min + 1), players, groundGuns);
 	}
 
-	// players: null before the match
-	private void add(int amount, Collection<Player> players) {
+	// players and groundGuns: null before the match
+	private void add(int amount, Collection<Player> players, GroundGuns groundGuns) {
 		for(int i = 0; i < amount && this.number < this.maximum; i++) {
 			for(int j = 0; j < Destructibles.MAX_TRIES; j++) {
 				int x = 1 + this.random.nextInt(this.map.getWidth() - 2);
 				int y = 1 + this.random.nextInt(this.map.getHeight() - 2);
-				if(!this.map.isBlocked(x, y) && this.isWantedPlace(x, y) && this.leavesPaths(x, y) && (players == null || this.isFarFrom(players, x, y))) {
+				if(!this.map.isBlocked(x, y) && this.isWantedPlace(x, y) && this.leavesPaths(x, y) && (players == null || this.isFarFrom(players, x, y) && !groundGuns.isOn(x, y, this.map.getTileSize()))) {
 					this.number++;
 					this.set(x, y, this.config.destructiblesHp.get());
 					break;
@@ -124,12 +123,14 @@ class Destructibles {
 
 // ======================================================================================================================================================
 
-	void damage(int x, int y, int damage) {
+	// Returns true if this destroys it
+	boolean damage(int x, int y, int damage) {
 		int hp = Math.max(0, this.map.getDestructibleHp(x, y) - damage);
 		this.set(x, y, hp);
 		if(hp == 0) {
 			this.number--;
 		}
+		return hp == 0;
 	}
 
 	// Next change that was not told yet, or null

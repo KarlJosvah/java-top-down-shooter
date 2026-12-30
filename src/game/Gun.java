@@ -27,8 +27,7 @@ class Gun {
 
 	// Returns true if the gun shoots
 	boolean tick(double elapsedSecond, boolean isTriggerHeld, boolean isReloadAsked) {
-		this.cooldown = Timer.countDown(this.cooldown, elapsedSecond);
-		this.recoil = Math.max(0, this.recoil - this.settings.recoilRecovery.get() * elapsedSecond);
+		this.rest(elapsedSecond);
 		if(this.reloadLeft > 0) {
 			this.reloadLeft = Timer.countDown(this.reloadLeft, elapsedSecond);
 			if(this.reloadLeft == 0) {
@@ -52,6 +51,25 @@ class Gun {
 		return isShooting;
 	}
 
+	// For a gun that is held, but not selected
+	void rest(double elapsedSecond) {
+		this.cooldown = Timer.countDown(this.cooldown, elapsedSecond);
+		this.recoil = Math.max(0, this.recoil - this.settings.recoilRecovery.get() * elapsedSecond);
+	}
+
+	void setTriggerHeld(boolean isTriggerHeld) {
+		this.wasTriggerHeld = isTriggerHeld;
+	}
+
+	// It must start again from the beginning
+	void stopReload() {
+		this.reloadLeft = 0;
+	}
+
+	void addAmmo(int nbBullets) {
+		this.ammo += nbBullets;
+	}
+
 	private void startReload() {
 		if(this.reloadLeft > 0 || this.ammo == 0 || this.magazine >= this.settings.magazine.get()) {
 			return;
@@ -71,14 +89,20 @@ class Gun {
 // ======================================================================================================================================================
 
 	GunState getState() {
-		return new GunState(this.magazine, this.ammo, this.cooldown, this.reloadLeft, this.recoil, this.wasTriggerHeld);
+		return new GunState(this.settings.type, this.magazine, this.ammo, this.cooldown, this.reloadLeft, this.recoil, this.wasTriggerHeld);
 	}
 
 	// For a respawn. The trigger must be released first: a button still held from before the death does not shoot.
 	GunState createNewState() {
-		return new GunState(this.settings.magazine.get(), this.settings.startingAmmo.get(), 0, 0, 0, true);
+		return new GunState(this.settings.type, this.settings.magazine.get(), this.settings.startingAmmo.get(), 0, 0, 0, true);
 	}
 
+	// With all its ammo. The cooldown stays: dropping a gun is not a way to shoot sooner.
+	GunState createDroppedState() {
+		return new GunState(this.settings.type, this.magazine, this.ammo, this.cooldown, 0, this.recoil, true);
+	}
+
+	// Of the same category
 	void setState(GunState state) {
 		this.magazine = state.magazine;
 		this.ammo = state.ammo;

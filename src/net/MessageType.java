@@ -24,7 +24,8 @@ enum MessageType {
 	PLAYER_KILLED(PlayerKilled::read),
 	PLAYER_RESPAWNED(PlayerRespawned::read),
 	MATCH_END(MatchEnd::read),
-	DESTRUCTIBLE_CHANGE(DestructibleChange::read);
+	DESTRUCTIBLE_CHANGE(DestructibleChange::read),
+	GROUND_GUN_LIST(GroundGunList::read);
 
 	interface Reader {
 		Message read(DataInputStream input) throws IOException;

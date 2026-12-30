@@ -28,6 +28,7 @@ import config.PlayerConfig;
 
 import game.Match;
 import game.GridMap;
+import game.Snapshot;
 import game.MatchEvent;
 import game.PlayerInput;
 import game.DestructibleState;
@@ -369,7 +370,9 @@ public class Server {
 			this.snapshotProgress -= 1;
 			for(RemotePlayer player: this.players) {
 				if(player.getPacketAddress() != null) {
-					this.packets.send(new SnapshotMessage(this.match.createSnapshot(player.getId(), player.getInputs().getLastInput(), player.getInputs().getNewest())), player.getPacketAddress());
+					Snapshot snapshot = this.match.createSnapshot(player.getId(), player.getInputs().getLastInput(), player.getInputs().getNewest());
+					this.packets.send(new SnapshotMessage(snapshot), player.getPacketAddress());
+					player.sendGroundGuns(snapshot.getGroundGuns());
 				}
 			}
 		}

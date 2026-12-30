@@ -327,7 +327,7 @@ public class MatchViewTest {
 		Player hostShooter = shooter.getHostPlayer();
 		double angle = this.match.getMap().getWallDistance(hostShooter.getX(), hostShooter.getY(), 1, 0, 500) > 300 ? 0 : Math.PI;
 		PlayerState old = target.getHostPlayer().getState();
-		target.getHostPlayer().setState(new PlayerState(hostShooter.getX() + Math.cos(angle) * 200, hostShooter.getY(), 0, 0, 0, old.getDodgeCooldowns(), old.gun, old.life, 0, 0));
+		target.getHostPlayer().setState(new PlayerState(hostShooter.getX() + Math.cos(angle) * 200, hostShooter.getY(), 0, 0, 0, old.getDodgeCooldowns(), old.guns, old.life, 0, 0));
 		this.playStill(50);
 		shooter.play(new PlayerInput(0, 0, angle, false, true, false));
 		this.playStill(45);
@@ -518,5 +518,61 @@ public class MatchViewTest {
 		assertTrue(type + " " + host.size(), host.size() >= 10);
 		assertEquals(type.toString(), host, own);
 		assertEquals(type.toString(), host, seen);
+	}
+
+	private static String describe(Player player) {
+		GunSlotsState guns = player.getGunSlots();
+		String result = guns.selected + " " + guns.switchLeft;
+		for(int i = 0; i < guns.getNbSlots(); i++) {
+			GunState gun = guns.getGun(i);
+			result += gun == null ? ", -" : ", " + gun.type + " " + gun.magazine + " " + gun.ammo + " " + gun.cooldown + " " + gun.reloadLeft + " " + gun.recoil;
+		}
+		return result;
+	}
+
+	@Test
+	public void gunsStayTheSameForTheHostOnABadNetwork() {
+		this.config.save(this.config.playerHp, 10000);
+		Link link = new Link(1);
+		link.minDelay = 2;
+		link.maxDelay = 8;
+		link.loss = 0.2;
+		this.playStill(50);
+		Map<String, Double> host = new HashMap<String, Double>();
+		Map<String, Double> own = new HashMap<String, Double>();
+		// Sees all the shots of the first player
+		this.config.save(this.config.hideOutsideFov, false);
+		new Link(2);
+		Set<String> held = new HashSet<String>();
+		for(int i = 0; i < 6000; i++) {
+			if(i % 150 == 0) {
+				GunType type = GunType.values()[i / 150 % GunType.values().length];
+				this.match.getGroundGuns().add(new GunState(type, 5, 40, 0, 0, 0, true), link.getHostPlayer().getX(), link.getHostPlayer().getY());
+			}
+			this.tickHost();
+			// On TCP: a bit late, but never lost
+			if(i % 5 == 0) {
+				link.view.setGroundGuns(this.match.createSnapshot(1, 0, null).getGroundGuns());
+			}
+			for(Shot shot: this.match.createSnapshot(2, 0, null).getShots()) {
+				if(shot.shooterId == 1) {
+					MatchViewTest.addAngles(host, Bullet.create(shot, this.config, this.match.getMap()));
+				}
+			}
+			PlayerInput move = link.randomInput();
+			GroundGun near = i % 60 == 20 ? link.view.getGunToPickUp() : null;
+			// The last ones have the time to arrive
+			boolean isPlaying = i < 5850;
+			link.play(new PlayerInput(move.getDirectionX(), move.getDirectionY(), move.getAimAngle(), false, isPlaying && i % 100 < 70, false, isPlaying && i % 77 == 0, isPlaying && i % 500 == 499, isPlaying && near != null ? near.id : 0));
+			this.links.get(1).play(MatchViewTest.still());
+			MatchViewTest.addAngles(own, link.view.getBullets().stream().filter(view -> view.getBullet().getShot().shooterId == 1).map(MatchView.BulletView::getBullet).collect(Collectors.toList()));
+			if(link.getHostPlayer().getGunState() != null) {
+				held.add(link.getHostPlayer().getGunState().type.toString());
+			}
+		}
+		assertTrue(held.toString(), held.size() >= 5);
+		assertTrue("" + host.size(), host.size() > 50);
+		assertEquals(host, own);
+		assertEquals(MatchViewTest.describe(link.getHostPlayer()), MatchViewTest.describe(link.view.getPlayer()));
 	}
 }

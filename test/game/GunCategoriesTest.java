@@ -143,7 +143,7 @@ public class GunCategoriesTest {
 			for(int id = 1; id <= 2; id++) {
 				match.addPlayer(id);
 				PlayerState old = match.getPlayer(id).getState();
-				match.getPlayer(id).setState(new PlayerState(id == 1 ? 400 : i == 0 ? 470 : 700, 600, 0, 0, 0, old.getDodgeCooldowns(), old.gun, old.life, 0, 0));
+				match.getPlayer(id).setState(new PlayerState(id == 1 ? 400 : i == 0 ? 470 : 700, 600, 0, 0, 0, old.getDodgeCooldowns(), old.guns, old.life, 0, 0));
 			}
 			match.tickPlayer(1, 1, new PlayerInput(0, 0, 0, false, true, false));
 			for(int j = 0; j < 50; j++) {

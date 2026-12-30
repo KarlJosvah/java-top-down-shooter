@@ -40,7 +40,7 @@ public class LifeTest {
 		Player target = match.getPlayer(2);
 		double angle = match.getMap().getWallDistance(shooter.getX(), shooter.getY(), 1, 0, 500) > 200 ? 0 : Math.PI;
 		PlayerState old = target.getState();
-		target.setState(new PlayerState(shooter.getX() + Math.cos(angle) * 60, shooter.getY(), 0, 0, 0, old.getDodgeCooldowns(), old.gun, old.life, 0, 0));
+		target.setState(new PlayerState(shooter.getX() + Math.cos(angle) * 60, shooter.getY(), 0, 0, 0, old.getDodgeCooldowns(), old.guns, old.life, 0, 0));
 		match.tickPlayer(1, 1, new PlayerInput(0, 0, angle, false, true, false));
 		for(int i = 0; i < 25; i++) {
 			// The time to shoot again
@@ -153,7 +153,7 @@ public class LifeTest {
 			Match match = this.createMatch();
 			LifeTest.tick(match, 2);
 			PlayerState old = match.getPlayer(2).getState();
-			match.getPlayer(2).setState(new PlayerState(old.x, old.y, 2, 1, 0, old.getDodgeCooldowns(), old.gun, old.life, 0, 0));
+			match.getPlayer(2).setState(new PlayerState(old.x, old.y, 2, 1, 0, old.getDodgeCooldowns(), old.guns, old.life, 0, 0));
 			assertEquals(isProtecting, !match.getPlayer(2).takeHit(1000, 0, 0));
 		}
 	}

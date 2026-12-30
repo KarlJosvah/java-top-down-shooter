@@ -71,6 +71,7 @@ public class MatchView {
 	// The others follow the clock of the host. By shot: see getKey.
 	private final Map<Long, List<BulletView>> ownBullets = new LinkedHashMap<Long, List<BulletView>>();
 	private final Map<Long, List<BulletView>> otherBullets = new LinkedHashMap<Long, List<BulletView>>();
+	private List<GroundGun> groundGuns = Collections.emptyList();
 	private int lastTick = -1;
 	private double hostTick = 0;
 	private double shownTick = 0;
@@ -291,6 +292,29 @@ public class MatchView {
 	// By player id
 	public Map<Integer, Player> getOthers() {
 		return Collections.unmodifiableMap(this.others);
+	}
+
+	// Replaces all of them
+	public void setGroundGuns(List<GroundGun> guns) {
+		this.groundGuns = guns;
+	}
+
+	// Those in view, and the near ones
+	public List<GroundGun> getGroundGuns() {
+		return Collections.unmodifiableList(this.groundGuns);
+	}
+
+	// The closest gun that the player can pick up, or null
+	// TODO Phase 5: choose between several ones with the right mouse button
+	public GroundGun getGunToPickUp() {
+		GroundGun result = null;
+		for(GroundGun gun: this.groundGuns) {
+			double distance = this.player == null ? Double.POSITIVE_INFINITY : GroundGuns.getDistance(gun, this.player);
+			if(distance <= this.config.pickupDistance.get() && (result == null || distance < GroundGuns.getDistance(result, this.player))) {
+				result = gun;
+			}
+		}
+		return result;
 	}
 
 	// Flying, or stopped a short time ago
