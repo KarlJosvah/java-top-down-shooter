@@ -13,6 +13,7 @@ import java.util.Collections;
 
 import org.junit.Test;
 
+import config.GunType;
 import config.MatchConfig;
 
 public class SightTest {
@@ -22,6 +23,8 @@ public class SightTest {
 	{
 		this.config.save(this.config.destructiblesStartingDensity, 0.0);
 		this.config.save(this.config.destructiblesMaximumDensity, 0.0);
+		this.config.save(this.config.pistol.spread, 0.0);
+		this.config.save(this.config.pistol.recoil, 0.0);
 	}
 
 	// 40 x 30 tiles of 40 pixels, empty inside
@@ -101,11 +104,11 @@ public class SightTest {
 	public void onlyTheVisiblePartOfABulletCounts() {
 		Sight sight = new Sight(this.config, this.map, this.createPlayer(400, 600), 0);
 		// From behind the player to its front
-		Bullet bullet = new Bullet(new Shot(2, 1, 0, 200, 560, 0), this.config.pistol, this.map);
+		Bullet bullet = new Bullet(new Shot(2, 1, 0, GunType.PISTOL, 200, 560, 0, 0), 0, this.config, this.map);
 		assertFalse(sight.sees(bullet, 0, 150));
 		assertTrue(sight.sees(bullet, 100, 400));
 		// Only seen in the middle of its way
-		assertTrue(sight.sees(new Bullet(new Shot(2, 1, 0, 430, 200, Math.PI / 2), this.config.pistol, this.map), 0, 500));
+		assertTrue(sight.sees(new Bullet(new Shot(2, 1, 0, GunType.PISTOL, 430, 200, Math.PI / 2, 0), 0, this.config, this.map), 0, 500));
 	}
 
 	@Test

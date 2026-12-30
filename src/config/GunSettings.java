@@ -1,8 +1,11 @@
 package config;
 
+import java.util.Locale;
+
 // Settings of one gun, all with the same names
-// TODO Phase 5: spread, recoil and pellets
 public class GunSettings {
+	public final GunType type;
+
 	public final Setting<Double> range;
 	public final Setting<Double> bulletSpeed;
 	public final Setting<Integer> damage;
@@ -13,11 +16,19 @@ public class GunSettings {
 	public final Setting<Integer> magazine;
 	public final Setting<Double> reloadTime;
 	public final Setting<Integer> startingAmmo;
+	public final Setting<Integer> pellets;
+	public final Setting<Double> spread;
+	public final Setting<Double> recoil;
+	public final Setting<Double> maximumRecoil;
+	public final Setting<Double> recoilRecovery;
+	public final Setting<String> color;
 
-	// name: like pistol, the other values are the defaults
-	GunSettings(Config config, String name, double range, double bulletSpeed, int damage, double knockback, double falloff, double fireRate, boolean holdToFire, int magazine, double reloadTime, int startingAmmo) {
-		String key = "guns." + name + "-";
-		String title = Character.toUpperCase(name.charAt(0)) + name.substring(1) + ": ";
+	// The values are the defaults
+	GunSettings(Config config, GunType type, double range, double bulletSpeed, int damage, double knockback, double falloff, double fireRate, boolean holdToFire, int magazine, double reloadTime, int startingAmmo, int pellets, double spread, double recoil, double maximumRecoil, double recoilRecovery, String color) {
+		this.type = type;
+		// Like guns.assault-rifle-range
+		String key = "guns." + type.name().toLowerCase(Locale.ROOT).replace('_', '-') + "-";
+		String title = type.getTitle() + ": ";
 		this.range = config.addDouble(key + "range", range, 50, 10000, title + "farthest a bullet goes, in pixels");
 		this.bulletSpeed = config.addDouble(key + "bullet-speed", bulletSpeed, 100, 20000, title + "pixels per second");
 		this.damage = config.addInt(key + "damage", damage, 0, 10000, title + "HP and shield taken by a bullet");
@@ -28,5 +39,11 @@ public class GunSettings {
 		this.magazine = config.addInt(key + "magazine", magazine, 1, 1000, title + "bullets in a full magazine");
 		this.reloadTime = config.addDouble(key + "reload-time", reloadTime, 0, 60, title + "seconds to reload");
 		this.startingAmmo = config.addInt(key + "starting-ammo", startingAmmo, 0, 10000, title + "bullets after a spawn, without the ones in the magazine");
+		this.pellets = config.addInt(key + "pellets", pellets, 1, 20, title + "bullets that leave together with one shot, each with the full damage");
+		this.spread = config.addDouble(key + "spread", spread, 0, 90, title + "most degrees between where the player aims and where a bullet goes");
+		this.recoil = config.addDouble(key + "recoil", recoil, 0, 90, title + "degrees that each shot adds to the spread for a while");
+		this.maximumRecoil = config.addDouble(key + "maximum-recoil", maximumRecoil, 0, 90, title + "most degrees that the recoil can add");
+		this.recoilRecovery = config.addDouble(key + "recoil-recovery", recoilRecovery, 0.1, 1000, title + "degrees of recoil that go away per second");
+		this.color = config.addText(key + "color", color, text -> text.matches("#[0-9a-fA-F]{6}"), title + "its color, like " + color);
 	}
 }

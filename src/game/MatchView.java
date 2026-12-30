@@ -68,9 +68,9 @@ public class MatchView {
 	private final ArrayDeque<Snapshot> snapshots = new ArrayDeque<Snapshot>();
 	private final Map<Integer, Player> others = new LinkedHashMap<Integer, Player>();
 	// The own bullets are not in the snapshots yet when they leave: they are calculated here, like the own player.
-	// The others follow the clock of the host. By number of input for the own ones, by shooter and input for the others.
-	private final Map<Integer, BulletView> ownBullets = new LinkedHashMap<Integer, BulletView>();
-	private final Map<Long, BulletView> otherBullets = new LinkedHashMap<Long, BulletView>();
+	// The others follow the clock of the host. By shot: see getKey.
+	private final Map<Long, List<BulletView>> ownBullets = new LinkedHashMap<Long, List<BulletView>>();
+	private final Map<Long, List<BulletView>> otherBullets = new LinkedHashMap<Long, List<BulletView>>();
 	private int lastTick = -1;
 	private double hostTick = 0;
 	private double shownTick = 0;
@@ -118,15 +118,34 @@ public class MatchView {
 		for(Shot shot: snapshot.getShots()) {
 			long key = MatchView.getKey(shot.shooterId, shot.inputNumber);
 			if(shot.shooterId != this.playerId && !this.otherBullets.containsKey(key)) {
-				this.otherBullets.put(key, new BulletView(new Bullet(shot, this.config.pistol, this.map)));
+				this.otherBullets.put(key, this.createBullets(shot));
 			}
 		}
 		for(Hit hit: snapshot.getHits()) {
-			BulletView view = hit.shooterId == this.playerId ? this.ownBullets.get(hit.inputNumber) : this.otherBullets.get(MatchView.getKey(hit.shooterId, hit.inputNumber));
-			if(view != null) {
-				view.bullet.stopAt(hit.distance);
+			List<BulletView> views = (hit.shooterId == this.playerId ? this.ownBullets : this.otherBullets).get(MatchView.getKey(hit.shooterId, hit.inputNumber));
+			if(views != null && hit.pellet < views.size()) {
+				views.get(hit.pellet).bullet.stopAt(hit.distance);
 			}
 		}
+	}
+
+	private List<BulletView> createBullets(Shot shot) {
+		List<BulletView> result = new ArrayList<BulletView>();
+		for(Bullet bullet: Bullet.create(shot, this.config, this.map)) {
+			result.add(new BulletView(bullet));
+		}
+		return result;
+	}
+
+	private static List<BulletView> getAll(Map<Long, List<BulletView>> bullets) {
+		List<BulletView> result = new ArrayList<BulletView>();
+		bullets.values().forEach(result::addAll);
+		return result;
+	}
+
+	// Once all its bullets have stopped for a while
+	private static void removeOld(Map<Long, List<BulletView>> bullets) {
+		bullets.values().removeIf(views -> views.stream().allMatch(view -> view.stoppedTicks > MatchView.MEMORY_TICKS));
 	}
 
 	private static long getKey(int shooterId, int inputNumber) {
@@ -167,10 +186,9 @@ public class MatchView {
 			// Only here: the inputs that are done again have already shot
 			if(this.player.tick(Match.TICK_SECOND, input, this.map)) {
 				int inputNumber = this.firstPendingInput + this.pendingInputs.size() - 1;
-				Shot shot = new Shot(this.playerId, inputNumber, 0, this.player.getX(), this.player.getY(), input.getAimAngle());
-				BulletView view = new BulletView(new Bullet(shot, this.config.pistol, this.map));
-				view.isStarted = true;
-				this.ownBullets.put(inputNumber, view);
+				List<BulletView> views = this.createBullets(this.player.createShot(this.playerId, inputNumber, 0));
+				views.forEach(view -> view.isStarted = true);
+				this.ownBullets.put(MatchView.getKey(this.playerId, inputNumber), views);
 			}
 		}
 		// After a respawn, it is not drawn on the way between the two places
@@ -180,7 +198,7 @@ public class MatchView {
 	}
 
 	private void tickOwnBullets() {
-		for(BulletView view: this.ownBullets.values()) {
+		for(BulletView view: MatchView.getAll(this.ownBullets)) {
 			view.tick();
 			boolean wasStopped = view.bullet.isStopped();
 			view.bullet.tick(Match.TICK_SECOND);
@@ -190,12 +208,12 @@ public class MatchView {
 				view.bullet.stopAt(view.bullet.getDistance(0) + obstacle.distance);
 			}
 		}
-		this.ownBullets.values().removeIf(view -> view.stoppedTicks > MatchView.MEMORY_TICKS);
+		MatchView.removeOld(this.ownBullets);
 	}
 
 	// At the same moment of the match as the other players
 	private void tickOtherBullets() {
-		for(BulletView view: this.otherBullets.values()) {
+		for(BulletView view: MatchView.getAll(this.otherBullets)) {
 			double age = this.shownTick - view.bullet.getShot().tick;
 			boolean wasStarted = view.isStarted;
 			view.isStarted = age >= 0;
@@ -207,7 +225,7 @@ public class MatchView {
 			}
 			view.bullet.moveTo(distance);
 		}
-		this.otherBullets.values().removeIf(view -> view.stoppedTicks > MatchView.MEMORY_TICKS);
+		MatchView.removeOld(this.otherBullets);
 	}
 
 	private void tickOthers() {
@@ -277,8 +295,8 @@ public class MatchView {
 
 	// Flying, or stopped a short time ago
 	public List<BulletView> getBullets() {
-		List<BulletView> result = new ArrayList<BulletView>(this.ownBullets.values());
-		result.addAll(this.otherBullets.values());
+		List<BulletView> result = MatchView.getAll(this.ownBullets);
+		result.addAll(MatchView.getAll(this.otherBullets));
 		return result;
 	}
 

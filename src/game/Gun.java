@@ -12,7 +12,10 @@ class Gun {
 	private double cooldown = 0;
 	// Seconds before the end of the reload, 0 when not reloading
 	private double reloadLeft = 0;
+	// Degrees added to the spread
+	private double recoil = 0;
 	private boolean wasTriggerHeld = false;
+	private double lastSpread = 0;
 
 	Gun(GunSettings settings) {
 		this.settings = settings;
@@ -22,9 +25,10 @@ class Gun {
 
 // ======================================================================================================================================================
 
-	// Returns true if a bullet leaves the gun
+	// Returns true if the gun shoots
 	boolean tick(double elapsedSecond, boolean isTriggerHeld, boolean isReloadAsked) {
 		this.cooldown = Timer.countDown(this.cooldown, elapsedSecond);
+		this.recoil = Math.max(0, this.recoil - this.settings.recoilRecovery.get() * elapsedSecond);
 		if(this.reloadLeft > 0) {
 			this.reloadLeft = Timer.countDown(this.reloadLeft, elapsedSecond);
 			if(this.reloadLeft == 0) {
@@ -38,6 +42,9 @@ class Gun {
 		if(isShooting) {
 			this.magazine--;
 			this.cooldown = 1 / this.settings.fireRate.get();
+			// The first bullet does not have its own recoil
+			this.lastSpread = this.getSpread();
+			this.recoil = Math.min(this.settings.maximumRecoil.get(), this.recoil + this.settings.recoil.get());
 		}
 		if(isReloadAsked || this.magazine == 0) {
 			this.startReload();
@@ -64,12 +71,12 @@ class Gun {
 // ======================================================================================================================================================
 
 	GunState getState() {
-		return new GunState(this.magazine, this.ammo, this.cooldown, this.reloadLeft, this.wasTriggerHeld);
+		return new GunState(this.magazine, this.ammo, this.cooldown, this.reloadLeft, this.recoil, this.wasTriggerHeld);
 	}
 
 	// For a respawn. The trigger must be released first: a button still held from before the death does not shoot.
 	GunState createNewState() {
-		return new GunState(this.settings.magazine.get(), this.settings.startingAmmo.get(), 0, 0, true);
+		return new GunState(this.settings.magazine.get(), this.settings.startingAmmo.get(), 0, 0, 0, true);
 	}
 
 	void setState(GunState state) {
@@ -77,7 +84,18 @@ class Gun {
 		this.ammo = state.ammo;
 		this.cooldown = state.cooldown;
 		this.reloadLeft = state.reloadLeft;
+		this.recoil = state.recoil;
 		this.wasTriggerHeld = state.wasTriggerHeld;
+	}
+
+	// In degrees, if it shoots now
+	double getSpread() {
+		return Math.min(90, this.settings.spread.get() + this.recoil);
+	}
+
+	// Of the last shot
+	double getLastSpread() {
+		return this.lastSpread;
 	}
 
 	GunSettings getSettings() {

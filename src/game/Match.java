@@ -21,7 +21,8 @@ public class Match {
 	// How long the shots and hits are sent, again and again: a shot as long as it flies, and this long after.
 	// More of them would not fit in a packet.
 	public static final int REPEAT_TICKS = 25;
-	public static final int MAX_REPEATED = 20;
+	public static final int MAX_SHOTS = 16;
+	public static final int MAX_HITS = 22;
 
 	private final MatchConfig config;
 	private final Random random;
@@ -50,7 +51,7 @@ public class Match {
 	}
 
 	static Player createPlayer(MatchConfig config, double x, double y) {
-		return new Player(x, y, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config), new Gun(config.pistol), new Life(config), new Push(config));
+		return new Player(x, y, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config), new Gun(config.getGun(config.startingGun.get())), new Life(config), new Push(config));
 	}
 
 // ======================================================================================================================================================
@@ -83,10 +84,9 @@ public class Match {
 	public void tickPlayer(int id, int inputNumber, PlayerInput input) {
 		Player player = this.players.get(id);
 		if(player.tick(Match.TICK_SECOND, input, this.map)) {
-			Shot shot = new Shot(id, inputNumber, this.tick, player.getX(), player.getY(), input.getAimAngle());
-			Bullet bullet = new Bullet(shot, this.config.pistol, this.map);
-			this.bullets.add(bullet);
-			this.lastBullets.add(bullet);
+			List<Bullet> newBullets = Bullet.create(player.createShot(id, inputNumber, this.tick), this.config, this.map);
+			this.bullets.addAll(newBullets);
+			this.lastBullets.addAll(newBullets);
 		}
 	}
 
@@ -136,16 +136,16 @@ public class Match {
 		GridMap.Ray obstacle = this.config.destructiblesBlockBullets.get() ? bullet.findDestructible(this.map) : null;
 		if(obstacle != null && bullet.getDistance(0) + obstacle.distance < hitDistance) {
 			this.stop(bullet, bullet.getDistance(0) + obstacle.distance);
-			this.destructibles.damage(obstacle.tileX, obstacle.tileY, this.config.pistol.damage.get());
+			this.destructibles.damage(obstacle.tileX, obstacle.tileY, bullet.getGun().damage.get());
 		} else if(hitDistance < Double.POSITIVE_INFINITY) {
 			this.stop(bullet, hitDistance);
-			this.hit(targetId, shot.shooterId, this.config.pistol.damage.get(), Match.getKnockback(this.config.pistol, hitDistance), shot.angle);
+			this.hit(targetId, shot.shooterId, bullet.getGun().damage.get(), Match.getKnockback(bullet.getGun(), hitDistance), bullet.getAngle());
 		}
 	}
 
 	private void stop(Bullet bullet, double distance) {
 		bullet.stopAt(distance);
-		this.lastHits.add(new Hit(bullet.getShot().shooterId, bullet.getShot().inputNumber, this.tick, distance));
+		this.lastHits.add(new Hit(bullet.getShot().shooterId, bullet.getShot().inputNumber, bullet.getPellet(), this.tick, distance));
 	}
 
 	// The shooter may have left the match, or be the target itself
@@ -176,8 +176,8 @@ public class Match {
 		return gun.knockback.get() * (1 - gun.falloff.get() / 100 * Math.min(1, distance / gun.range.get()));
 	}
 
-	private static <T> List<T> getLast(List<T> list) {
-		return new ArrayList<T>(list.subList(Math.max(0, list.size() - Match.MAX_REPEATED), list.size()));
+	private static <T> List<T> getLast(List<T> list, int maximum) {
+		return new ArrayList<T>(list.subList(Math.max(0, list.size() - maximum), list.size()));
 	}
 
 	// What the host sends to a player: only what it can see. lastInput: number of the last input of this player that was used,
@@ -196,8 +196,9 @@ public class Match {
 		List<Shot> shots = new ArrayList<Shot>();
 		for(Bullet bullet: this.lastBullets) {
 			int age = this.tick - bullet.getShot().tick;
-			// The player already knows its own ones
-			if(bullet.getShot().shooterId != id && sight.sees(bullet, bullet.getDistanceAt(age - Match.REPEAT_TICKS), bullet.getDistanceAt(age))) {
+			// The player already knows its own ones. The pellets of a shot follow each other: seeing one is enough.
+			boolean isNew = shots.isEmpty() || shots.get(shots.size() - 1) != bullet.getShot();
+			if(bullet.getShot().shooterId != id && isNew && sight.sees(bullet, bullet.getDistanceAt(age - Match.REPEAT_TICKS), bullet.getDistanceAt(age))) {
 				shots.add(bullet.getShot());
 			}
 		}
@@ -207,7 +208,7 @@ public class Match {
 				hits.add(hit);
 			}
 		}
-		return new Snapshot(this.tick, lastInput, viewer.getState(), others, Match.getLast(shots), Match.getLast(hits));
+		return new Snapshot(this.tick, lastInput, viewer.getState(), others, Match.getLast(shots, Match.MAX_SHOTS), Match.getLast(hits, Match.MAX_HITS));
 	}
 
 // ======================================================================================================================================================

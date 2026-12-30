@@ -22,10 +22,9 @@ public class AimRenderer {
 
 	private static final Color RETICLE_COLOR = Color.WHITE;
 	private static final Stroke RETICLE_STROKE = new BasicStroke(2);
-	private static final double RETICLE_RADIUS = 15;
-	// The 4 small lines, from the center of the reticle
-	private static final double RETICLE_LINE_START = 8;
-	private static final double RETICLE_LINE_END = 22;
+	private static final double RETICLE_MIN_RADIUS = 15;
+	// The 4 small lines, on each side of the circle
+	private static final double RETICLE_LINE = 7;
 
 // ======================================================================================================================================================
 
@@ -50,18 +49,18 @@ public class AimRenderer {
 		g.setStroke(oldStroke);
 	}
 
-	// In screen pixels, at the place of the mouse cursor
-	public static void renderReticle(Graphics2D g, double x, double y, double scale) {
+	// In screen pixels, at the place of the mouse cursor. spread: radius in world pixels
+	public static void renderReticle(Graphics2D g, double x, double y, double scale, double spread) {
 		AffineTransform oldTransform = g.getTransform();
 		Stroke oldStroke = g.getStroke();
 		g.translate(x, y);
 		g.scale(scale, scale);
 		g.setColor(AimRenderer.RETICLE_COLOR);
 		g.setStroke(AimRenderer.RETICLE_STROKE);
-		double radius = AimRenderer.RETICLE_RADIUS;
+		double radius = Math.max(AimRenderer.RETICLE_MIN_RADIUS, spread);
 		g.draw(new Ellipse2D.Double(-radius, -radius, radius * 2, radius * 2));
 		for(int i = 0; i < 4; i++) {
-			g.draw(new Line2D.Double(AimRenderer.RETICLE_LINE_START, 0, AimRenderer.RETICLE_LINE_END, 0));
+			g.draw(new Line2D.Double(radius - AimRenderer.RETICLE_LINE, 0, radius + AimRenderer.RETICLE_LINE, 0));
 			g.rotate(Math.PI / 2);
 		}
 		g.setTransform(oldTransform);

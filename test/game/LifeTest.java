@@ -19,6 +19,8 @@ public class LifeTest {
 		this.config.save(this.config.hideOutsideFov, false);
 		this.config.save(this.config.destructiblesStartingDensity, 0.0);
 		this.config.save(this.config.destructiblesMaximumDensity, 0.0);
+		this.config.save(this.config.pistol.spread, 0.0);
+		this.config.save(this.config.pistol.recoil, 0.0);
 	}
 
 	private void check(LifeState life, int hp, int shield) {

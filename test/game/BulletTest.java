@@ -8,6 +8,7 @@ import java.util.Random;
 
 import org.junit.Test;
 
+import config.GunType;
 import config.MatchConfig;
 
 public class BulletTest {
@@ -17,7 +18,7 @@ public class BulletTest {
 	private final GridMap map = new GridMap(40, 30, 40);
 
 	private Bullet shoot(double x, double y, double angle) {
-		return new Bullet(new Shot(1, 1, 0, x, y, angle), this.config.pistol, this.map);
+		return new Bullet(new Shot(1, 1, 0, GunType.PISTOL, x, y, angle, 0), 0, this.config, this.map);
 	}
 
 	private static double fly(Bullet bullet) {
@@ -111,6 +112,8 @@ public class BulletTest {
 		this.config.save(this.config.hideOutsideFov, false);
 		this.config.save(this.config.destructiblesStartingDensity, 0.0);
 		this.config.save(this.config.destructiblesMaximumDensity, 0.0);
+		this.config.save(this.config.pistol.spread, 0.0);
+		this.config.save(this.config.pistol.recoil, 0.0);
 		Match match = new Match(this.config, MapSize.SMALL, 3);
 		match.addPlayer(1);
 		match.addPlayer(2);

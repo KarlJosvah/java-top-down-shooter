@@ -29,6 +29,7 @@ import game.MatchView;
 import game.PlayerInput;
 import game.PlayerState;
 
+import config.GunType;
 import config.MatchConfig;
 
 public class ProtocolTest {
@@ -37,8 +38,8 @@ public class ProtocolTest {
 	}
 
 	private static SnapshotMessage createSnapshot() {
-		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0}, new GunState(7, 50, 0.1, 0.2, true), new LifeState(150, 12, 3.5, 1.5, 4, 6, 0.75), 1.1, -2.2);
-		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5, true, 5)), List.of(new Shot(3, 44, 6, 1.5, 2.5, 0.25)), List.of(new Hit(3, 44, 7, 12.5))));
+		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0}, new GunState(7, 50, 0.1, 0.2, 2.3, true), new LifeState(150, 12, 3.5, 1.5, 4, 6, 0.75), 1.1, -2.2);
+		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5, true, 5)), List.of(new Shot(3, 44, 6, GunType.SNIPER, 1.5, 2.5, 0.25, 4.5)), List.of(new Hit(3, 44, 2, 7, 12.5))));
 	}
 
 	private static void checkRefused(byte[] bytes) {
@@ -93,11 +94,11 @@ public class ProtocolTest {
 		assertEquals(1.1, snapshot.getOwnState().pushX, 0);
 		assertEquals(-2.2, snapshot.getOwnState().pushY, 0);
 		GunState gun = snapshot.getOwnState().gun;
-		assertEquals("7 50 0.1 0.2 true", gun.magazine + " " + gun.ammo + " " + gun.cooldown + " " + gun.reloadLeft + " " + gun.wasTriggerHeld);
+		assertEquals("7 50 0.1 0.2 2.3 true", gun.magazine + " " + gun.ammo + " " + gun.cooldown + " " + gun.reloadLeft + " " + gun.recoil + " " + gun.wasTriggerHeld);
 		Shot shot = snapshot.getShots().get(0);
-		assertEquals("3 44 6 1.5 2.5 0.25", shot.shooterId + " " + shot.inputNumber + " " + shot.tick + " " + shot.x + " " + shot.y + " " + shot.angle);
+		assertEquals("3 44 6 SNIPER 1.5 2.5 0.25 4.5", shot.shooterId + " " + shot.inputNumber + " " + shot.tick + " " + shot.gun + " " + shot.x + " " + shot.y + " " + shot.angle + " " + shot.spread);
 		Hit hit = snapshot.getHits().get(0);
-		assertEquals("3 44 7 12.5", hit.shooterId + " " + hit.inputNumber + " " + hit.tick + " " + hit.distance);
+		assertEquals("3 44 2 7 12.5", hit.shooterId + " " + hit.inputNumber + " " + hit.pellet + " " + hit.tick + " " + hit.distance);
 
 		assertEquals(-7, ((Ping) Protocol.decode(Protocol.encode(new Ping(-7)))).getSentNano());
 		Pong pong = (Pong) Protocol.decode(Protocol.encode(new Pong(-5, -7)));
@@ -138,7 +139,7 @@ public class ProtocolTest {
 		for(int i = 0; i < 9; i++) {
 			others.put(i, new Snapshot.Position(0, 0, 0));
 		}
-		SnapshotMessage snapshot = new SnapshotMessage(new Snapshot(1, 1, new PlayerState(0, 0, 0, 0, 0, new double[20], new GunState(1, 1, 1, 1, true), new LifeState(1, 1, 1, 1, 1, 1, 1), 1, 1), others, Collections.nCopies(Match.MAX_REPEATED, new Shot(1, 1, 1, 1, 1, 1)), Collections.nCopies(Match.MAX_REPEATED, new Hit(1, 1, 1, 1))));
+		SnapshotMessage snapshot = new SnapshotMessage(new Snapshot(1, 1, new PlayerState(0, 0, 0, 0, 0, new double[20], new GunState(1, 1, 1, 1, 1, true), new LifeState(1, 1, 1, 1, 1, 1, 1), 1, 1), others, Collections.nCopies(Match.MAX_SHOTS, new Shot(1, 1, 1, GunType.PISTOL, 1, 1, 1, 1)), Collections.nCopies(Match.MAX_HITS, new Hit(1, 1, 1, 1, 1))));
 		assertTrue(Protocol.encode(snapshot).length <= Protocol.MAX_PACKET_BYTES);
 		MatchConfig config = new MatchConfig();
 		config.save(config.destructiblesMaximumDensity, 20.0);

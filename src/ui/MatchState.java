@@ -31,6 +31,7 @@ import net.PlayerEvent;
 
 import render.Camera;
 import render.AimRenderer;
+import render.GunRenderer;
 import render.FovRenderer;
 import render.MapRenderer;
 import render.BulletRenderer;
@@ -44,6 +45,9 @@ public class MatchState extends GameState {
 	private static final String LOADING_TEXT = "Entering the match...";
 	private static final int HELP_HEIGHT = 24;
 	private static final double MIN_AIM_DISTANCE = 2;
+	// In degrees
+	private static final double MAX_SHOWN_SPREAD = 45;
+	private static final double GUN_SCALE = 0.7;
 
 	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
@@ -65,7 +69,6 @@ public class MatchState extends GameState {
 	private final Session session;
 	private final MatchView match;
 	private Camera camera = null;
-	private double gunRange = 0;
 	private Notifications notifications = null;
 	private HitFeedback hitFeedback = null;
 
@@ -95,7 +98,6 @@ public class MatchState extends GameState {
 		__setGameStateHandler(stateHandler);
 		// The rules of the host, not the ones of this computer
 		this.camera = new Camera(this.match.getConfig());
-		this.gunRange = this.match.getConfig().pistol.range.get();
 		this.notifications = new Notifications(stateHandler.getPlayerConfig().notificationDuration.get());
 		this.hitFeedback = new HitFeedback(stateHandler.getPlayerConfig());
 		stateHandler.setCursorVisible(false);
@@ -126,7 +128,7 @@ public class MatchState extends GameState {
 		this.isFireAsked = false;
 		this.isDodgeKeyHeld = this.isKeyDown(KeyEvent.VK_SPACE);
 		if(canAim) {
-			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.gunRange);
+			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.match.getPlayer().getGunSettings().range.get());
 		}
 	}
 
@@ -235,7 +237,10 @@ public class MatchState extends GameState {
 		this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10);
 
 		if(this.hasCursor) {
-			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight));
+			// As wide as where the bullets can go, at this distance
+			double distance = this.getWorldCursor(tickProgress).distance(player.getX(tickProgress), player.getY(tickProgress));
+			double spread = distance * Math.tan(Math.toRadians(Math.min(MatchState.MAX_SHOWN_SPREAD, player.getSpread())));
+			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight), spread);
 		}
 	}
 
@@ -311,7 +316,7 @@ public class MatchState extends GameState {
 	// TODO Phase 7: draw the gun slots instead
 	private void renderAmmo(Graphics2D g, Player player, int centerX, int bottom) {
 		GunState gun = player.getGunState();
-		String text = "Pistol  " + gun.magazine + " / " + gun.ammo;
+		String text = player.getGunSettings().type.getTitle() + "  " + gun.magazine + " / " + gun.ammo;
 		if(gun.reloadLeft > 0) {
 			text = "Reloading...";
 		} else if(gun.magazine == 0) {
@@ -319,11 +324,14 @@ public class MatchState extends GameState {
 		}
 		Font oldFont = g.getFont();
 		g.setFont(MatchState.AMMO_FONT);
-		int textWidth = g.getFontMetrics().stringWidth(text);
+		int gunWidth = (int) (GunRenderer.WIDTH * MatchState.GUN_SCALE);
+		int width = gunWidth + 12 + g.getFontMetrics().stringWidth(text);
+		int left = centerX - width / 2;
 		g.setColor(MatchState.HELP_BACKGROUND_COLOR);
-		g.fillRect(centerX - textWidth / 2 - 12, bottom - 40, textWidth + 24, 30);
+		g.fillRect(left - 12, bottom - 42, width + 24, 34);
+		GunRenderer.render(g, player.getGunSettings().type, Function.getColorFromHex(player.getGunSettings().color.get()), left, bottom - 39, MatchState.GUN_SCALE);
 		g.setColor(Color.WHITE);
-		g.drawString(text, centerX - textWidth / 2, bottom - 19);
+		g.drawString(text, left + gunWidth + 12, bottom - 19);
 		g.setFont(oldFont);
 	}
 

@@ -15,6 +15,7 @@ import java.util.Collections;
 
 import org.junit.Test;
 
+import config.GunType;
 import config.MatchConfig;
 
 public class DestructiblesTest {
@@ -23,11 +24,13 @@ public class DestructiblesTest {
 	private final GridMap map = new GridMap(40, 30, 40);
 
 	private Bullet shoot(double x, double y, double angle) {
-		return new Bullet(new Shot(1, 1, 0, x, y, angle), this.config.pistol, this.map);
+		return new Bullet(new Shot(1, 1, 0, GunType.PISTOL, x, y, angle, 0), 0, this.config, this.map);
 	}
 
 	// Without any at the start
 	private Match createMatch() {
+		this.config.save(this.config.pistol.spread, 0.0);
+		this.config.save(this.config.pistol.recoil, 0.0);
 		this.config.save(this.config.destructiblesStartingDensity, 0.0);
 		this.config.save(this.config.destructiblesIntervalMax, 3600.0);
 		this.config.save(this.config.destructiblesIntervalMin, 3600.0);

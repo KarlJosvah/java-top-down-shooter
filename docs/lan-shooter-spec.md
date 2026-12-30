@@ -146,7 +146,11 @@ Each gun has its own values for:
 - Bullet speed
 - Power (damage + knockback)
 - Magazine size
-- Precision
+- Precision (spread): how far from the aim a bullet can go, in degrees
+- Stability (recoil): each shot widens the spread for a while, up to a maximum
+- Pellets: a shotgun shot is several bullets, spread evenly, each with its own damage and knockback
+
+The circle of the reticle shows the current spread at the distance of the cursor.
 
 ### 5.2 Gun Accessories
 Accessories improve a gun's specs:
@@ -337,13 +341,13 @@ The **host's config governs the match** and is sent to players when they join. O
 | `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size, knockback duration |
 | `dodge` | Charges (3), cooldown (3 s), distance, duration, invulnerability (off) |
 | `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), size of the visible area, camera limits, zoom per scope level |
-| `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, pellet count, hold to fire, starting ammo, color |
+| `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, maximum recoil, recoil recovery, pellet count, hold to fire, starting ammo, color |
 | `switching` | Gun switch cooldown, pickup distance |
 | `accessories` (per accessory) | Strength, compatible gun categories |
 | `ammo` | Amount per batch by category, categories per batch (2–3), auto-collect distance |
 | `drops` | Items per destructible (1–2), weight for every item type and variant, dropped-item lifetime, heal amount, unbreakable shield duration |
 | `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (1–6, default 1), drop throwables (off), recent hit window that makes a menu respawn count as a death (5 s) |
-| `inventory` | Gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6) |
+| `inventory` | Starting gun (pistol), gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6) |
 | `throwables` (per item) | Damage, blast radius, throw range, flight speed, fuse or lifetime, flash duration, tone pitch and length |
 | `mine` | Trigger distance, arming delay, lifetime |
 | `ricochet` | Bounce count, reflected aim line length, trigger distance, arming delay |

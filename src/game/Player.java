@@ -1,5 +1,7 @@
 package game;
 
+import config.GunSettings;
+
 // Position in world pixels. For the walls and the destructibles, a player is a circle: turning never gets it stuck.
 public class Player {
 	// Differences smaller than this are only rounding errors
@@ -44,6 +46,11 @@ public class Player {
 		}
 		this.tick(elapsedSecond, input.getDirectionX(), input.getDirectionY(), input.getAimAngle(), input.isDodging(), map);
 		return this.gun.tick(elapsedSecond, input.isFiring(), input.isReloading());
+	}
+
+	// Called when tick returns true
+	Shot createShot(int id, int inputNumber, int hostTick) {
+		return new Shot(id, inputNumber, hostTick, this.gun.getSettings().type, this.x, this.y, this.angle, this.gun.getLastSpread());
 	}
 
 	// directionX and directionY: -1, 0 or 1. Diagonals are not faster.
@@ -213,6 +220,16 @@ public class Player {
 
 	public GunState getGunState() {
 		return this.gun.getState();
+	}
+
+	// Values of its gun
+	public GunSettings getGunSettings() {
+		return this.gun.getSettings();
+	}
+
+	// In degrees, if it shoots now
+	public double getSpread() {
+		return this.gun.getSpread();
 	}
 
 	public LifeState getLife() {

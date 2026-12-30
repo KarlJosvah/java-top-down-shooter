@@ -1,12 +1,19 @@
 package game;
 
+import java.util.List;
+import java.util.ArrayList;
+
 import config.GunSettings;
+import config.MatchConfig;
 
 // Flies in a straight line, from the center of its shooter: a gun through a wall cannot shoot behind it.
 public class Bullet {
 	public static final double RADIUS = 4;
 
 	private final Shot shot;
+	private final int pellet;
+	private final GunSettings gun;
+	private final double angle;
 	private final double directionX;
 	private final double directionY;
 	private final double speed;
@@ -18,17 +25,51 @@ public class Bullet {
 	private boolean isStoppedByObject;
 
 	// The destructibles also stop it, but they can appear and disappear during its flight: see findDestructible
-	Bullet(Shot shot, GunSettings gun, GridMap map) {
+	// pellet: its number in the shot, from 0
+	Bullet(Shot shot, int pellet, MatchConfig config, GridMap map) {
 		this.shot = shot;
-		this.directionX = Math.cos(shot.angle);
-		this.directionY = Math.sin(shot.angle);
-		this.speed = gun.bulletSpeed.get();
-		double wallDistance = map.getWallDistance(shot.x, shot.y, this.directionX, this.directionY, gun.range.get());
-		this.isStoppedByObject = wallDistance < gun.range.get();
-		this.maxDistance = Math.min(wallDistance, gun.range.get());
+		this.pellet = pellet;
+		this.gun = config.getGun(shot.gun);
+		this.angle = shot.angle + Math.toRadians(shot.spread) * Bullet.getDeviation(shot, pellet, this.gun.pellets.get());
+		this.directionX = Math.cos(this.angle);
+		this.directionY = Math.sin(this.angle);
+		double range = this.gun.range.get();
+		this.speed = this.gun.bulletSpeed.get();
+		double wallDistance = map.getWallDistance(shot.x, shot.y, this.directionX, this.directionY, range);
+		this.isStoppedByObject = wallDistance < range;
+		this.maxDistance = Math.min(wallDistance, range);
 	}
 
 // ======================================================================================================================================================
+
+	// All the bullets of a shot
+	static List<Bullet> create(Shot shot, MatchConfig config, GridMap map) {
+		List<Bullet> result = new ArrayList<Bullet>();
+		for(int i = 0; i < config.getGun(shot.gun).pellets.get(); i++) {
+			result.add(new Bullet(shot, i, config, map));
+		}
+		return result;
+	}
+
+	// From -1 to 1: part of the spread. It looks random, but it only depends on the shot: the player and the host find the same one.
+	private static double getDeviation(Shot shot, int pellet, int nbPellets) {
+		long key = ((long) shot.shooterId << 32 | shot.inputNumber & 0xFFFFFFFFL) * 64 + pellet * 2;
+		double random = Bullet.toRandom(key);
+		if(nbPellets == 1) {
+			// More often near the middle
+			return random + Bullet.toRandom(key + 1) - 1;
+		}
+		// Each pellet has its own part of the spread
+		return (pellet + random) / nbPellets * 2 - 1;
+	}
+
+	// From 0 to 1, very different for two keys that follow each other (SplitMix64)
+	private static double toRandom(long key) {
+		long bits = key * 0x9E3779B97F4A7C15L;
+		bits = (bits ^ bits >>> 30) * 0xBF58476D1CE4E5B9L;
+		bits = (bits ^ bits >>> 27) * 0x94D049BB133111EBL;
+		return ((bits ^ bits >>> 31) >>> 11) * 0x1.0p-53;
+	}
 
 	void tick(double elapsedSecond) {
 		this.moveTo(this.distance + this.speed * elapsedSecond);
@@ -78,6 +119,14 @@ public class Bullet {
 
 // ======================================================================================================================================================
 
+	int getPellet() {
+		return this.pellet;
+	}
+
+	GunSettings getGun() {
+		return this.gun;
+	}
+
 	Shot getShot() {
 		return this.shot;
 	}
@@ -96,7 +145,7 @@ public class Bullet {
 	}
 
 	public double getAngle() {
-		return this.shot.angle;
+		return this.angle;
 	}
 
 	// From its start to where it is drawn. tickProgress: from 0 (previous tick) to 1 (last tick)

@@ -110,9 +110,9 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Never spawn destructibles on items
 - [x] Make destructibles block the field of view until destroyed
 - [ ] Weighted drop tables (1–2 drops per destructible) and dropped-item lifetime
-- [ ] All gun categories with their own shapes and colors
-- [ ] Precision (spread), stability (recoil) and knockback by power and proximity
-- [ ] Shotgun multiple pellets
+- [x] All gun categories with their own shapes and colors
+- [x] Precision (spread), stability (recoil) and knockback by power and proximity
+- [x] Shotgun multiple pellets
 - [ ] Two gun slots, scroll to switch, F to pick up, discard rules, no duplicate categories, unarmed state
 - [ ] Single selected-object system, with gun switch cooldown
 - [ ] Ctrl + Q to drop the selected object

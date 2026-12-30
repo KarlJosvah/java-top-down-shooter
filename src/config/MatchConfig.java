@@ -2,7 +2,9 @@ package config;
 
 import java.nio.file.Path;
 
+import java.util.Map;
 import java.util.Arrays;
+import java.util.EnumMap;
 
 // Rules of a match. The host's ones are used by everyone.
 public class MatchConfig extends Config {
@@ -56,7 +58,16 @@ public class MatchConfig extends Config {
 	public final Setting<Double> dodgeDuration = this.addDouble("dodge.duration", 0.15, 0.01, 2, "Seconds that a dodge takes");
 	public final Setting<Boolean> dodgeInvulnerability = this.addBoolean("dodge.invulnerability", false, "No damage taken during a dodge");
 
-	public final GunSettings pistol = new GunSettings(this, "pistol", 500, 1200, 25, 30, 50, 5, false, 12, 1.2, 60);
+	private final Map<GunType, GunSettings> guns = new EnumMap<GunType, GunSettings>(GunType.class);
+	// Range, bullet speed, damage, knockback, falloff, fire rate, hold to fire, magazine, reload time, starting ammo,
+	// pellets, spread, recoil, maximum recoil, recoil recovery, color
+	public final GunSettings pistol = this.addGun(new GunSettings(this, GunType.PISTOL, 500, 1200, 25, 30, 50, 5, false, 12, 1.2, 60, 1, 1.5, 1.5, 6, 12, "#C9D1D9"));
+	public final GunSettings assaultRifle = this.addGun(new GunSettings(this, GunType.ASSAULT_RIFLE, 750, 1500, 22, 15, 50, 9, true, 30, 2, 90, 1, 2, 1, 7, 6, "#5DBB63"));
+	public final GunSettings smg = this.addGun(new GunSettings(this, GunType.SMG, 400, 1200, 14, 8, 50, 14, true, 35, 1.6, 105, 1, 5, 0.6, 8, 6, "#3FC1D6"));
+	public final GunSettings marksmanRifle = this.addGun(new GunSettings(this, GunType.MARKSMAN_RIFLE, 1000, 2000, 50, 35, 30, 3, false, 10, 2.2, 30, 1, 0.5, 4, 10, 8, "#FF8A3D"));
+	public final GunSettings sniper = this.addGun(new GunSettings(this, GunType.SNIPER, 1200, 2600, 130, 80, 20, 0.8, false, 5, 3, 15, 1, 0.2, 8, 8, 8, "#A987F0"));
+	public final GunSettings shotgun = this.addGun(new GunSettings(this, GunType.SHOTGUN, 320, 1100, 14, 10, 80, 1.2, false, 6, 2.4, 24, 8, 12, 4, 6, 6, "#F0605F"));
+	public final GunSettings machineGun = this.addGun(new GunSettings(this, GunType.MACHINE_GUN, 800, 1400, 20, 15, 50, 11, true, 80, 4.5, 160, 1, 3, 0.8, 9, 6, "#E573B5"));
 
 	public final Setting<Double> fovAngle = this.addDouble("view.fov-angle", 100, 10, 360, "Width of the field of view in degrees, 360 to see all around");
 	public final Setting<Double> fovDistance = this.addDouble("view.fov-distance", 900, 50, 10000, "How far a player sees, in pixels");
@@ -89,6 +100,7 @@ public class MatchConfig extends Config {
 	public final Setting<Double> viewLead = this.addDouble("network.view-lead", 0.1, 0, 1, "Same with the movements: seconds in advance to send what a moving player will see");
 	public final Setting<Double> connectionTimeout = this.addDouble("network.connection-timeout", 5, 1, 60, "Seconds without an answer before giving up");
 
+	public final Setting<GunType> startingGun = this.addChoice("inventory.starting-gun", GunType.PISTOL, "Gun of a player after a spawn");
 	public final Setting<Integer> gunSlots = this.addInt("inventory.gun-slots", 2, 1, 2, "Number of gun slots");
 	public final Setting<Integer> throwableSlots = this.addInt("inventory.throwable-slots", 2, 0, 2, "Number of throwable slots");
 	public final Setting<Integer> throwableTotal = this.addInt("inventory.throwable-total", 5, 0, 100, "Maximum throwables carried, all kinds together");
@@ -98,6 +110,15 @@ public class MatchConfig extends Config {
 
 	public MatchConfig() {
 		super("Match rules. When you host a game, they apply to every player.");
+	}
+
+	private GunSettings addGun(GunSettings gun) {
+		this.guns.put(gun.type, gun);
+		return gun;
+	}
+
+	public GunSettings getGun(GunType type) {
+		return this.guns.get(type);
 	}
 
 	private static boolean areDurations(String text) {

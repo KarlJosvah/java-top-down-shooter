@@ -54,7 +54,7 @@ class Sight {
 		int nbSteps = (int) Math.ceil((endDistance - startDistance) / Sight.BULLET_SIZE);
 		for(int i = 0; i <= nbSteps; i++) {
 			double distance = Math.min(endDistance, startDistance + i * Sight.BULLET_SIZE);
-			if(this.sees(shot.x + Math.cos(shot.angle) * distance, shot.y + Math.sin(shot.angle) * distance, Sight.BULLET_SIZE)) {
+			if(this.sees(shot.x + Math.cos(bullet.getAngle()) * distance, shot.y + Math.sin(bullet.getAngle()) * distance, Sight.BULLET_SIZE)) {
 				return true;
 			}
 		}

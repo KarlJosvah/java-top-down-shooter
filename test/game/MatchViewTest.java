@@ -7,14 +7,17 @@ import static org.junit.Assert.assertNotNull;
 import java.util.Map;
 import java.util.Set;
 import java.util.List;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.TreeMap;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.stream.Collectors;
 
 import org.junit.Test;
 
+import config.GunType;
 import config.MatchConfig;
 
 // A host and its players, with a simulated network between them
@@ -29,6 +32,8 @@ public class MatchViewTest {
 		this.config.save(this.config.hideOutsideFov, false);
 		this.config.save(this.config.destructiblesStartingDensity, 0.0);
 		this.config.save(this.config.destructiblesMaximumDensity, 0.0);
+		this.config.save(this.config.pistol.spread, 0.0);
+		this.config.save(this.config.pistol.recoil, 0.0);
 	}
 
 	private final Match match = new Match(this.config, MapSize.SMALL, 3);
@@ -463,5 +468,55 @@ public class MatchViewTest {
 				}
 			}
 		}
+	}
+
+	// By shooter, input and pellet
+	private static void addAngles(Map<String, Double> angles, List<Bullet> bullets) {
+		for(Bullet bullet: bullets) {
+			String key = bullet.getShot().shooterId + " " + bullet.getShot().inputNumber + " " + bullet.getPellet();
+			Double old = angles.put(key, bullet.getAngle());
+			assertTrue(old == null || old == bullet.getAngle());
+		}
+	}
+
+	@Test
+	public void everyGunGivesTheSameBulletsToEveryone() {
+		for(GunType type: GunType.values()) {
+			// Another match each time
+			new MatchViewTest().checkGun(type);
+		}
+	}
+
+	private void checkGun(GunType type) {
+		this.config.save(this.config.startingGun, type);
+		this.config.save(this.config.pistol.spread, 1.5);
+		this.config.save(this.config.pistol.recoil, 1.5);
+		this.config.save(this.config.playerHp, 10000);
+		Link shooter = new Link(1);
+		Link watcher = new Link(2);
+		for(Link link: this.links) {
+			link.minDelay = 2;
+			link.maxDelay = 8;
+			link.loss = 0.2;
+		}
+		this.playStill(50);
+		Map<String, Double> host = new HashMap<String, Double>();
+		Map<String, Double> own = new HashMap<String, Double>();
+		Map<String, Double> seen = new HashMap<String, Double>();
+		for(int i = 0; i < 1500; i++) {
+			this.tickHost();
+			for(Shot shot: this.match.createSnapshot(2, 0, null).getShots()) {
+				MatchViewTest.addAngles(host, Bullet.create(shot, this.config, this.match.getMap()));
+			}
+			PlayerInput move = shooter.randomInput();
+			// The last ones have the time to arrive
+			shooter.play(new PlayerInput(move.getDirectionX(), move.getDirectionY(), move.getAimAngle(), move.isDodging(), i < 1400 && i % 100 < 60 && (type == GunType.ASSAULT_RIFLE || i % 4 < 2), false));
+			watcher.play(MatchViewTest.still());
+			MatchViewTest.addAngles(own, shooter.view.getBullets().stream().map(MatchView.BulletView::getBullet).collect(Collectors.toList()));
+			MatchViewTest.addAngles(seen, watcher.view.getBullets().stream().map(MatchView.BulletView::getBullet).collect(Collectors.toList()));
+		}
+		assertTrue(type + " " + host.size(), host.size() >= 10);
+		assertEquals(type.toString(), host, own);
+		assertEquals(type.toString(), host, seen);
 	}
 }
