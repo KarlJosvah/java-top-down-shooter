@@ -124,7 +124,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Accessories: aiming line, reload, bigger magazine, stability, scope zoom (Ctrl + scroll)
 - [ ] Accessory compatibility per gun category, from the config
 - [ ] When replacing a gun, carry over compatible accessories and drop incompatible ones
-- [ ] Death drops: guns and a configured percentage of ammo, with accessories only if enabled
+- [x] Death drops: guns and a configured percentage of ammo
 
 **Done when:** players can loot, swap and upgrade guns, and all clients see the same items.
 

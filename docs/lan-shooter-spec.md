@@ -42,7 +42,7 @@ Prompt the player only for:
 - There is no spectator mode, only a red screen with a countdown, which hides the match. A dead player is not on the map: bullets pass through.
 - On death, the player drops:
   - Their guns, without accessories (config option to include them)
-  - A set percentage of their ammo (default 50%)
+  - A set percentage of their ammo (default 50%), magazines included. It falls as one ammo batch, so the guns themselves are empty.
   - A set number of random stored bonuses / maluses (default 1, configurable from 1 to 6)
 - Throwables are not dropped.
 - The player respawns with a fresh pistol. Everything not dropped is lost.

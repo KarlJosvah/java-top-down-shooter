@@ -28,6 +28,9 @@ public class DropsTest {
 		this.config.save(this.config.wallDensity, 0.0);
 		this.config.save(this.config.destructiblesStartingDensity, 0.0);
 		this.config.save(this.config.destructiblesMaximumDensity, 0.0);
+		// The deaths have their own tests
+		this.config.save(this.config.deathDropGuns, false);
+		this.config.save(this.config.deathAmmoPercentage, 0.0);
 		this.config.save(this.config.pistol.spread, 0.0);
 		this.match = new Match(this.config, MapSize.SMALL, 3);
 		this.match.addPlayer(1);

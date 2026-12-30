@@ -104,6 +104,39 @@ class GroundItems {
 		this.add(new GroundPickup(++this.lastId, type, x, y));
 	}
 
+	// What a dead player leaves: its guns, empty, and a part of all its ammo together
+	// TODO Phase 5: also the accessories, if death.drop-accessories is on
+	// TODO Phase 6: also the stored bonuses and maluses, and the throwables if death.drop-throwables is on
+	void addLoot(Player player) {
+		List<GunState> guns = new ArrayList<GunState>();
+		Map<GunType, Integer> ammo = new EnumMap<GunType, Integer>(GunType.class);
+		GunSlotsState slots = player.getGunSlots();
+		for(int i = 0; i < slots.getNbSlots(); i++) {
+			GunState gun = slots.getGun(i);
+			if(gun == null) {
+				continue;
+			}
+			if(this.config.deathDropGuns.get()) {
+				guns.add(gun.withoutAmmo());
+			}
+			int nbBullets = (int) Math.round((gun.magazine + gun.ammo) * this.config.deathAmmoPercentage.get() / 100);
+			if(nbBullets > 0) {
+				ammo.put(gun.type, nbBullets);
+			}
+		}
+		// One above the other, where the player was: never in a wall
+		int number = guns.size() + (ammo.isEmpty() ? 0 : 1);
+		double space = player.getRadius() * 0.9;
+		double y = player.getY() - space * (number - 1) / 2;
+		for(GunState gun: guns) {
+			this.addGun(gun, player.getX(), y);
+			y += space;
+		}
+		if(!ammo.isEmpty()) {
+			this.addAmmo(ammo, player.getX(), y);
+		}
+	}
+
 	// What a destroyed destructible leaves. x and y: its center
 	void addDrops(double x, double y) {
 		int minimum = this.config.dropsMin.get();

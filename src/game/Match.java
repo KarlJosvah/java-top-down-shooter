@@ -176,6 +176,7 @@ public class Match {
 		if(isKilled) {
 			this.addScore(targetId, 0, 1, 0);
 			this.events.add(new MatchEvent(MatchEvent.Type.KILLED, targetId, shooterId));
+			this.groundItems.addLoot(target);
 		}
 	}
 
