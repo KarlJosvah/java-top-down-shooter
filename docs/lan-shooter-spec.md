@@ -171,6 +171,8 @@ Accessories improve a gun's specs:
 - To pick up a gun, approach it and press **F**.
 - When near a gun, a prompt appears next to the player on screen: `F {gun_name}`.
 - When near several guns, they are all shown in a vertical list. **RMB** moves the highlight through the list, wrapping around, and **F** picks up the highlighted gun.
+- The closest gun is highlighted until the player presses **RMB**. The chosen gun then stays highlighted while it is near, even if another one is closer.
+- The order of the list does not change while the player moves.
 - The pistol can be dropped or replaced like any other gun.
 - The last gun can be dropped too. The player is then unarmed until they pick up another gun or respawn.
 - A gun of a category the player already holds cannot be picked up. Pressing **F** on it takes its ammo instead, and the gun stays on the ground.

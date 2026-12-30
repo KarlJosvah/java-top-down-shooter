@@ -10,6 +10,7 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 
 import java.util.Map;
+import java.util.List;
 import java.util.Set;
 import java.util.HashSet;
 
@@ -61,6 +62,12 @@ public class MatchState extends GameState {
 	private static final Color SLOT_COLOR = new Color(0, 0, 0, 170);
 	private static final Color OTHER_SLOT_COLOR = new Color(0, 0, 0, 90);
 	private static final Font PROMPT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 15);
+	private static final Font PROMPT_HELP_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
+	private static final String PROMPT_KEY = "F  ";
+	private static final String PROMPT_HELP_TEXT = "Right click: next";
+	private static final int PROMPT_ROW_HEIGHT = 23;
+	private static final int PROMPT_HELP_HEIGHT = 18;
+	private static final int PROMPT_MARGIN = 7;
 
 	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
@@ -98,7 +105,8 @@ public class MatchState extends GameState {
 	private boolean isReloadAsked = false;
 	private boolean isSwitchAsked = false;
 	private boolean isDropAsked = false;
-	private boolean isPickupAsked = false;
+	// Id of the gun to pick up, or 0
+	private int askedGun = 0;
 	// A click shorter than a tick must shoot too
 	private boolean isFireAsked = false;
 
@@ -135,8 +143,7 @@ public class MatchState extends GameState {
 			this.updateAimAngle();
 		}
 		boolean isFiring = this.isFireAsked || this.stateHandler.isButtonDown(MouseEvent.BUTTON1);
-		GroundGun gunToPickUp = this.isPickupAsked ? this.match.getGunToPickUp() : null;
-		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked, this.isSwitchAsked, this.isDropAsked, gunToPickUp == null ? 0 : gunToPickUp.id));
+		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked, this.isSwitchAsked, this.isDropAsked, this.askedGun));
 		if(this.match.getPlayer() != null) {
 			this.hitFeedback.tick(elapsedSecond, this.match.getPlayer().getLife());
 		}
@@ -145,7 +152,7 @@ public class MatchState extends GameState {
 		this.isFireAsked = false;
 		this.isSwitchAsked = false;
 		this.isDropAsked = false;
-		this.isPickupAsked = false;
+		this.askedGun = 0;
 		this.heldKeys.removeIf(keyCode -> !this.isKeyDown(keyCode));
 		if(canAim) {
 			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.match.getPlayer().getGunSettings() == null ? 0 : this.match.getPlayer().getGunSettings().range.get());
@@ -301,25 +308,46 @@ public class MatchState extends GameState {
 		return Function.getColorFromHex(this.match.getConfig().getGun(type).color.get());
 	}
 
-	// Next to the player, in world pixels. It also works for a gun behind the player.
-	// TODO Phase 5: list all the near guns
+	// All the near guns, next to the player, in world pixels. It also works for a gun behind the player.
+	// The one that F picks up has a border. The list grows upwards, to never hide what the player aims at on the side.
 	private void renderPrompt(Graphics2D g, Player player, double tickProgress) {
-		GroundGun gun = this.match.getGunToPickUp();
-		if(gun == null) {
+		List<GroundGun> guns = this.match.getGunsToPickUp();
+		if(guns.isEmpty()) {
 			return;
 		}
+		GroundGun chosenGun = this.match.getGunToPickUp();
 		Font oldFont = g.getFont();
 		g.setFont(MatchState.PROMPT_FONT);
-		String key = "F  ";
-		int keyWidth = g.getFontMetrics().stringWidth(key);
-		int x = (int) (player.getX(tickProgress) + player.getRadius()) + 14;
-		int y = (int) (player.getY(tickProgress) - player.getRadius()) - 14;
-		g.setColor(MatchState.SLOT_COLOR);
-		g.fillRect(x - 7, y - 16, keyWidth + g.getFontMetrics().stringWidth(gun.type.getTitle()) + 14, 23);
-		g.setColor(Color.WHITE);
-		g.drawString(key, x, y);
-		g.setColor(this.getColor(gun.type));
-		g.drawString(gun.type.getTitle(), x + keyWidth, y);
+		int keyWidth = g.getFontMetrics().stringWidth(MatchState.PROMPT_KEY);
+		int width = 0;
+		for(GroundGun gun: guns) {
+			width = Math.max(width, keyWidth + g.getFontMetrics().stringWidth(gun.type.getTitle()) + MatchState.PROMPT_MARGIN * 2);
+		}
+		int x = (int) (player.getX(tickProgress) + player.getRadius()) + 7;
+		int height = guns.size() * MatchState.PROMPT_ROW_HEIGHT + (guns.size() > 1 ? MatchState.PROMPT_HELP_HEIGHT : 0);
+		int y = (int) (player.getY(tickProgress) - player.getRadius()) - 7 - height;
+		for(GroundGun gun: guns) {
+			boolean isChosen = gun == chosenGun;
+			g.setColor(isChosen ? MatchState.SLOT_COLOR : MatchState.OTHER_SLOT_COLOR);
+			g.fillRect(x, y, width, MatchState.PROMPT_ROW_HEIGHT);
+			g.setColor(this.getColor(gun.type));
+			g.drawString(gun.type.getTitle(), x + MatchState.PROMPT_MARGIN + keyWidth, y + 16);
+			if(isChosen) {
+				if(guns.size() > 1) {
+					g.drawRect(x, y, width - 1, MatchState.PROMPT_ROW_HEIGHT - 1);
+				}
+				g.setColor(Color.WHITE);
+				g.drawString(MatchState.PROMPT_KEY, x + MatchState.PROMPT_MARGIN, y + 16);
+			}
+			y += MatchState.PROMPT_ROW_HEIGHT;
+		}
+		if(guns.size() > 1) {
+			g.setFont(MatchState.PROMPT_HELP_FONT);
+			g.setColor(MatchState.SLOT_COLOR);
+			g.fillRect(x, y, g.getFontMetrics().stringWidth(MatchState.PROMPT_HELP_TEXT) + MatchState.PROMPT_MARGIN * 2, MatchState.PROMPT_HELP_HEIGHT);
+			g.setColor(Color.WHITE);
+			g.drawString(MatchState.PROMPT_HELP_TEXT, x + MatchState.PROMPT_MARGIN, y + 13);
+		}
 		g.setFont(oldFont);
 	}
 
@@ -474,7 +502,8 @@ public class MatchState extends GameState {
 		} else if(keyCode == KeyEvent.VK_SPACE) {
 			this.isDodgeAsked = true;
 		} else if(keyCode == KeyEvent.VK_F) {
-			this.isPickupAsked = true;
+			GroundGun gun = this.match.getGunToPickUp();
+			this.askedGun = gun == null ? 0 : gun.id;
 		} else if(keyCode == KeyEvent.VK_Q && this.isKeyDown(KeyEvent.VK_CONTROL)) {
 			this.isDropAsked = true;
 		} else if(keyCode == KeyEvent.VK_R) {
@@ -490,6 +519,8 @@ public class MatchState extends GameState {
 	public void mousePressed(int x, int y, int button) {
 		if(button == MouseEvent.BUTTON1) {
 			this.isFireAsked = true;
+		} else if(button == MouseEvent.BUTTON3) {
+			this.match.chooseNextGun();
 		}
 	}
 

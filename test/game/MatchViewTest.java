@@ -575,4 +575,54 @@ public class MatchViewTest {
 		assertEquals(host, own);
 		assertEquals(MatchViewTest.describe(link.getHostPlayer()), MatchViewTest.describe(link.view.getPlayer()));
 	}
+
+	private void setGuns(Link link, int... idsAndDistances) {
+		List<GroundGun> guns = new ArrayList<GroundGun>();
+		for(int i = 0; i < idsAndDistances.length; i += 2) {
+			guns.add(new GroundGun(idsAndDistances[i], GunType.SMG, link.view.getPlayer().getX() + idsAndDistances[i + 1], link.view.getPlayer().getY()));
+		}
+		link.view.setGroundGuns(guns);
+	}
+
+	private static String describeList(Link link) {
+		GroundGun chosen = link.view.getGunToPickUp();
+		return link.view.getGunsToPickUp().stream().map(gun -> gun.id + (gun == chosen ? "*" : "")).collect(Collectors.joining(" "));
+	}
+
+	@Test
+	public void rightClickGoesThroughTheNearGuns() {
+		Link link = new Link(1);
+		link.view.chooseNextGun();
+		assertEquals("", MatchViewTest.describeList(link));
+		this.playStill(10);
+		link.view.chooseNextGun();
+		// The 4 is too far. The closest one is chosen first.
+		this.setGuns(link, 9, 30, 2, -50, 4, 61, 5, 10);
+		assertEquals("2 5* 9", MatchViewTest.describeList(link));
+		link.view.chooseNextGun();
+		assertEquals("2 5 9*", MatchViewTest.describeList(link));
+		link.view.chooseNextGun();
+		assertEquals("2* 5 9", MatchViewTest.describeList(link));
+		link.view.chooseNextGun();
+		assertEquals("2 5* 9", MatchViewTest.describeList(link));
+	}
+
+	@Test
+	public void chosenGunIsKeptWhileItIsNear() {
+		Link link = new Link(1);
+		this.playStill(10);
+		this.setGuns(link, 2, 10, 5, 40);
+		link.view.chooseNextGun();
+		assertEquals("2 5*", MatchViewTest.describeList(link));
+		// Another one falls closer
+		this.setGuns(link, 2, 10, 5, 50, 7, 1);
+		this.playStill(10);
+		assertEquals("2 5* 7", MatchViewTest.describeList(link));
+		// Someone else took it, or it is too far now. The choice is forgotten, even if it comes back.
+		this.setGuns(link, 2, 10, 5, 70, 7, 1);
+		this.playStill(1);
+		assertEquals("2 7*", MatchViewTest.describeList(link));
+		this.setGuns(link, 2, 10, 5, 50, 7, 1);
+		assertEquals("2 5 7*", MatchViewTest.describeList(link));
+	}
 }

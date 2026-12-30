@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 
 import config.MatchConfig;
@@ -72,6 +73,8 @@ public class MatchView {
 	private final Map<Long, List<BulletView>> ownBullets = new LinkedHashMap<Long, List<BulletView>>();
 	private final Map<Long, List<BulletView>> otherBullets = new LinkedHashMap<Long, List<BulletView>>();
 	private List<GroundGun> groundGuns = Collections.emptyList();
+	// Id of the near gun that the player chose, or 0 for the closest one
+	private int chosenGun = 0;
 	private int lastTick = -1;
 	private double hostTick = 0;
 	private double shownTick = 0;
@@ -166,6 +169,9 @@ public class MatchView {
 		this.tickPlayer(input);
 		this.tickOthers();
 		this.tickOtherBullets();
+		if(this.getGunsToPickUp().stream().noneMatch(gun -> gun.id == this.chosenGun)) {
+			this.chosenGun = 0;
+		}
 	}
 
 	private void tickPlayer(PlayerInput input) {
@@ -304,17 +310,35 @@ public class MatchView {
 		return Collections.unmodifiableList(this.groundGuns);
 	}
 
-	// The closest gun that the player can pick up, or null
-	// TODO Phase 5: choose between several ones with the right mouse button
-	public GroundGun getGunToPickUp() {
-		GroundGun result = null;
-		for(GroundGun gun: this.groundGuns) {
-			double distance = this.player == null ? Double.POSITIVE_INFINITY : GroundGuns.getDistance(gun, this.player);
-			if(distance <= this.config.pickupDistance.get() && (result == null || distance < GroundGuns.getDistance(result, this.player))) {
-				result = gun;
-			}
+	// All the guns that the player can pick up. Always in the same order: they do not move in the list while the player walks.
+	public List<GroundGun> getGunsToPickUp() {
+		List<GroundGun> result = new ArrayList<GroundGun>();
+		if(this.player != null) {
+			result.addAll(this.groundGuns);
+			result.removeIf(gun -> GroundGuns.getDistance(gun, this.player) > this.config.pickupDistance.get());
+			result.sort(Comparator.comparingInt(gun -> gun.id));
 		}
 		return result;
+	}
+
+	// The chosen one of these guns, else the closest one. Null if there is none.
+	public GroundGun getGunToPickUp() {
+		List<GroundGun> guns = this.getGunsToPickUp();
+		for(GroundGun gun: guns) {
+			if(gun.id == this.chosenGun) {
+				return gun;
+			}
+		}
+		return guns.stream().min(Comparator.comparingDouble(gun -> GroundGuns.getDistance(gun, this.player))).orElse(null);
+	}
+
+	// Chooses the next one of the list, and goes back to the first one after the last one.
+	// The choice is kept while this gun stays near.
+	public void chooseNextGun() {
+		List<GroundGun> guns = this.getGunsToPickUp();
+		if(!guns.isEmpty()) {
+			this.chosenGun = guns.get((guns.indexOf(this.getGunToPickUp()) + 1) % guns.size()).id;
+		}
 	}
 
 	// Flying, or stopped a short time ago
