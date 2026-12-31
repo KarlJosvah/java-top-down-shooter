@@ -6,7 +6,7 @@
 - **Genre:** Top-down 2D shooter, played over LAN
 - **Art style:** Basic low-poly shapes only
 - **Max players:** 10
-- **Mode:** free-for-all only. Players can damage themselves.
+- **Modes:** free-for-all on a server, and a solo training ground (see 2.4). Players can damage themselves.
 - **Excluded:** text chat, voice chat (including proximity), emoji, background music
 - **Sound:** no sound effects for now, except the flashbang's high-pitched tone
 
@@ -27,6 +27,7 @@ Prompt the player only for:
 |---|---|
 | Create server | Enter a server name (up to 24 characters) and select the match duration. Map size is selectable (random by default). |
 | Join server | Lists all existing servers on the LAN. The host's IP address can also be typed in, for networks that block discovery. The host sees it on the waiting screen, with the port if it is not the usual one (`192.168.1.20:46251`). |
+| Training ground | Starts a solo game at once, with nothing to choose. See 2.4. |
 
 - The host can start the game at any time.
 - Players can join after the start, up to the limit of 10.
@@ -43,15 +44,51 @@ Prompt the player only for:
 - On death, the player drops:
   - Their guns, without accessories (config option to include them)
   - A set percentage of their ammo (default 50%), magazines included. It falls as one ammo batch, so the guns themselves are empty.
-  - A set number of random stored bonuses / maluses (default 1, configurable from 1 to 6)
+  - A set number of random stored bonuses / maluses (default 1, configurable from 0 to 6)
 - Throwables are not dropped (config option to drop them).
 - The player respawns with a fresh pistol. Everything not dropped is lost.
 - Killing yourself counts as a death, and no one is credited with a kill.
 - Using **Respawn** from the pause menu drops the usual loot. It does not count as a death, unless another player hit you in the last 5 seconds: it then counts as a death, and the last player who hit you gets the kill.
 
+### 2.4 Training Ground
+A place to try the equipment alone, chosen in the lobby menu.
+- **Solo:** it is not on the network, so nobody can see or join it.
+- **Same rules as a match**, with the match rules of the player's own config, except for what follows.
+- **Map:** always the same one, read from a file (see 3.1). It is large, with fewer walls than a generated map.
+- **No destructibles**, so nothing is found on the map. All the equipment comes from the equipment area.
+- **No time limit:** the match timer is hidden. Leaving goes back to the lobby, without a scoreboard.
+- A dead player respawns as usual, at one of the spawn points of the map.
+
+**Equipment area:** a marked zone on the ground, next to the spawn points.
+- Inside it, a prompt appears next to the player: `B Equipment`.
+- Opening the bag there (see 8.5) also opens an equipment panel on the right side. It lists every item: guns, ammo, accessories, throwables, stored bonuses / maluses, heal and shields.
+- Items are dragged from this panel into the bag. A click puts one in the first slot that can have it. The supply is unlimited.
+- With a full slot, the new item replaces the one it is dragged on. The old one disappears instead of falling on the ground.
+- A gun comes with a full magazine and its starting ammo. Heal and shields work at once.
+- The usual limits still apply: number of slots, compatible accessories, one gun per category.
+- Leaving the area closes the equipment panel, but not the bag.
+
+**Targets:** round shapes with rings, so they do not look like players. Their color tells how they behave:
+
+| Color | Behavior |
+|---|---|
+| White | Stands still |
+| Blue | Moves in a defined way: left and right, up and down, or in a circle |
+| Orange | Moves in random directions, and changes at random moments |
+| Purple | Stands still, but appears and disappears at regular intervals |
+
+- The map file gives the place and the behavior of each target (see 3.1). They never leave the floor: a wall makes them turn back.
+- They have the size and the HP of a player, without a shield. A bar above them shows the HP left.
+- Each hit shows its damage as a number, as in every game (see 5.5).
+- At 0 HP, a target breaks. It comes back at its first place after 3 seconds, with all its HP.
+- Guns, blasts, the ricochet, mines, slow motion, freeze and poison work on them as on a player. Hits do not push them. The other effects and the flashbang do nothing.
+- While a purple target is hidden, nothing can hit it and bullets pass through. It fades for a short moment before it disappears.
+- They follow the field of view like enemies: hidden behind walls and outside the cone.
+- They do not attack, do not block the player, and do not count as kills.
+
 ## 3. Map
 
-- Finite grid, generated at the start of each game.
+- Finite grid, generated at the start of each game. Only the training ground uses a map from a file (see 3.1).
 - The outer boundary is solid. Gaps between walls are at least 2 tiles wide, so a player can reach every open area.
 - **Walls:** permanent obstacles that block vision and bullets.
 - **Destructibles:**
@@ -62,6 +99,40 @@ Prompt the player only for:
   - They never appear on or right beside a player, and never close a passage. A player fits through a gap of one tile.
   - Optional: they only appear against walls (off by default).
   - Spawn frequency and amount are random but never exceed the limit.
+
+### 3.1 Map Files
+A predefined map is a plain text file, delivered with the game in `assets/maps`. One character is one tile, and one line is one row:
+
+| Character | Tile |
+|---|---|
+| `#` | Wall |
+| `.` | Floor |
+| `S` | Floor, where a player can spawn |
+| `E` | Floor of the equipment area |
+| `T` | Floor, with a target that stands still |
+| `-` | Floor, with a target that moves left and right |
+| `\|` | Floor, with a target that moves up and down |
+| `O` | Floor, with a target that moves in a circle around this tile |
+| `R` | Floor, with a target that moves at random |
+| `H` | Floor, with a target that appears and disappears |
+
+A tiny example (the real one is 80 × 60 tiles, like a large generated map):
+
+```
+################
+#........T...H.#
+#..EEE....##...#
+#..EEE....#..|.#
+#.......-......#
+#..S..S.....#..#
+#........R..#..#
+################
+```
+
+- All the lines have the same length, and the border is made only of walls.
+- There is at least one `S`, and every floor tile can be reached. As on the generated maps, gaps between walls are at least 2 tiles wide.
+- The circle of an `O` target must not touch a wall.
+- A wrong file is refused, with a message that gives the line and the problem.
 
 ## 4. Player
 
@@ -96,6 +167,7 @@ A pentagon: essentially a square plus a triangular point showing the facing dire
 | G | Select throwable slot 1 |
 | Middle mouse button | Select throwable slot 2 |
 | 1–6 | Select stored (throwable) bonus / malus |
+| B | Open / close the bag (see 8.5) |
 | Tab (hold) | Scoreboard |
 | L | Full game log |
 | Esc | Pause menu |
@@ -173,6 +245,8 @@ Accessories improve a gun's specs:
 
 **Dropping:** a gun dropped by its player keeps its accessories. Pressing **F** on a gun of a category the player already holds also takes the accessories that are missing on theirs.
 
+**Moving:** in the bag (see 8.5), accessories can be moved from one gun to the other, swapped, or dropped.
+
 **Compatibility:** some accessories only work on certain gun categories. These restrictions are set in the config file.
 
 **Replacing a gun:** accessories carry over to the new gun if it supports them. The others, incompatible or already on the new gun, are dropped on the ground. Bullets that no longer fit in the old magazine stay with the old gun.
@@ -201,6 +275,14 @@ Accessories improve a gun's specs:
 - Screen hit flash
 - Small knockback on the target, based on hit direction, gun power and proximity. Walls stop it, and a protected player (such as during spawn immunity) is not pushed.
 - Red arrow around the hit player pointing to the source of the hit. Only the hit player sees it, and it fades out.
+
+**Damage numbers:** in every kind of game (match, training ground, and any later one), each hit shows its damage as a number above the target. It rises and fades out.
+- Only the player who made the damage sees it.
+- It is the HP and shield really taken, as in the scoreboard (see 8.2). It is 0 for a protected target.
+- The pellets of one shot are added together. A blast shows one number for each target.
+- Poison shows a number each second, for the player who threw it.
+- It is only shown for a target in the field of view, so a blast behind a wall does not tell that someone is there.
+- Damage to oneself and to destructibles shows no number.
 
 ## 6. Items (Destructible Drops)
 
@@ -327,6 +409,7 @@ All are temporary and come in two types:
 | Shield | Blue hexagon, with a second one around it for the unbreakable shield |
 | Throwable | Diamond, distinct color per type |
 | Gun accessory | Basic low-poly shape in yellow (yellow is reserved for accessories) |
+| Training target | Circle with rings, one color per behavior (see 2.4) |
 | Instant bonus / malus | Its icon from 7.2 |
 | Throwable bonus / malus | Its icon from 7.2, inside a circle |
 
@@ -368,8 +451,9 @@ All are temporary and come in two types:
 | Active effects | Top center, horizontal | Current bonuses and maluses. Maluses have a red border. A translucent grey pie over each icon shows the remaining duration and depletes as time runs out. |
 | Notifications | Top center, below active effects | Temporary floating text. |
 | Kill and death counters | Top right, above the match timer | Two sections: blue for kills, red for deaths. |
-| Match timer | Top right, between the counters and the minimap | Remaining match time. |
+| Match timer | Top right, between the counters and the minimap | Remaining match time. Hidden in the training ground. |
 | Minimap | Top right, below the match timer | See 8.1. |
+| Bag | Left side, only while it is open | See 8.5. |
 
 ### 8.1 Minimap
 Pixel-style display matching the grid. It shows **only**:
@@ -391,9 +475,42 @@ For every player: kills, deaths, K/D ratio, damage and ping. The best player is 
 - Controls list
 - Quit
 
+### 8.5 Bag (B)
+A panel on the left side of the screen, available in every kind of game: match, training ground, and any later one.
+
+**Opening:**
+- **B** opens and closes it. **Esc** also closes it. It closes by itself when the player dies or when the match ends.
+- The game does not stop. The player can still walk, dodge and be hit.
+- The mouse only controls the bag: the player keeps looking in the same direction, and cannot shoot or throw. The reticle becomes a normal cursor.
+- The panel covers the left part of the screen, so the bonus / malus slots of the HUD are hidden meanwhile.
+
+**Content:** every equipment slot, also the empty ones, each with its icon, name and details as text:
+
+| Slot | Details |
+|---|---|
+| Guns (2) | Damage, fire rate, range, magazine, reload time, spread and recoil, with the accessories counted. Ammo in the magazine and in reserve. |
+| Accessories, under each gun | What it improves and by how much. One place for each kind that this gun can have, and one for the scope. |
+| Throwables (2) | Number held, damage, blast radius and range |
+| Stored bonuses / maluses (6) | Key, effect, strength, duration and radius of the area |
+
+**Dropping:** anything dragged out of the panel falls on the ground, next to the player.
+- It follows the same rules as Ctrl + Q (see 4.4): the same cooldown, one throwable at a time, and a gun keeps its accessories.
+- An accessory can also be dropped alone. A player cannot take back what they dropped before moving away from it.
+- Ammo is not dragged: it follows its gun.
+
+**Accessories:**
+- Dragged on the other gun, an accessory moves to it. If this gun already has one of the same kind (or a scope, for a scope), the two are swapped.
+- During the drag, the places that can take it are highlighted. A swap is only possible if both guns can have what they receive.
+- Bullets that no longer fit in a smaller magazine go back to the reserve of this gun.
+- Moving an accessory stops the reload of both guns.
+
+Released anywhere else in the panel, an item goes back to its place. The host checks every action: if the item is no longer there, nothing happens.
+
 ## 9. Configuration
 
 All values and rule toggles live in one central, editable config file, organized into the sections below. None are hardcoded. Numbers and rules stated in this document are the **defaults**.
+
+Three kinds of values stay in the code on purpose: the technical limits of the network and of the simulation, the sizes and shapes of the drawings, and the limits that come from the keys (2 throwables, 6 stored bonuses / maluses).
 
 The **host's config governs the match** and is sent to players when they join. Only controls and display preferences are read from each player's own file.
 
@@ -401,25 +518,29 @@ The **host's config governs the match** and is sent to players when they join. O
 
 | Section | Settings |
 |---|---|
-| `match` | Player limit (10), duration choices, respawn delay (5 s), spawn immunity (2 s), spawn distance weighting (others vs. death location), self-damage (on) |
-| `map` | Size presets, random size range, wall density, grid tile size |
+| `match` | Player limit (10), duration choices, respawn delay (5 s), spawn immunity (2 s), spawn distance weighting (others vs. death location), self-damage (on), shooting during the spawn immunity (on), damage numbers (on), damage numbers only in the field of view (on), time between two poison numbers (1 s) |
+| `map` | Size presets, random size range, wall density, wall length range (3–5 tiles), chance of an L-shaped wall (25%), grid tile size |
+| `training` | Map file (`training-ground`). Targets: HP (200), time before they come back (3 s), movement speed, circle radius, time range between two random directions, time shown, time hidden and fade, affected by slow motion, freeze and poison (on), color of each behavior |
 | `destructibles` | HP, starting and maximum percentage of the map, spawn interval range, spawn amount range, distance from players, only next to walls (off), block vision (on), block bullets (on) |
 | `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size, knockback duration |
 | `dodge` | Charges (3), cooldown (3 s), distance, duration, invulnerability (off) |
 | `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), size of the visible area, camera limits (the zoom of each scope is its strength in `accessories`) |
 | `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, maximum recoil, recoil recovery, pellet count, hold to fire, starting ammo, color, drop weight, amount per ammo batch |
+| `guns` (all) | Bullet size, automatic reload on an empty magazine (on) |
 | `switching` | Gun switch cooldown (0.3 s), pickup distance (60 pixels) |
 | `accessories` (per accessory) | Strength, compatible gun categories, drop weight |
 | `ammo` | Categories per batch (2–3), auto-collect distance (40 pixels) |
 | `drops` | Items per destructible (1–2), weight for every item type and variant (the guns, accessories, bonuses, maluses and throwables have theirs in their own sections), dropped-item lifetime, heal amount (40 HP), unbreakable shield duration (5 s), collect distance of heals, shields, bonuses, maluses, accessories and throwables (40 pixels) |
-| `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (1–6, default 1), drop throwables (off), recent hit window that makes a menu respawn count as a death (5 s) |
-| `inventory` | Starting gun (pistol), gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6) |
+| `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (0–6, default 1), drop throwables (off), recent hit window that makes a menu respawn count as a death (5 s) |
+| `inventory` | Starting gun (pistol), gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6), bag (on), moving accessories between guns in the bag (on) |
 | `throwables` (per item) | Damage, blast radius, proximity falloff, knockback, throw range, flight speed, duration (fuse or lifetime), drop weight |
-| `throwables` (mine and ricochet) | Trigger distance, arming delay. Ricochet: bounce count, reflected aim line length |
+| `throwables` (all) | Size in flight, blasts through walls (off), blasts through destructibles (on), damage to destructibles (100%) |
+| `throwables` (mine and ricochet) | Triggered by their thrower (on), trigger distance, arming delay. Ricochet: bounce count, reflected aim line length |
 | `throwables` (flashbang) | Flash duration, fade, tone pitch and length |
 | `effects` (per bonus / malus) | Strength, duration, area radius and duration, cleared on death (on), on-player visual (on, except 360° FOV), drop weight of the instant ones and of the throwable ones |
-| `effects` (all the throwable ones) | Throw range (250 pixels), flight speed |
-| `network` | Port, tick rate, smoothing delay (how late the other players are shown, for smooth movement), connection timeout, only this computer (off, to test with several windows) |
+| `effects` (all the throwable ones) | Throw range (250 pixels), flight speed, areas through walls (off), areas on their thrower (on) |
+| `effects` (special rules) | Poison goes through the shield (on), poison can kill (on), shooting while frozen (on), attacking while invulnerable (off) |
+| `network` | Port, tick rate, smoothing delay (how late the other players are shown, for smooth movement), how much is sent around the field of view (degrees, and seconds in advance), connection timeout, only this computer (off, to test with several windows) |
 
 ### 9.2 Player preferences (each player's own file)
 
@@ -427,6 +548,6 @@ The **host's config governs the match** and is sent to players when they join. O
 |---|---|
 | `profile` | Name, color |
 | `controls` | Key and mouse bindings |
-| `display` | Window mode (fullscreen, borderless or windowed), window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength, hit arrow duration |
+| `display` | Window mode (fullscreen, borderless or windowed), window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength, hit arrow duration, damage number duration |
 | `sound` | Volume of the flashbang tone |
 | `debug` | Log level |

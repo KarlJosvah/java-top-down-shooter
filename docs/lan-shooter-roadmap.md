@@ -162,7 +162,52 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 **Done when:** every item in the spec works and expires correctly for all players.
 
-## Phase 7: HUD and Menus
+## Phase 7: Training Ground, Bag and Damage Numbers
+
+**Missing match settings** (rules and values that are still fixed in the code):
+
+- [ ] Shield regeneration: make the existing setting work, and add its amount and interval
+- [ ] Walls: minimum and maximum length, chance of an L shape
+- [ ] Size of the bullets and of the thrown items
+- [ ] Shooting during the spawn immunity, automatic reload
+- [ ] Blasts: through walls, through destructibles, damage to destructibles; mines and ricochets triggered by their thrower
+- [ ] Effects: areas through walls, areas on their thrower, poison through the shield, deadly poison, shooting while frozen, attacking while invulnerable
+- [ ] Allow 0 stored bonuses / maluses dropped on death
+
+**Bag** (before the training ground, because the equipment area uses it):
+
+- [ ] Open and close the bag with B, in a match and in the training ground, without pausing the game
+- [ ] Left side panel with every equipment slot: guns and their accessories, ammo, throwables, stored bonuses / maluses
+- [ ] Text details of every item, from the values of the config
+- [ ] While it is open, the mouse only controls the bag: no aiming, shooting or throwing
+- [ ] Drag anything out of the panel to drop it on the ground
+- [ ] Drag an accessory to the other gun, or swap it with the one of the same kind
+- [ ] Show which slots can take the dragged accessory, using the compatibility rules of the config
+- [ ] Have the host check and apply every bag action, and test it with delay and packet loss
+
+**Damage numbers** (before the training ground, because the targets use them):
+
+- [ ] Show the damage of each hit to the player who made it, in every kind of game: guns, blasts and poison
+- [ ] Have the host send the real damage, only to that player, and only for a target in their field of view
+- [ ] Settings to turn them off, and to show them outside the field of view
+- [ ] Add the pellets of one shot together, and test it with delay and packet loss
+
+**Training ground:**
+
+- [ ] Load a map from a text grid file, and refuse a wrong one with a clear message (size, border, unknown character, closed area)
+- [ ] Draw the training map: large, few walls, no destructibles
+- [ ] "Training ground" in the lobby menu, which starts a solo game without opening a server on the network
+- [ ] No time limit and no scoreboard at the end: leaving goes back to the lobby
+- [ ] Equipment area: visible on the ground, with its prompt
+- [ ] Equipment panel on the right side of the bag, with every item of the game, to drag into the slots
+- [ ] Targets placed by the map file, with one color per behavior: still, defined movement, random movement, show / hide
+- [ ] HP bar of the targets, which break and come back after a delay
+- [ ] Make guns, blasts, the ricochet, mines, slow motion, freeze and poison work on the targets
+- [ ] Unit tests for the map file, the bag actions, the equipment area and the targets
+
+**Done when:** a player can enter the training ground from the menu, take any equipment and try it on every kind of target, and the bag and the damage numbers work the same way in a match between two computers.
+
+## Phase 8: HUD and Menus
 
 - [ ] Gun silhouettes, ammo, HP and shield bars
 - [ ] Reload indicator
@@ -179,7 +224,7 @@ Build a plain version of each element earlier if a phase needs it for testing.
 
 **Done when:** all information is visible on screen without debug output.
 
-## Phase 8: Testing and Release
+## Phase 9: Testing and Release
 
 - [ ] Play with 10 players
 - [ ] Unit tests for damage, shield, inventory and drop rules
