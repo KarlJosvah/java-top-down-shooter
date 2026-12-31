@@ -570,6 +570,6 @@ The **host's config governs the match** and is sent to players when they join. O
 |---|---|
 | `profile` | Name, color |
 | `controls` (per action) | Keys, mouse buttons and wheel directions (see 4.3) |
-| `display` | Window mode (fullscreen, borderless or windowed), window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength, hit arrow duration, damage number duration (0.9 s) |
+| `display` | Window mode (fullscreen, borderless or windowed), window size, white aim line opacity (78 %, 0 for no line; the red lines do not change), effect timer pie opacity, notification duration, hit flash strength, hit arrow duration, damage number duration (0.9 s) |
 | `sound` | Volume of the flashbang tone |
 | `debug` | Log level |

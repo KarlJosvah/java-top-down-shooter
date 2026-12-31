@@ -20,7 +20,6 @@ import game.Player;
 
 // Shows where the player aims
 public class AimRenderer {
-	private static final Color LINE_START_COLOR = new Color(255, 255, 255, 200);
 	private static final Color LINE_END_COLOR = new Color(255, 255, 255, 0);
 	private static final Stroke LINE_STROKE = new BasicStroke(1.5f);
 	private static final Color RED_LINE_COLOR = new Color(255, 40, 40, 210);
@@ -47,8 +46,8 @@ public class AimRenderer {
 
 // ======================================================================================================================================================
 
-	// In world pixels. Only a hint of the direction: it fades out up to the cursor, and ignores the walls.
-	public static void renderLine(Graphics2D g, Player player, Point2D cursor, double tickProgress) {
+	// In world pixels. Only a hint of the direction: it fades out up to the cursor, and ignores the walls. opacity: where it starts, in percent
+	public static void renderLine(Graphics2D g, Player player, Point2D cursor, double opacity, double tickProgress) {
 		double playerX = player.getX(tickProgress);
 		double playerY = player.getY(tickProgress);
 		double distance = cursor.distance(playerX, playerY);
@@ -59,9 +58,10 @@ public class AimRenderer {
 		double startX = playerX + (cursor.getX() - playerX) * start / distance;
 		double startY = playerY + (cursor.getY() - playerY) * start / distance;
 
+		Color startColor = new Color(255, 255, 255, (int) Math.round(255 * opacity / 100));
 		Paint oldPaint = g.getPaint();
 		Stroke oldStroke = g.getStroke();
-		g.setPaint(new GradientPaint(new Point2D.Double(startX, startY), AimRenderer.LINE_START_COLOR, cursor, AimRenderer.LINE_END_COLOR));
+		g.setPaint(new GradientPaint(new Point2D.Double(startX, startY), startColor, cursor, AimRenderer.LINE_END_COLOR));
 		g.setStroke(AimRenderer.LINE_STROKE);
 		g.draw(new Line2D.Double(startX, startY, cursor.getX(), cursor.getY()));
 		g.setPaint(oldPaint);

@@ -666,7 +666,7 @@ public class MatchState extends GameState {
 	private void renderAim(Graphics2D worldG, Player player, double tickProgress) {
 		Point2D cursor = this.getWorldCursor(tickProgress);
 		if(!player.getGunState().accessories.contains(AccessoryType.AIMING_LINE)) {
-			AimRenderer.renderLine(worldG, player, cursor, tickProgress);
+			AimRenderer.renderLine(worldG, player, cursor, this.stateHandler.getPlayerConfig().aimLineOpacity.get(), tickProgress);
 			return;
 		}
 		double x = player.getX(tickProgress);
