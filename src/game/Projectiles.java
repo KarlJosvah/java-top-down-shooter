@@ -1,9 +1,9 @@
 package game;
 
+import java.util.Map;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Iterator;
-import java.util.Collection;
 
 import config.ThrowableType;
 
@@ -16,7 +16,7 @@ class Projectiles {
 	}
 
 	// Returns those that explode now
-	List<Projectile> tick(double elapsedSecond, Collection<Player> players) {
+	List<Projectile> tick(double elapsedSecond, Map<Integer, Player> players) {
 		List<Projectile> result = new ArrayList<Projectile>();
 		Iterator<Projectile> iterator = this.projectiles.iterator();
 		while(iterator.hasNext()) {
@@ -29,7 +29,7 @@ class Projectiles {
 				continue;
 			}
 			ThrowableType type = projectile.getSettings().type;
-			boolean isTriggered = players.stream().anyMatch(projectile::isTriggeredBy) || Projectile.isBouncing(type) && projectile.isStopped();
+			boolean isTriggered = players.entrySet().stream().anyMatch(entry -> projectile.isTriggeredBy(entry.getKey(), entry.getValue())) || Projectile.isBouncing(type) && projectile.isStopped();
 			if(isTriggered || projectile.isOld()) {
 				iterator.remove();
 				// An old mine only disappears
@@ -56,6 +56,6 @@ class Projectiles {
 
 	// True if one of them touches this tile
 	boolean isOn(int tileX, int tileY, int tileSize) {
-		return this.projectiles.stream().anyMatch(projectile -> Math.abs(projectile.getX() - (tileX + 0.5) * tileSize) < tileSize / 2.0 + Projectile.RADIUS && Math.abs(projectile.getY() - (tileY + 0.5) * tileSize) < tileSize / 2.0 + Projectile.RADIUS);
+		return this.projectiles.stream().anyMatch(projectile -> Math.abs(projectile.getX() - (tileX + 0.5) * tileSize) < tileSize / 2.0 + projectile.getRadius() && Math.abs(projectile.getY() - (tileY + 0.5) * tileSize) < tileSize / 2.0 + projectile.getRadius());
 	}
 }

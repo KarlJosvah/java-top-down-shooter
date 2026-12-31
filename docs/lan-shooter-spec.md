@@ -518,15 +518,15 @@ The **host's config governs the match** and is sent to players when they join. O
 
 | Section | Settings |
 |---|---|
-| `match` | Player limit (10), duration choices, respawn delay (5 s), spawn immunity (2 s), spawn distance weighting (others vs. death location), self-damage (on), shooting during the spawn immunity (on), damage numbers (on), damage numbers only in the field of view (on), time between two poison numbers (1 s) |
+| `match` | Player limit (10), duration choices, respawn delay (5 s), spawn immunity (2 s), spawn distance weighting (others vs. death location), self-damage (on), shooting and throwing during the spawn immunity (on), damage numbers (on), damage numbers only in the field of view (on), time between two poison numbers (1 s) |
 | `map` | Size presets, random size range, wall density, wall length range (3–5 tiles), chance of an L-shaped wall (25%), grid tile size |
 | `training` | Map file (`training-ground`). Targets: HP (200), time before they come back (3 s), movement speed, circle radius, time range between two random directions, time shown, time hidden and fade, affected by slow motion, freeze and poison (on), color of each behavior |
 | `destructibles` | HP, starting and maximum percentage of the map, spawn interval range, spawn amount range, distance from players, only next to walls (off), block vision (on), block bullets (on) |
-| `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount and time interval (used when regeneration is on), movement speed, collision size, knockback duration |
+| `player` | HP (200), starting shield (20), maximum shield (50), shield regeneration (off), shield regeneration amount (5) and time interval (5 s), used when regeneration is on, movement speed, collision size, knockback duration |
 | `dodge` | Charges (3), cooldown (3 s), distance, duration, invulnerability (off) |
 | `view` | FOV angle and distance, darkness level, hide enemies, projectiles and items outside FOV (on), size of the visible area, camera limits (the zoom of each scope is its strength in `accessories`) |
 | `guns` (per gun) | Range, fire rate, bullet speed, damage, knockback, proximity falloff, magazine, reload time, spread, recoil, maximum recoil, recoil recovery, pellet count, hold to fire, starting ammo, color, drop weight, amount per ammo batch |
-| `guns` (all) | Bullet size, automatic reload on an empty magazine (on) |
+| `guns` (all) | Bullet size (8 pixels), automatic reload on an empty magazine (on) |
 | `switching` | Gun switch cooldown (0.3 s), pickup distance (60 pixels) |
 | `accessories` (per accessory) | Strength, compatible gun categories, drop weight |
 | `ammo` | Categories per batch (2–3), auto-collect distance (40 pixels) |
@@ -534,12 +534,12 @@ The **host's config governs the match** and is sent to players when they join. O
 | `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (0–6, default 1), drop throwables (off), recent hit window that makes a menu respawn count as a death (5 s) |
 | `inventory` | Starting gun (pistol), gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6), bag (on), moving accessories between guns in the bag (on) |
 | `throwables` (per item) | Damage, blast radius, proximity falloff, knockback, throw range, flight speed, duration (fuse or lifetime), drop weight |
-| `throwables` (all) | Size in flight, blasts through walls (off), blasts through destructibles (on), damage to destructibles (100%) |
+| `throwables` (all) | Size in flight (14 pixels, at most the size of a player), also for the thrown bonuses / maluses. Blasts through walls and everything else (off), blasts through destructibles (on), damage to destructibles (100%) |
 | `throwables` (mine and ricochet) | Triggered by their thrower (on), trigger distance, arming delay. Ricochet: bounce count, reflected aim line length |
 | `throwables` (flashbang) | Flash duration, fade, tone pitch and length |
 | `effects` (per bonus / malus) | Strength, duration, area radius and duration, cleared on death (on), on-player visual (on, except 360° FOV), drop weight of the instant ones and of the throwable ones |
 | `effects` (all the throwable ones) | Throw range (250 pixels), flight speed, areas through walls (off), areas on their thrower (on) |
-| `effects` (special rules) | Poison goes through the shield (on), poison can kill (on), shooting while frozen (on), attacking while invulnerable (off) |
+| `effects` (special rules) | Poison goes through the shield (on), poison can kill (on), shooting and throwing while frozen (on), and while invulnerable (off) |
 | `network` | Port, tick rate, smoothing delay (how late the other players are shown, for smooth movement), how much is sent around the field of view (degrees, and seconds in advance), connection timeout, only this computer (off, to test with several windows) |
 
 ### 9.2 Player preferences (each player's own file)

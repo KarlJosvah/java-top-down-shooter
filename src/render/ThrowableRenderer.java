@@ -14,7 +14,6 @@ import java.util.EnumMap;
 
 import tools.Function;
 
-import game.Projectile;
 
 import config.ThrowableType;
 
@@ -63,8 +62,8 @@ public class ThrowableRenderer {
 	}
 
 	// color: of the throwable, or of the bonus / malus
-	public static void renderBall(Graphics2D g, Color color, double x, double y) {
-		ThrowableRenderer.renderShape(g, new Ellipse2D.Double(x - Projectile.RADIUS, y - Projectile.RADIUS, Projectile.RADIUS * 2, Projectile.RADIUS * 2), color);
+	public static void renderBall(Graphics2D g, Color color, double x, double y, double radius) {
+		ThrowableRenderer.renderShape(g, new Ellipse2D.Double(x - radius, y - radius, radius * 2, radius * 2), color);
 	}
 
 	private static void renderShape(Graphics2D g, Shape shape, Color color) {

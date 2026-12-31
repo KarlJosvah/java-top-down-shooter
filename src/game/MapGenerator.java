@@ -10,9 +10,6 @@ public class MapGenerator {
 	// Free tiles around each wall. A player also fits in one tile, but just.
 	static final int GAP = 2;
 
-	private static final int MIN_WALL_LENGTH = 3;
-	private static final int MAX_WALL_LENGTH = 5;
-	private static final double L_SHAPE_CHANCE = 0.25;
 	// The generator stops there when no more walls fit
 	private static final int MAX_TRIES_PER_TILE = 20;
 
@@ -27,7 +24,7 @@ public class MapGenerator {
 		int nbWallsWanted = (int) Math.round(nbTiles * config.wallDensity.get() / 100);
 		int nbWalls = 0;
 		for(int i = 0; i < nbTiles * MapGenerator.MAX_TRIES_PER_TILE && nbWalls < nbWallsWanted; i++) {
-			int[][] wall = MapGenerator.randomWall(map, random);
+			int[][] wall = MapGenerator.randomWall(config, map, random);
 			if(MapGenerator.canPlace(map, wall)) {
 				for(int[] tile: wall) {
 					map.addWall(tile[0], tile[1]);
@@ -57,15 +54,15 @@ public class MapGenerator {
 // ======================================================================================================================================================
 
 	// Tiles {x, y} of a wall. It may not fit in the map.
-	private static int[][] randomWall(GridMap map, Random random) {
+	private static int[][] randomWall(MatchConfig config, GridMap map, Random random) {
 		int x = random.nextInt(map.getWidth());
 		int y = random.nextInt(map.getHeight());
 		boolean isHorizontal = random.nextBoolean();
-		int length = MapGenerator.randomBetween(random, MapGenerator.MIN_WALL_LENGTH, MapGenerator.MAX_WALL_LENGTH);
+		int length = MapGenerator.randomBetween(random, config.wallLengthMin.get(), config.wallLengthMax.get());
 		// The second part of an L starts from the first tile, on one side or the other
 		int secondLength = 0;
-		if(random.nextDouble() < MapGenerator.L_SHAPE_CHANCE) {
-			secondLength = MapGenerator.randomBetween(random, MapGenerator.MIN_WALL_LENGTH, MapGenerator.MAX_WALL_LENGTH) - 1;
+		if(random.nextDouble() < config.cornerWallChance.get() / 100) {
+			secondLength = MapGenerator.randomBetween(random, config.wallLengthMin.get(), config.wallLengthMax.get()) - 1;
 		}
 		int direction = random.nextBoolean() ? 1 : -1;
 		int secondDirection = random.nextBoolean() ? 1 : -1;

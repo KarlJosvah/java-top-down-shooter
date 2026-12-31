@@ -19,10 +19,6 @@ public class BulletRenderer {
 	private static final Color IMPACT_COLOR = Color.WHITE;
 	private static final double LENGTH = 18;
 	private static final double IMPACT_RADIUS = 14;
-	private static final float WIDTH = (float) Bullet.RADIUS * 2;
-
-	private static final Stroke STROKE = new BasicStroke(WIDTH - 3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
-	private static final Stroke BORDER_STROKE = new BasicStroke(WIDTH, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
 	private static final Stroke IMPACT_STROKE = new BasicStroke(3);
 
 // ======================================================================================================================================================
@@ -33,11 +29,12 @@ public class BulletRenderer {
 		// Not behind its start
 		double length = Math.min(BulletRenderer.LENGTH, bullet.getDistance(tickProgress));
 		Line2D line = new Line2D.Double(x - Math.cos(bullet.getAngle()) * length, y - Math.sin(bullet.getAngle()) * length, x, y);
+		float width = (float) bullet.getRadius() * 2;
 		Stroke oldStroke = g.getStroke();
-		g.setStroke(BulletRenderer.BORDER_STROKE);
+		g.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		g.setColor(BulletRenderer.BORDER_COLOR);
 		g.draw(line);
-		g.setStroke(BulletRenderer.STROKE);
+		g.setStroke(new BasicStroke(Math.max(width / 2, width - 3), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		g.setColor(BulletRenderer.COLOR);
 		g.draw(line);
 		g.setStroke(oldStroke);

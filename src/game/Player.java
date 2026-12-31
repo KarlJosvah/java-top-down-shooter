@@ -66,7 +66,7 @@ public class Player {
 			return false;
 		}
 		this.tick(elapsedSecond, input.getDirectionX(), input.getDirectionY(), input.getAimAngle(), input.isDodging(), map);
-		boolean canAttack = !this.effects.isActive(EffectType.INVULNERABILITY);
+		boolean canAttack = this.effects.canAttack() && this.life.canAttack();
 		boolean isGunUsed = this.throwables.tick(input, this.guns, canAttack);
 		return this.guns.tick(elapsedSecond, input, canAttack && !this.throwables.isButtonUsed(), isGunUsed);
 	}
@@ -185,10 +185,15 @@ public class Player {
 	}
 
 	// The host does it at each of its ticks, even without an input: a player who sends nothing does not keep them longer.
-	// The own player does it after each input, to guess the same time.
 	void tickEffects() {
 		this.effects.tick();
 		this.flash.tick();
+	}
+
+	// The own player does it after each input, to guess the same time as the host
+	void guessEffects() {
+		this.tickEffects();
+		this.life.tickImmunity(Match.TICK_SECOND);
 	}
 
 	// Only the host calls these ones, up to respawn
@@ -282,6 +287,7 @@ public class Player {
 		this.life.heal(nbHp, this.effects.getMaximumHp());
 		this.tickEffects();
 		this.life.limitHp(this.effects.getMaximumHp());
+		this.life.regenerateShield(elapsedSecond);
 		return this.life.tick(elapsedSecond);
 	}
 

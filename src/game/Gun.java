@@ -55,7 +55,7 @@ class Gun {
 			double kept = 1 - this.getStrength(AccessoryType.STABILITY);
 			this.recoil = Math.min(this.settings.maximumRecoil.get() * kept, this.recoil + this.settings.recoil.get() * kept);
 		}
-		if(isReloadAsked || this.magazine == 0) {
+		if(isReloadAsked || this.config.autoReload.get() && this.magazine == 0) {
 			this.startReload();
 		}
 		return isShooting;

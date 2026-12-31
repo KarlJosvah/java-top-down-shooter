@@ -361,7 +361,7 @@ public class MatchViewTest {
 			assertEquals(1, link.view.getBullets().size());
 			Bullet bullet = link.view.getBullets().get(0).getBullet();
 			assertTrue(bullet.isStopped() && bullet.isStoppedByObject());
-			assertEquals(200 - 19 - Bullet.RADIUS, bullet.getDistance(1), 0.001);
+			assertEquals(200 - 19 - 4, bullet.getDistance(1), 0.001);
 		}
 	}
 
@@ -856,5 +856,31 @@ public class MatchViewTest {
 			assertEquals(null, link.view.getPlayer().getSelectedEffect());
 			this.playStill(1100);
 		}
+	}
+
+	// The button is held: the first shot leaves at the end of the immunity, on both sides
+	@Test
+	public void ownPlayerGuessesTheEndOfItsImmunity() {
+		this.config.save(this.config.attackDuringImmunity, false);
+		this.config.save(this.config.pistol.holdToFire, true);
+		this.config.save(this.config.spawnImmunity, 1.5);
+		Link link = new Link(1);
+		link.minDelay = 5;
+		link.maxDelay = 5;
+		int hostTick = 0;
+		int viewTick = 0;
+		for(int i = 1; i <= 300; i++) {
+			this.tickHost();
+			link.play(new PlayerInput(0, 0, 0, false, i > 60, false));
+			if(hostTick == 0 && link.getHostPlayer().getGunSlots().getGun(0).magazine < 12) {
+				hostTick = i;
+			}
+			if(viewTick == 0 && !link.view.getBullets().isEmpty()) {
+				viewTick = i;
+			}
+		}
+		assertTrue(hostTick > 100);
+		// The player is ahead by about the time that its input needs
+		assertTrue(viewTick + " " + hostTick, viewTick > 0 && viewTick <= hostTick && viewTick >= hostTick - 15);
 	}
 }

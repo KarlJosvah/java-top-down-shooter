@@ -360,7 +360,7 @@ public class DestructiblesTest {
 			assertEquals(shot * 2 - 1, hit.inputNumber);
 			// Three bullets of 25 for the destructible, then the player
 			assertEquals(Math.max(0, 75 - 25 * shot), match.getMap().getDestructibleHp(tile[0] + 4, tile[1]));
-			assertEquals(shot <= 3 ? 120 : 260 - 19 - Bullet.RADIUS, hit.distance, 1E-6);
+			assertEquals(shot <= 3 ? 120 : 260 - 19 - 4, hit.distance, 1E-6);
 			assertEquals(shot <= 3 ? 0 : 25, match.getScores().get(1).damage);
 			match.tickPlayer(1, shot * 2, new PlayerInput(0, 0, 0, false));
 			// Time to shoot again

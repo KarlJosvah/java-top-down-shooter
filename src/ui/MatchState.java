@@ -404,7 +404,7 @@ public class MatchState extends GameState {
 		this.hitFeedback.renderFlash(g, renderWidth, renderHeight);
 		this.renderPointers(g, this.camera.getTransform(player.getX(tickProgress), player.getY(tickProgress), renderWidth, renderHeight, tickProgress), renderWidth, renderHeight, tickProgress);
 
-		// TODO Phase 7: show the dodges in the HUD
+		// TODO Phase 8: show the dodges in the HUD
 		String helpText = MatchState.HELP_TEXT + player.getDodgeCharges();
 		int textWidth = g.getFontMetrics().stringWidth(helpText);
 		g.setColor(MatchState.HELP_BACKGROUND_COLOR);
@@ -464,7 +464,7 @@ public class MatchState extends GameState {
 		double angle = MatchState.getAimAngle(player, cursor, x, y);
 		ThrowableType type = player.getSelectedThrowable();
 		if(player.getSelectedEffect() != null) {
-			AimRenderer.renderThrow(worldG, player, angle, Projectile.getLandingDistance(this.match.getMap(), this.match.getConfig().effectThrowRange.get(), x, y, angle, cursor.distance(x, y)), tickProgress);
+			AimRenderer.renderThrow(worldG, player, angle, Projectile.getLandingDistance(this.match.getConfig(), this.match.getMap(), this.match.getConfig().effectThrowRange.get(), x, y, angle, cursor.distance(x, y)), tickProgress);
 		} else if(Projectile.isBouncing(type)) {
 			AimRenderer.renderRicochet(worldG, player, Projectile.getAimPoints(this.match.getConfig(), this.match.getMap(), x, y, angle), tickProgress);
 		} else {
@@ -543,12 +543,12 @@ public class MatchState extends GameState {
 		double y = projectile.getY(tickProgress);
 		if(projectile.getEffect() != null) {
 			if(!projectile.isLanded()) {
-				ThrowableRenderer.renderBall(g, EffectRenderer.getColor(projectile.getEffect()), x, y);
+				ThrowableRenderer.renderBall(g, EffectRenderer.getColor(projectile.getEffect()), x, y, this.match.getConfig().getThrowableRadius());
 			}
 		} else if(projectile.getType() == ThrowableType.MINE && projectile.isLanded()) {
 			ThrowableRenderer.renderMine(g, x, y);
 		} else {
-			ThrowableRenderer.renderBall(g, ThrowableRenderer.getColor(projectile.getType()), x, y);
+			ThrowableRenderer.renderBall(g, ThrowableRenderer.getColor(projectile.getType()), x, y, this.match.getConfig().getThrowableRadius());
 		}
 	}
 
@@ -629,8 +629,8 @@ public class MatchState extends GameState {
 
 	// Just before the wall, which is not in the field of view
 	private static boolean isImpactSeen(Bullet bullet, FieldOfView view) {
-		double x = bullet.getX(1) - Math.cos(bullet.getAngle()) * Bullet.RADIUS;
-		double y = bullet.getY(1) - Math.sin(bullet.getAngle()) * Bullet.RADIUS;
+		double x = bullet.getX(1) - Math.cos(bullet.getAngle()) * bullet.getRadius();
+		double y = bullet.getY(1) - Math.sin(bullet.getAngle()) * bullet.getRadius();
 		return view.getShape().contains(x, y);
 	}
 
@@ -796,7 +796,7 @@ public class MatchState extends GameState {
 	}
 
 	// Under the FPS
-	// TODO Phase 7: also show the pings of the others, in the scoreboard
+	// TODO Phase 8: also show the pings of the others, in the scoreboard
 	private void renderPing(Graphics2D g) {
 		int ping = this.session.getClient().getPing(this.session.getClient().getPlayerId());
 		String text = ping < 0 ? "Ping: ..." : "Ping: " + ping + " ms";
@@ -807,7 +807,7 @@ public class MatchState extends GameState {
 	}
 
 	// Kills in blue, deaths in red
-	// TODO Phase 7: put the minimap under them
+	// TODO Phase 8: put the minimap under them
 	private void renderCounters(Graphics2D g, int renderWidth) {
 		Score score = this.session.getClient().getScore(this.session.getClient().getPlayerId());
 		int x = renderWidth - MatchState.COUNTER_WIDTH * 2;
@@ -863,7 +863,7 @@ public class MatchState extends GameState {
 	@Override
 	public void keyPressed(int keyCode) {
 		if(keyCode == KeyEvent.VK_ESCAPE) {
-			// TODO Phase 7: open the pause menu instead
+			// TODO Phase 8: open the pause menu instead
 			this.showResults(this.session.isHost() ? "You ended the match." : "You left the match.");
 		} else if(!this.heldKeys.add(keyCode)) {
 			return;

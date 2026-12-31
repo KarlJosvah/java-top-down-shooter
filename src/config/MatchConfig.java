@@ -18,6 +18,7 @@ public class MatchConfig extends Config {
 	public final Setting<Double> spawnImmunity = this.addDouble("match.spawn-immunity", 2, 0, 60, "Seconds without taking damage after a spawn");
 	public final Setting<Double> spawnDeathWeight = this.addDouble("match.spawn-death-weight", 1, 0, 1, "A respawn is far from the other players and from the death: 1 if both count the same, 0 to ignore the death");
 	public final Setting<Boolean> selfDamage = this.addBoolean("match.self-damage", true, "Players can damage themselves");
+	public final Setting<Boolean> attackDuringImmunity = this.addBoolean("match.attack-during-immunity", true, "Players can shoot and throw just after a spawn, while they take no damage");
 
 	public final Setting<Integer> smallMapWidth = this.addInt("map.small-width", 40, 20, 200, "Width of a small map, in tiles");
 	public final Setting<Integer> smallMapHeight = this.addInt("map.small-height", 30, 20, 200, "Height of a small map, in tiles");
@@ -30,6 +31,9 @@ public class MatchConfig extends Config {
 	public final Setting<Integer> randomMapHeightMin = this.addInt("map.random-height-min", 30, 20, 200, "Minimum height of a random map, in tiles");
 	public final Setting<Integer> randomMapHeightMax = this.addInt("map.random-height-max", 60, 20, 200, "Maximum height of a random map, in tiles");
 	public final Setting<Double> wallDensity = this.addDouble("map.wall-density", 8, 0, 15, "Percentage of the map covered by walls");
+	public final Setting<Integer> wallLengthMin = this.addInt("map.wall-length-min", 3, 1, 50, "Minimum length of a wall, in tiles");
+	public final Setting<Integer> wallLengthMax = this.addInt("map.wall-length-max", 5, 1, 50, "Maximum length of a wall, in tiles");
+	public final Setting<Double> cornerWallChance = this.addDouble("map.corner-wall-chance", 25, 0, 100, "Percentage of the walls that have two parts, like an L");
 	public final Setting<Integer> tileSize = this.addInt("map.tile-size", 40, 10, 200, "Side of a tile, in pixels");
 
 	public final Setting<Integer> destructiblesHp = this.addInt("destructibles.hp", 75, 1, 100000, "Damage that a destructible takes before it is destroyed");
@@ -51,6 +55,8 @@ public class MatchConfig extends Config {
 	public final Setting<Integer> collisionSize = this.addInt("player.collision-size", 38, 10, 200, "Diameter of a player in pixels, smaller than map.tile-size to go through the gaps of one tile");
 	public final Setting<Double> knockbackDuration = this.addDouble("player.knockback-duration", 0.15, 0.01, 2, "Seconds that the push of a hit takes");
 	public final Setting<Boolean> shieldRegeneration = this.addBoolean("player.shield-regeneration", false, "The shield comes back over time");
+	public final Setting<Integer> shieldRegenerationAmount = this.addInt("player.shield-regeneration-amount", 5, 1, 10000, "Shield that comes back each time, up to player.maximum-shield");
+	public final Setting<Double> shieldRegenerationInterval = this.addDouble("player.shield-regeneration-interval", 5, 0.05, 600, "Seconds between two times");
 
 	public final Setting<Integer> dodgeCharges = this.addInt("dodge.charges", 3, 0, 20, "Number of dodge charges");
 	public final Setting<Double> dodgeCooldown = this.addDouble("dodge.cooldown", 3, 0, 60, "Seconds before a used charge comes back");
@@ -96,6 +102,12 @@ public class MatchConfig extends Config {
 
 	public final Setting<Double> effectThrowRange = this.addDouble("effects.throw-range", 250, 10, 5000, "Farthest that a stored bonus / malus can be thrown, in pixels");
 	public final Setting<Double> effectFlightSpeed = this.addDouble("effects.flight-speed", 700, 10, 5000, "Pixels per second of a thrown bonus / malus");
+	public final Setting<Boolean> areasThroughWalls = this.addBoolean("effects.areas-through-walls", false, "The area of a thrown bonus / malus also works behind a wall");
+	public final Setting<Boolean> areasOnThrower = this.addBoolean("effects.areas-on-thrower", true, "The area of a thrown bonus / malus also works on the player who threw it");
+	public final Setting<Boolean> poisonThroughShield = this.addBoolean("effects.poison-through-shield", true, "The poison ignores the normal shield. If not, the shield absorbs it first.");
+	public final Setting<Boolean> poisonCanKill = this.addBoolean("effects.poison-can-kill", true, "If not, the poison leaves 1 HP");
+	public final Setting<Boolean> attackWhileFrozen = this.addBoolean("effects.attack-while-frozen", true, "Frozen players can shoot and throw");
+	public final Setting<Boolean> attackWhileInvulnerable = this.addBoolean("effects.attack-while-invulnerable", false, "Players can shoot and throw during the invulnerability bonus");
 
 	private final Map<ThrowableType, ThrowableSettings> throwables = new EnumMap<ThrowableType, ThrowableSettings>(ThrowableType.class);
 	// Damage, blast radius, falloff, knockback, flight speed, duration and what ends it, range, trigger distance, arming delay, drop weight
@@ -103,12 +115,20 @@ public class MatchConfig extends Config {
 	public final ThrowableSettings flashbang = this.addThrowable(new ThrowableSettings(this, ThrowableType.FLASHBANG, 0, 400, 60, 0, 900, 1.2, "it explodes", 600, 0, 0, 10));
 	public final ThrowableSettings ricochet = this.addThrowable(new ThrowableSettings(this, ThrowableType.RICOCHET, 90, 100, 50, 60, 700, 4, "it explodes, if it did not before", 0, 20, 0.3, 8));
 	public final ThrowableSettings mine = this.addThrowable(new ThrowableSettings(this, ThrowableType.MINE, 110, 120, 50, 70, 700, 60, "it disappears", 350, 45, 1.5, 10));
+	public final Setting<Double> throwableSize = this.addDouble("throwables.size", 14, 1, 200, "Diameter in pixels of everything that is thrown, not bigger than player.collision-size");
+	public final Setting<Boolean> blastsThroughWalls = this.addBoolean("throwables.blasts-through-walls", false, "Nothing protects from a blast, not even a wall");
+	public final Setting<Boolean> blastsThroughDestructibles = this.addBoolean("throwables.blasts-through-destructibles", true, "A destructible does not protect from a blast");
+	public final Setting<Double> blastDestructibleDamage = this.addDouble("throwables.destructible-damage", 100, 0, 10000, "Damage of the blasts to the destructibles, in percent of their damage to the players");
+	public final Setting<Boolean> triggeredByThrower = this.addBoolean("throwables.triggered-by-thrower", true, "Mines and ricochets also explode near the player who threw them");
 	public final Setting<Double> flashDuration = this.addDouble("throwables.flashbang-flash-duration", 2.5, 0, 60, "Flashbang: seconds with a white screen, at the center of the blast");
 	public final Setting<Double> flashFade = this.addDouble("throwables.flashbang-fade", 1, 0, 60, "Flashbang: seconds before the player sees normally again, after the white screen");
 	public final Setting<Double> tonePitch = this.addDouble("throwables.flashbang-tone-pitch", 3500, 100, 15000, "Flashbang: pitch of its sound, in hertz");
 	public final Setting<Double> toneDuration = this.addDouble("throwables.flashbang-tone-duration", 2.5, 0, 60, "Flashbang: seconds that its sound lasts");
 	public final Setting<Integer> ricochetBounces = this.addInt("throwables.ricochet-bounces", 4, 0, 100, "Ricochet: how many times it bounces before it explodes");
 	public final Setting<Double> ricochetLineLength = this.addDouble("throwables.ricochet-line-length", 200, 0, 5000, "Ricochet: length of the reflected part of its aim line, in pixels");
+
+	public final Setting<Double> bulletSize = this.addDouble("guns.bullet-size", 8, 1, 100, "Diameter of all the bullets, in pixels");
+	public final Setting<Boolean> autoReload = this.addBoolean("guns.auto-reload", true, "An empty gun reloads by itself");
 
 	public final Setting<Double> switchCooldown = this.addDouble("switching.cooldown", 0.3, 0.05, 10, "Seconds before a player can shoot or switch again, after a switch, a drop, a pickup or a throw");
 	public final Setting<Double> pickupDistance = this.addDouble("switching.pickup-distance", 60, 10, 500, "How far a gun can be picked up, in pixels");
@@ -141,7 +161,7 @@ public class MatchConfig extends Config {
 	public final Setting<Boolean> deathDropGuns = this.addBoolean("death.drop-guns", true, "Drop guns on death");
 	public final Setting<Boolean> deathDropAccessories = this.addBoolean("death.drop-accessories", false, "The guns dropped on death keep their accessories");
 	public final Setting<Double> deathAmmoPercentage = this.addDouble("death.ammo-percentage", 50, 0, 100, "Percentage of ammo dropped on death");
-	public final Setting<Integer> deathEffectCount = this.addInt("death.bonus-malus-count", 1, 1, 6, "Number of stored bonuses / maluses dropped on death, chosen at random");
+	public final Setting<Integer> deathEffectCount = this.addInt("death.bonus-malus-count", 1, 0, 6, "Number of stored bonuses / maluses dropped on death, chosen at random");
 	public final Setting<Boolean> deathDropThrowables = this.addBoolean("death.drop-throwables", false, "Drop throwables on death");
 	public final Setting<Double> deathRecentHitWindow = this.addDouble("death.recent-hit-window", 5, 0, 60, "A menu respawn counts as a death this many seconds after a hit");
 
@@ -201,6 +221,11 @@ public class MatchConfig extends Config {
 		return this.guns.get(type);
 	}
 
+	// Everything that is thrown fits where a player fits
+	public double getThrowableRadius() {
+		return Math.min(this.throwableSize.get(), this.collisionSize.get()) / 2;
+	}
+
 	private static boolean areDurations(String text) {
 		return text.matches("\\d{1,3}(\\s*,\\s*\\d{1,3})*") && Arrays.stream(MatchConfig.parseDurations(text)).allMatch(duration -> duration >= 1 && duration <= 600);
 	}
@@ -224,6 +249,7 @@ public class MatchConfig extends Config {
 	protected void validate() {
 		this.checkOrder(this.randomMapWidthMin, this.randomMapWidthMax);
 		this.checkOrder(this.randomMapHeightMin, this.randomMapHeightMax);
+		this.checkOrder(this.wallLengthMin, this.wallLengthMax);
 		// A destroyed destructible can leave a gap of one tile
 		if(this.collisionSize.get() >= this.tileSize.get()) {
 			this.resetBoth(this.collisionSize, this.tileSize, "does not fit in one tile with");

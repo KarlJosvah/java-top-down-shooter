@@ -4,8 +4,12 @@ import config.MatchConfig;
 
 // HP and shield of a player, from its spawn to its death
 class Life {
+	private static final double EPSILON = 1E-9;
+
 	private final MatchConfig config;
 	private LifeState state;
+	// Seconds since the shield came back, or since it was full. Only used by the host
+	private double regenerationTime = 0;
 
 	Life(MatchConfig config) {
 		this.config = config;
@@ -30,6 +34,32 @@ class Life {
 		double unbreakableLeft = Timer.countDown(old.unbreakableLeft, elapsedSecond);
 		this.state = new LifeState(old.hp, old.shield, respawnLeft, immunityLeft, unbreakableLeft, old.spawnNumber, old.hitNumber, old.hitAngle);
 		return old.isDead() && respawnLeft == 0;
+	}
+
+	// Only the host calls it
+	void regenerateShield(double elapsedSecond) {
+		LifeState old = this.state;
+		int maximum = this.config.maximumShield.get();
+		if(!this.config.shieldRegeneration.get() || old.isDead() || old.shield >= maximum) {
+			this.regenerationTime = 0;
+			return;
+		}
+		this.regenerationTime += elapsedSecond;
+		if(this.regenerationTime >= this.config.shieldRegenerationInterval.get() - Life.EPSILON) {
+			this.regenerationTime = 0;
+			int shield = Math.min(maximum, old.shield + this.config.shieldRegenerationAmount.get());
+			this.state = new LifeState(old.hp, shield, old.respawnLeft, old.immunityLeft, old.unbreakableLeft, old.spawnNumber, old.hitNumber, old.hitAngle);
+		}
+	}
+
+	// The own player does it after each input, to guess when it can attack. The host does it in tick.
+	void tickImmunity(double elapsedSecond) {
+		LifeState old = this.state;
+		this.state = new LifeState(old.hp, old.shield, old.respawnLeft, Timer.countDown(old.immunityLeft, elapsedSecond), old.unbreakableLeft, old.spawnNumber, old.hitNumber, old.hitAngle);
+	}
+
+	boolean canAttack() {
+		return !this.state.isImmune() || this.config.attackDuringImmunity.get();
 	}
 
 	boolean canBeHurt() {
@@ -68,14 +98,15 @@ class Life {
 		this.state = new LifeState(hp, old.shield, old.respawnLeft, old.immunityLeft, old.unbreakableLeft, old.spawnNumber, old.hitNumber, old.hitAngle);
 	}
 
-	// It ignores the normal shield. Returns true if the player dies from it.
+	// It ignores the normal shield, unless the config says otherwise. Returns true if the player dies from it.
 	boolean takePoison(int nbHp) {
 		if(!this.canBeHurt() || this.state.isUnbreakable()) {
 			return false;
 		}
 		LifeState old = this.state;
-		int hp = Math.max(0, old.hp - nbHp);
-		this.state = new LifeState(hp, old.shield, hp == 0 ? this.config.respawnDelay.get() : 0, 0, 0, old.spawnNumber, old.hitNumber, old.hitAngle);
+		int absorbed = this.config.poisonThroughShield.get() ? 0 : Math.min(old.shield, nbHp);
+		int hp = Math.max(this.config.poisonCanKill.get() ? 0 : 1, old.hp - (nbHp - absorbed));
+		this.state = new LifeState(hp, old.shield - absorbed, hp == 0 ? this.config.respawnDelay.get() : 0, 0, 0, old.spawnNumber, old.hitNumber, old.hitAngle);
 		return hp == 0;
 	}
 

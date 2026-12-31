@@ -19,12 +19,12 @@ import config.ThrowableSettings;
 // - the ricochet goes straight on, and bounces on the walls and the destructibles
 // The host alone decides when it explodes.
 public class Projectile {
-	public static final double RADIUS = 7;
 	// Small steps, so that it cannot jump over a corner
 	private static final double STEP = 4;
 	// Differences smaller than this are only rounding errors
 	private static final double EPSILON = 1E-9;
 
+	private final MatchConfig config;
 	private final int throwerId;
 	private final int inputNumber;
 	// Null for a bonus or malus
@@ -51,18 +51,19 @@ public class Projectile {
 
 	// angle: in radians, distance: from the player to the cursor
 	Projectile(MatchConfig config, GridMap map, int throwerId, int inputNumber, ThrowableType type, double x, double y, double angle, double distance) {
-		this(map, throwerId, inputNumber, config.getThrowable(type), null, config.getThrowable(type).flightSpeed, config.getThrowable(type).duration, x, y, angle);
+		this(config, map, throwerId, inputNumber, config.getThrowable(type), null, config.getThrowable(type).flightSpeed, config.getThrowable(type).duration, x, y, angle);
 		this.distanceLeft = Projectile.isBouncing(type) ? 0 : Projectile.getLandingDistance(config, map, type, x, y, angle, distance);
 		this.bouncesLeft = config.ricochetBounces.get();
 	}
 
 	// A stored bonus or malus
 	Projectile(MatchConfig config, GridMap map, int throwerId, int inputNumber, EffectType effect, double x, double y, double angle, double distance) {
-		this(map, throwerId, inputNumber, null, effect, config.effectFlightSpeed, config.getEffect(effect).areaDuration, x, y, angle);
-		this.distanceLeft = Projectile.getLandingDistance(map, config.effectThrowRange.get(), x, y, angle, distance);
+		this(config, map, throwerId, inputNumber, null, effect, config.effectFlightSpeed, config.getEffect(effect).areaDuration, x, y, angle);
+		this.distanceLeft = Projectile.getLandingDistance(config, map, config.effectThrowRange.get(), x, y, angle, distance);
 	}
 
-	private Projectile(GridMap map, int throwerId, int inputNumber, ThrowableSettings settings, EffectType effect, Setting<Double> speed, Setting<Double> duration, double x, double y, double angle) {
+	private Projectile(MatchConfig config, GridMap map, int throwerId, int inputNumber, ThrowableSettings settings, EffectType effect, Setting<Double> speed, Setting<Double> duration, double x, double y, double angle) {
+		this.config = config;
 		this.throwerId = throwerId;
 		this.inputNumber = inputNumber;
 		this.settings = settings;
@@ -84,13 +85,14 @@ public class Projectile {
 
 	// From the player to where it lands: the cursor, but not farther than its range, a wall or a destructible
 	public static double getLandingDistance(MatchConfig config, GridMap map, ThrowableType type, double x, double y, double angle, double distance) {
-		return Projectile.getLandingDistance(map, config.getThrowable(type).range.get(), x, y, angle, distance);
+		return Projectile.getLandingDistance(config, map, config.getThrowable(type).range.get(), x, y, angle, distance);
 	}
 
 	// Same, also for a bonus or malus
-	public static double getLandingDistance(GridMap map, double range, double x, double y, double angle, double distance) {
+	public static double getLandingDistance(MatchConfig config, GridMap map, double range, double x, double y, double angle, double distance) {
+		double radius = config.getThrowableRadius();
 		double wanted = Math.min(distance, range);
-		double free = map.getFreeDistance(x, y, Math.cos(angle), Math.sin(angle), wanted + Projectile.RADIUS) - Projectile.RADIUS;
+		double free = map.getFreeDistance(x, y, Math.cos(angle), Math.sin(angle), wanted + radius) - radius;
 		return Math.max(0, Math.min(wanted, free));
 	}
 
@@ -137,8 +139,8 @@ public class Projectile {
 		double newX = this.x + this.directionX * length;
 		double newY = this.y + this.directionY * length;
 		// The front of it
-		double sideX = Math.signum(this.directionX) * Projectile.RADIUS;
-		double sideY = Math.signum(this.directionY) * Projectile.RADIUS;
+		double sideX = Math.signum(this.directionX) * this.getRadius();
+		double sideY = Math.signum(this.directionY) * this.getRadius();
 		boolean isBlockedX = this.isBlocked(newX + sideX, this.y);
 		boolean isBlockedY = this.isBlocked(this.x, newY + sideY);
 		if(!isBlockedX && !isBlockedY && this.isBlocked(newX + sideX, newY + sideY)) {
@@ -166,12 +168,17 @@ public class Projectile {
 		return this.map.isBlocked((int) Math.floor(pointX / size), (int) Math.floor(pointY / size));
 	}
 
-	// True if there is no wall between this and a point. The destructibles do not protect.
-	boolean reaches(double pointX, double pointY) {
+	// True if its blast can go to a point: by default the walls protect, but not the destructibles
+	boolean blasts(double pointX, double pointY) {
+		return this.config.blastsThroughWalls.get() || this.reaches(pointX, pointY, !this.config.blastsThroughDestructibles.get());
+	}
+
+	// True if there is no wall between this and a point. isStoppedByAll: also no destructible
+	private boolean reaches(double pointX, double pointY, boolean isStoppedByAll) {
 		double toX = pointX - this.x;
 		double toY = pointY - this.y;
 		double distance = Math.hypot(toX, toY);
-		return distance == 0 || this.map.getWallDistance(this.x, this.y, toX / distance, toY / distance, distance) >= distance - Projectile.EPSILON;
+		return distance == 0 || this.map.cast(this.x, this.y, toX / distance, toY / distance, distance, isStoppedByAll).distance >= distance - Projectile.EPSILON;
 	}
 
 	private boolean isBouncing() {
@@ -180,7 +187,7 @@ public class Projectile {
 
 	// Only the host calls it, for an area of this radius. True if the effect starts for this player: once for each of them, but not just after a spawn
 	boolean affects(int playerId, Player player, double radius) {
-		boolean isInside = this.getDistance(player) <= radius && this.reaches(player.getX(), player.getY());
+		boolean isInside = this.getDistance(player) <= radius && (this.config.areasThroughWalls.get() || this.reaches(player.getX(), player.getY(), false));
 		return this.isArea() && isInside && !player.getLife().isDead() && !player.getLife().isImmune() && this.affectedPlayers.add(playerId);
 	}
 
@@ -189,11 +196,14 @@ public class Projectile {
 	}
 
 	// Only the host calls it. True if this player makes it explode
-	boolean isTriggeredBy(Player player) {
+	boolean isTriggeredBy(int playerId, Player player) {
+		if(playerId == this.throwerId && !this.config.triggeredByThrower.get()) {
+			return false;
+		}
 		if(this.settings == null || this.settings.triggerDistance == null || player.getLife().isDead() || this.age < this.settings.armingDelay.get() || !this.isStopped && !this.isBouncing()) {
 			return false;
 		}
-		return this.getDistance(player) <= this.settings.triggerDistance.get() && this.reaches(player.getX(), player.getY());
+		return this.getDistance(player) <= this.settings.triggerDistance.get() && this.reaches(player.getX(), player.getY(), false);
 	}
 
 // ======================================================================================================================================================
@@ -220,6 +230,10 @@ public class Projectile {
 	// Null for a bonus or malus
 	ThrowableSettings getSettings() {
 		return this.settings;
+	}
+
+	double getRadius() {
+		return this.config.getThrowableRadius();
 	}
 
 	double getX() {

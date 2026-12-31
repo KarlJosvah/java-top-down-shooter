@@ -90,7 +90,7 @@ public class BulletTest {
 				bullet.tick(Match.TICK_SECOND);
 				hit = bullet.getHitDistance(650, 600, 22);
 			}
-			assertEquals(250 - 22 - Bullet.RADIUS, hit, BulletTest.DELTA);
+			assertEquals(250 - 22 - 4, hit, BulletTest.DELTA);
 		}
 	}
 
@@ -135,7 +135,7 @@ public class BulletTest {
 		assertEquals(1, snapshot.getHits().size());
 		Hit hit = snapshot.getHits().get(0);
 		assertEquals(1, hit.shooterId);
-		assertEquals(100 - 19 - Bullet.RADIUS, hit.distance, 0.001);
+		assertEquals(100 - 19 - 4, hit.distance, 0.001);
 		assertEquals(11, snapshot.getOwnState().guns.getSelectedGun().magazine);
 		// Forgotten once everyone had the time to receive them
 		for(int i = 0; i < 100; i++) {

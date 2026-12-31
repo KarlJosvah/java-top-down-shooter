@@ -166,13 +166,13 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 **Missing match settings** (rules and values that are still fixed in the code):
 
-- [ ] Shield regeneration: make the existing setting work, and add its amount and interval
-- [ ] Walls: minimum and maximum length, chance of an L shape
-- [ ] Size of the bullets and of the thrown items
-- [ ] Shooting during the spawn immunity, automatic reload
-- [ ] Blasts: through walls, through destructibles, damage to destructibles; mines and ricochets triggered by their thrower
-- [ ] Effects: areas through walls, areas on their thrower, poison through the shield, deadly poison, shooting while frozen, attacking while invulnerable
-- [ ] Allow 0 stored bonuses / maluses dropped on death
+- [x] Shield regeneration: make the existing setting work, and add its amount and interval
+- [x] Walls: minimum and maximum length, chance of an L shape
+- [x] Size of the bullets and of the thrown items
+- [x] Shooting and throwing during the spawn immunity, automatic reload
+- [x] Blasts: through walls, through destructibles, damage to destructibles; mines and ricochets triggered by their thrower
+- [x] Effects: areas through walls, areas on their thrower, poison through the shield, deadly poison, shooting while frozen, attacking while invulnerable
+- [x] Allow 0 stored bonuses / maluses dropped on death
 
 **Bag** (before the training ground, because the equipment area uses it):
 

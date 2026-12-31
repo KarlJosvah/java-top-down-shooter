@@ -126,7 +126,7 @@ public class Match {
 			this.checkHit(bullet);
 		}
 		this.bullets.removeIf(Bullet::isStopped);
-		this.projectiles.tick(Match.TICK_SECOND, this.players.values()).forEach(this::explode);
+		this.projectiles.tick(Match.TICK_SECOND, this.players).forEach(this::explode);
 		this.projectiles.getAreas().forEach(this::spread);
 		this.groundItems.tick(Match.TICK_SECOND, this.players.values());
 		this.destructibles.tick(Match.TICK_SECOND, this.players.values(), this.groundItems, this.projectiles);
@@ -160,7 +160,7 @@ public class Match {
 	private void spread(Projectile area) {
 		EffectType type = area.getEffect();
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
-			boolean isAllowed = type != EffectType.POISON || entry.getKey() != area.getThrowerId() || this.config.selfDamage.get();
+			boolean isAllowed = entry.getKey() != area.getThrowerId() || this.config.areasOnThrower.get() && (type != EffectType.POISON || this.config.selfDamage.get());
 			if(isAllowed && area.affects(entry.getKey(), entry.getValue(), this.config.getEffect(type).areaRadius.get())) {
 				entry.getValue().start(type, area.getThrowerId());
 			}
@@ -212,7 +212,7 @@ public class Match {
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
 			Player target = entry.getValue();
 			double strength = Match.getBlastStrength(settings, projectile.getDistance(target));
-			if(target.getLife().isDead() || strength == 0 || !projectile.reaches(target.getX(), target.getY())) {
+			if(target.getLife().isDead() || strength == 0 || !projectile.blasts(target.getX(), target.getY())) {
 				continue;
 			}
 			if(settings.type == ThrowableType.FLASHBANG && this.isLookingAt(target, projectile)) {
@@ -226,15 +226,18 @@ public class Match {
 			}
 		}
 		int size = this.map.getTileSize();
+		// All of them first: the one that this blast destroys still protects those behind it
+		Map<DestructibleState, Integer> damages = new LinkedHashMap<DestructibleState, Integer>();
 		for(DestructibleState destructible: this.map.getDestructibles()) {
 			// The closest point of its tile
 			double x = Math.max(destructible.x * size, Math.min(projectile.getX(), (destructible.x + 1) * size));
 			double y = Math.max(destructible.y * size, Math.min(projectile.getY(), (destructible.y + 1) * size));
-			int damage = (int) Math.round(settings.damage.get() * Match.getBlastStrength(settings, Math.hypot(x - projectile.getX(), y - projectile.getY())));
-			if(damage > 0 && projectile.reaches(x, y)) {
-				this.damageDestructible(destructible.x, destructible.y, damage);
+			int damage = (int) Math.round(settings.damage.get() * this.config.blastDestructibleDamage.get() / 100 * Match.getBlastStrength(settings, Math.hypot(x - projectile.getX(), y - projectile.getY())));
+			if(damage > 0 && projectile.blasts(x, y)) {
+				damages.put(destructible, damage);
 			}
 		}
+		damages.forEach((destructible, damage) -> this.damageDestructible(destructible.x, destructible.y, damage));
 	}
 
 	// From 1 at the center, 0 outside of the blast
@@ -335,7 +338,7 @@ public class Match {
 	}
 
 	private double getShownSize(ProjectileState projectile) {
-		return projectile.effect != null && projectile.isLanded ? this.config.getEffect(projectile.effect).areaRadius.get() * 2 : Projectile.RADIUS * 4;
+		return projectile.effect != null && projectile.isLanded ? this.config.getEffect(projectile.effect).areaRadius.get() * 2 : this.config.getThrowableRadius() * 4;
 	}
 
 	// The near guns are in the list even without looking at them. A bit farther, because the player moves before this arrives.

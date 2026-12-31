@@ -8,8 +8,6 @@ import config.MatchConfig;
 
 // Flies in a straight line, from the center of its shooter: a gun through a wall cannot shoot behind it.
 public class Bullet {
-	public static final double RADIUS = 4;
-
 	private final Shot shot;
 	private final int pellet;
 	private final GunSettings gun;
@@ -18,6 +16,7 @@ public class Bullet {
 	private final double directionY;
 	private final double speed;
 	private final int damage;
+	private final double radius;
 
 	private double distance = 0;
 	private double oldDistance = 0;
@@ -37,6 +36,7 @@ public class Bullet {
 		double range = this.gun.range.get();
 		this.speed = this.gun.bulletSpeed.get() * (shot.isFast ? 1 + config.bulletSpeed.strength.get() / 100 : 1);
 		this.damage = (int) Math.round(this.gun.damage.get() * (shot.isPowerful ? 1 + config.powerUp.strength.get() / 100 : 1));
+		this.radius = config.bulletSize.get() / 2;
 		double wallDistance = map.getWallDistance(shot.x, shot.y, this.directionX, this.directionY, range);
 		this.isStoppedByObject = wallDistance < range;
 		this.maxDistance = Math.min(wallDistance, range);
@@ -108,7 +108,7 @@ public class Bullet {
 		double toY = y - this.shot.y;
 		double along = toX * this.directionX + toY * this.directionY;
 		double side = toX * this.directionY - toY * this.directionX;
-		double reach = radius + Bullet.RADIUS;
+		double reach = radius + this.radius;
 		if(Math.abs(side) > reach) {
 			return -1;
 		}
@@ -143,6 +143,10 @@ public class Bullet {
 
 	public boolean isStopped() {
 		return this.distance >= this.maxDistance;
+	}
+
+	public double getRadius() {
+		return this.radius;
 	}
 
 	// False when it only reached its range

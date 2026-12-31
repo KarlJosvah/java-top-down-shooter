@@ -180,7 +180,7 @@ public class StoredEffectsTest {
 		this.throwAt(1, 240);
 		this.wait(60);
 		assertEquals(1, this.match.getProjectiles().getAreas().size());
-		assertEquals(640 - Projectile.RADIUS, this.match.getProjectiles().getAreas().get(0).getX(), 0.001);
+		assertEquals(640 - 7, this.match.getProjectiles().getAreas().get(0).getX(), 0.001);
 		assertEquals(0, this.getTicks(2, EffectType.SLOW_MOTION));
 	}
 

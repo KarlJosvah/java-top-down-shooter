@@ -5,8 +5,8 @@ import config.MatchConfig;
 // What the host tells a player about the others: only what is in its field of view, so that a modified game cannot show more.
 // A bit more is sent, because the host knows late where the player goes and looks. The screen still shows the exact view.
 class Sight {
-	// Side of the square around a bullet that is looked at, in pixels
-	private static final double BULLET_SIZE = Bullet.RADIUS * 4;
+	// Smallest side of the square around a bullet that is looked at, in pixels
+	private static final double MIN_BULLET_SIZE = 16;
 
 	private final boolean isHiding;
 	private final boolean isBlind;
@@ -51,11 +51,12 @@ class Sight {
 	// Any part of what it has flown lately. startDistance and endDistance: from its start
 	boolean sees(Bullet bullet, double startDistance, double endDistance) {
 		Shot shot = bullet.getShot();
+		double size = Math.max(Sight.MIN_BULLET_SIZE, bullet.getRadius() * 4);
 		// The squares touch each other
-		int nbSteps = (int) Math.ceil((endDistance - startDistance) / Sight.BULLET_SIZE);
+		int nbSteps = (int) Math.ceil((endDistance - startDistance) / size);
 		for(int i = 0; i <= nbSteps; i++) {
-			double distance = Math.min(endDistance, startDistance + i * Sight.BULLET_SIZE);
-			if(this.sees(shot.x + Math.cos(bullet.getAngle()) * distance, shot.y + Math.sin(bullet.getAngle()) * distance, Sight.BULLET_SIZE)) {
+			double distance = Math.min(endDistance, startDistance + i * size);
+			if(this.sees(shot.x + Math.cos(bullet.getAngle()) * distance, shot.y + Math.sin(bullet.getAngle()) * distance, size)) {
 				return true;
 			}
 		}

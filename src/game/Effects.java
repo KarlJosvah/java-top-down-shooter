@@ -49,6 +49,10 @@ class Effects {
 		return this.state.isActive(type);
 	}
 
+	boolean canAttack() {
+		return (!this.isActive(EffectType.INVULNERABILITY) || this.config.attackWhileInvulnerable.get()) && (!this.isActive(EffectType.FREEZE) || this.config.attackWhileFrozen.get());
+	}
+
 	// 0 if it is not active
 	double getStrength(EffectType type) {
 		return this.isActive(type) ? this.config.getEffect(type).strength.get() : 0;

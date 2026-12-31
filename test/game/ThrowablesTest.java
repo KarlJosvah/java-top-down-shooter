@@ -171,9 +171,9 @@ public class ThrowablesTest {
 		assertEquals(350, Projectile.getLandingDistance(this.config, map, ThrowableType.MINE, 400, 600, 0, 3000), ThrowablesTest.DELTA);
 		// In front of a wall or a destructible
 		map.addWall(15, 15);
-		assertEquals(200 - Projectile.RADIUS, Projectile.getLandingDistance(this.config, map, ThrowableType.GRENADE, 400, 600, 0, 3000), ThrowablesTest.DELTA);
+		assertEquals(200 - 7, Projectile.getLandingDistance(this.config, map, ThrowableType.GRENADE, 400, 600, 0, 3000), ThrowablesTest.DELTA);
 		map.setDestructible(12, 15, 10);
-		assertEquals(80 - Projectile.RADIUS, Projectile.getLandingDistance(this.config, map, ThrowableType.GRENADE, 400, 600, 0, 3000), ThrowablesTest.DELTA);
+		assertEquals(80 - 7, Projectile.getLandingDistance(this.config, map, ThrowableType.GRENADE, 400, 600, 0, 3000), ThrowablesTest.DELTA);
 	}
 
 	@Test
@@ -313,7 +313,7 @@ public class ThrowablesTest {
 		// To the wall on the right, 45 degrees down
 		List<Point2D> points = Projectile.getAimPoints(this.config, map, 1360, 600, Math.PI / 4);
 		assertEquals(3, points.size());
-		assertEquals(1560 - Projectile.RADIUS, points.get(1).getX(), 4);
+		assertEquals(1560 - 7, points.get(1).getX(), 4);
 		assertEquals(600 + 193, points.get(1).getY(), 4);
 		// Down and to the left
 		assertEquals(points.get(1).getX() - 200 * Math.sqrt(0.5), points.get(2).getX(), 4);
@@ -335,7 +335,7 @@ public class ThrowablesTest {
 		this.config.save(this.config.ricochet.duration, 60.0);
 		this.wait(20);
 		Explosion explosion = this.match.pollExplosion();
-		assertEquals(40 + Projectile.RADIUS, explosion.x, 8);
+		assertEquals(40 + 7, explosion.x, 8);
 		assertEquals(600, explosion.y, ThrowablesTest.DELTA);
 	}
 

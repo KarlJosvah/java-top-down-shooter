@@ -192,7 +192,7 @@ public class MatchView {
 			this.correction = null;
 			for(PlayerInput pending: this.pendingInputs) {
 				this.player.tick(Match.TICK_SECOND, pending, this.map);
-				this.player.tickEffects();
+				this.player.guessEffects();
 			}
 		}
 		this.tickOwnBullets();
@@ -209,7 +209,7 @@ public class MatchView {
 			if(projectile != null) {
 				this.projectiles.addOwn(projectile);
 			}
-			this.player.tickEffects();
+			this.player.guessEffects();
 		}
 		// After a respawn, it is not drawn on the way between the two places
 		if(this.player.getLife().spawnNumber == oldSpawnNumber) {

@@ -17,7 +17,7 @@ import net.PlayerInfo;
 import render.PlayerRenderer;
 
 // Table of all the players, the best one first
-// TODO Phase 7: also show it during the match, while Tab is held
+// TODO Phase 8: also show it during the match, while Tab is held
 class Scoreboard {
 	static final int ROW_HEIGHT = 21;
 	private static final int WIDTH = 610;
