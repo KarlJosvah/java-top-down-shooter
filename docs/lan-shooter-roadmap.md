@@ -230,12 +230,13 @@ Build a plain version of each element earlier if a phase needs it for testing.
 
 ## Phase 9: Testing and Release
 
-- [ ] Play with 10 players
-- [ ] Unit tests for damage, shield, inventory and drop rules
-- [ ] Check performance and network traffic on the largest map
-- [ ] Test disconnects, late joins and host quit
+- [x] Full match of 10 bots on the largest map, through the network of one computer
+- [ ] Play with 10 people, on several computers
+- [x] Unit tests for damage, shield, inventory and drop rules
+- [x] Check performance and network traffic on the largest map
+- [x] Test disconnects, late joins and host quit
 - [ ] Balance values through the config
 - [x] Package a runnable JAR with the default config (GitHub workflow on each version tag, also makes a Windows installer)
-- [ ] Write a short README: how to run, host and join
+- [x] Write a short README: how to run, host and join
 
 **Done when:** a full 10-player match runs without crashes or desyncs.

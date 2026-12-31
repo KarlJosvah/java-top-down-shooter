@@ -7,12 +7,60 @@ import config.MatchConfig;
 class Sight {
 	// Smallest side of the square around a bullet that is looked at, in pixels
 	private static final double MIN_BULLET_SIZE = 16;
+	// Against the rounding errors, in pixels and in radians
+	private static final double MARGIN = 0.01;
+
+	// Its exact shape is slow to calculate, and most things are clearly outside: it is only made when it is needed
+	private static class View {
+		private final MatchConfig config;
+		private final GridMap map;
+		private final double x;
+		private final double y;
+		private final double angle;
+		private final double width;
+		private final double distance;
+		private FieldOfView exactView = null;
+
+		private View(MatchConfig config, GridMap map, double x, double y, double angle, double width, double distance) {
+			this.config = config;
+			this.map = map;
+			this.x = x;
+			this.y = y;
+			this.angle = angle;
+			this.width = width;
+			this.distance = distance;
+		}
+
+		// Any part of a square around this point
+		private boolean sees(double centerX, double centerY, double size) {
+			if(this.isClearlyOutside(centerX - this.x, centerY - this.y, size * Math.sqrt(0.5) + Sight.MARGIN)) {
+				return false;
+			}
+			if(this.exactView == null) {
+				this.exactView = new FieldOfView(this.map, this.config.destructiblesBlockVision.get(), this.x, this.y, this.angle, this.width, this.distance);
+			}
+			return this.exactView.getShape().intersects(centerX - size / 2, centerY - size / 2, size, size);
+		}
+
+		// Too far, or beside the view, without looking at the walls. radius: of the circle around the square
+		private boolean isClearlyOutside(double toX, double toY, double radius) {
+			double length = Math.hypot(toX, toY);
+			if(length > this.distance + radius) {
+				return true;
+			}
+			if(length <= radius || this.width >= 360) {
+				return false;
+			}
+			double turn = Math.abs(Math.IEEEremainder(Math.atan2(toY, toX) - this.angle, Math.PI * 2));
+			return turn > Math.toRadians(this.width) / 2 + Math.asin(radius / length) + Sight.MARGIN;
+		}
+	}
 
 	private final boolean isHiding;
 	private final boolean isBlind;
-	private final FieldOfView view;
+	private final View view;
 	// From where the player will be in a moment, or null if it does not move
-	private final FieldOfView nextView;
+	private final View nextView;
 
 	// angle: where the player looks
 	Sight(MatchConfig config, GridMap map, Player player, double angle) {
@@ -28,7 +76,7 @@ class Sight {
 		double distance = player.getFovDistance();
 		double x = player.getX();
 		double y = player.getY();
-		this.view = new FieldOfView(map, config.destructiblesBlockVision.get(), x, y, angle, width, distance);
+		this.view = new View(config, map, x, y, angle, width, distance);
 
 		double moveX = x - player.getX(0);
 		double moveY = y - player.getY(0);
@@ -39,7 +87,7 @@ class Sight {
 			double free = map.cast(x, y, moveX / move, moveY / move, lead + player.getRadius(), true).distance - player.getRadius();
 			lead = Math.max(0, Math.min(lead, free));
 		}
-		this.nextView = lead < 1 ? null : new FieldOfView(map, config.destructiblesBlockVision.get(), x + moveX / move * lead, y + moveY / move * lead, angle, width, distance);
+		this.nextView = lead < 1 ? null : new View(config, map, x + moveX / move * lead, y + moveY / move * lead, angle, width, distance);
 	}
 
 // ======================================================================================================================================================
@@ -71,8 +119,6 @@ class Sight {
 		if(this.isBlind) {
 			return false;
 		}
-		double left = x - size / 2;
-		double top = y - size / 2;
-		return this.view.getShape().intersects(left, top, size, size) || this.nextView != null && this.nextView.getShape().intersects(left, top, size, size);
+		return this.view.sees(x, y, size) || this.nextView != null && this.nextView.sees(x, y, size);
 	}
 }

@@ -439,4 +439,29 @@ public class ThrowablesTest {
 		this.match.hit(1, 2, 1, 1000, 0, 0);
 		assertEquals(5, this.getNbItems());
 	}
+
+	// Its mine and its grenade stay, and hurt the others without giving anything to someone who is not there
+	@Test
+	public void throwerCanLeaveBeforeTheExplosion() {
+		this.give(ThrowableType.GRENADE, ThrowableType.MINE);
+		this.select(2);
+		this.throwAt(200);
+		this.wait(200);
+		this.select(1);
+		this.throwAt(500);
+		this.match.removePlayer(1);
+		this.place(2, 900, 640);
+		for(int i = 0; i < 300; i++) {
+			this.match.tick();
+		}
+		int hp = this.get(2).getLife().getTotal();
+		assertTrue("" + hp, hp < 250);
+		this.place(2, 600, 610);
+		for(int i = 0; i < 300; i++) {
+			this.match.tick();
+		}
+		assertTrue("" + this.get(2).getLife().getTotal(), this.get(2).getLife().getTotal() < hp);
+		assertEquals(1, this.match.getScores().size());
+		assertEquals(0, this.match.getProjectiles().getAll().size());
+	}
 }

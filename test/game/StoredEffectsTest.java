@@ -279,4 +279,20 @@ public class StoredEffectsTest {
 		this.stand(2);
 		assertEquals(0, this.match.createSnapshot(2, 0, null).getProjectiles().size());
 	}
+
+	@Test
+	public void poisonStaysWhenItsThrowerLeaves() {
+		this.give(EffectType.POISON);
+		this.match.hit(2, 2, 1, 210, 0, 0);
+		this.place(2, 600, 600);
+		this.throwAt(1, 200);
+		this.wait(100);
+		this.match.removePlayer(1);
+		for(int i = 0; i < 300 && !this.get(2).getLife().isDead(); i++) {
+			this.match.tick();
+		}
+		assertTrue(this.get(2).getLife().isDead());
+		assertEquals(1, this.match.getScores().size());
+		assertEquals(1, this.match.getScores().get(2).deaths);
+	}
 }

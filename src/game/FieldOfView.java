@@ -10,6 +10,8 @@ public class FieldOfView {
 	private static final double ARC_STEP = Math.toRadians(2);
 	// To look just beside a corner of a wall, on both sides
 	private static final double CORNER_ANGLE = 1E-5;
+	// Against the rounding errors, in pixels
+	private static final double SIDE_MARGIN = 0.1;
 
 	private final GridMap map;
 	private final boolean isStoppedByAll;
@@ -110,21 +112,41 @@ public class FieldOfView {
 		return !isSide;
 	}
 
-	// Where the lines of the grid cross the round side: some of them are the sides of walls
+	// Where the sides of the walls cross the round side
 	private void addCrossings() {
 		int size = this.map.getTileSize();
 		for(int lineX = Math.max(0, (int) Math.ceil((this.x - this.distance) / size)); lineX <= this.map.getWidth() && lineX * size <= this.x + this.distance; lineX++) {
 			double toX = lineX * size - this.x;
 			double toY = Math.sqrt(Math.max(0, this.distance * this.distance - toX * toX));
-			this.addCorner(toX, toY);
-			this.addCorner(toX, -toY);
+			for(int sign = -1; sign <= 1; sign += 2) {
+				if(this.isSideOfWall(lineX, this.y + sign * toY, true)) {
+					this.addCorner(toX, sign * toY);
+				}
+			}
 		}
 		for(int lineY = Math.max(0, (int) Math.ceil((this.y - this.distance) / size)); lineY <= this.map.getHeight() && lineY * size <= this.y + this.distance; lineY++) {
 			double toY = lineY * size - this.y;
 			double toX = Math.sqrt(Math.max(0, this.distance * this.distance - toY * toY));
-			this.addCorner(toX, toY);
-			this.addCorner(-toX, toY);
+			for(int sign = -1; sign <= 1; sign += 2) {
+				if(this.isSideOfWall(lineY, this.x + sign * toX, false)) {
+					this.addCorner(sign * toX, toY);
+				}
+			}
 		}
+	}
+
+	// line: of the grid, position: on this line, in pixels. Both tiles of the line are looked at when the position is where they meet.
+	private boolean isSideOfWall(int line, double position, boolean isVertical) {
+		int size = this.map.getTileSize();
+		int last = (int) Math.floor((position + FieldOfView.SIDE_MARGIN) / size);
+		for(int tile = (int) Math.floor((position - FieldOfView.SIDE_MARGIN) / size); tile <= last; tile++) {
+			boolean isBefore = isVertical ? this.isBlocked(line - 1, tile) : this.isBlocked(tile, line - 1);
+			boolean isAfter = isVertical ? this.isBlocked(line, tile) : this.isBlocked(tile, line);
+			if(isBefore != isAfter) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void addCorner(double toX, double toY) {

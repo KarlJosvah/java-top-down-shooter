@@ -255,4 +255,31 @@ public class SightTest {
 		assertTrue(text, nbMissing <= nbSeen / 200);
 		assertTrue(text, nbSent < nbTicks * 0.6);
 	}
+
+	// The quick answers must never hide something that the exact view shows
+	@Test
+	public void sameAnswerAsTheExactView() {
+		Random random = new Random(5);
+		MatchConfig fullConfig = new MatchConfig();
+		int nbSeen = 0;
+		for(int i = 0; i < 60; i++) {
+			fullConfig.save(fullConfig.viewMargin, new double[] {0, 30, 130}[i % 3]);
+			GridMap randomMap = new Match(fullConfig, MapSize.SMALL, i).getMap();
+			double x = 60 + random.nextDouble() * (randomMap.getWidth() * 40 - 120);
+			double y = 60 + random.nextDouble() * (randomMap.getHeight() * 40 - 120);
+			double angle = random.nextDouble() * 20 - 10;
+			Player viewer = Match.createPlayer(fullConfig, x, y);
+			Sight sight = new Sight(fullConfig, randomMap, viewer, angle);
+			FieldOfView view = new FieldOfView(randomMap, x, y, angle, viewer.getFovAngle() + fullConfig.viewMargin.get() * 2, viewer.getFovDistance());
+			for(int j = 0; j < 500; j++) {
+				double size = 1 + random.nextDouble() * 200;
+				double otherX = random.nextDouble() * randomMap.getWidth() * 40;
+				double otherY = random.nextDouble() * randomMap.getHeight() * 40;
+				boolean isSeen = view.getShape().intersects(otherX - size / 2, otherY - size / 2, size, size);
+				assertEquals(isSeen, sight.sees(otherX, otherY, size));
+				nbSeen += isSeen ? 1 : 0;
+			}
+		}
+		assertTrue("" + nbSeen, nbSeen > 1000 && nbSeen < 29000);
+	}
 }
