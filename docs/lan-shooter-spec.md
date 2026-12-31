@@ -269,6 +269,14 @@ All are temporary and come in two types:
 - An instant bonus is always taken by the closest player, even if it is already active or useless at that moment.
 - The host counts the time, so a player who sends nothing does not keep a bonus longer.
 
+**Malus rules:**
+- An instant malus affects the player who walks on it, so it is better to go around it.
+- Slow motion only changes the walk, not the dodge.
+- A frozen player cannot walk or dodge, but can still aim, shoot and be pushed by hits.
+- Poison takes HP directly, without the normal shield, and can kill. Nobody gets the kill, but it counts as a death. It does nothing during an invulnerability, a spawn immunity or an unbreakable shield.
+- Blindness makes the field of view shorter. The host then also sends less.
+- A highlighted player is seen by everyone, through walls and outside the field of view. When they are off screen, an arrow in their color at the border of the screen points at them. Only their bullets stay hidden as usual.
+
 **Stacking:** getting an effect that is already active refreshes its duration without adding strength.
 
 **Health boost ending:** the maximum HP returns to normal, and any HP above it is lost.
@@ -325,7 +333,7 @@ All are temporary and come in two types:
 | Shield bar | Small bar above HP bar | Blue for remaining shield, translucent grey otherwise. Light blue for the time left of an unbreakable shield. |
 | Throwable slots (2) | Left of gun slots, vertical, same height | Up to 2 kinds, 5 throwables in total. |
 | Throwable bonus / malus inventory (6) | Bottom left, vertical | Keys 1–6. |
-| Active effects | Top center, horizontal | Current bonuses and maluses. A translucent grey pie over each icon shows the remaining duration and depletes as time runs out. |
+| Active effects | Top center, horizontal | Current bonuses and maluses. Maluses have a red border. A translucent grey pie over each icon shows the remaining duration and depletes as time runs out. |
 | Notifications | Top center, below active effects | Temporary floating text. |
 | Kill and death counters | Top right, above the match timer | Two sections: blue for kills, red for deaths. |
 | Match timer | Top right, between the counters and the minimap | Remaining match time. |
@@ -371,7 +379,7 @@ The **host's config governs the match** and is sent to players when they join. O
 | `switching` | Gun switch cooldown (0.3 s), pickup distance (60 pixels) |
 | `accessories` (per accessory) | Strength, compatible gun categories, drop weight |
 | `ammo` | Categories per batch (2–3), auto-collect distance (40 pixels) |
-| `drops` | Items per destructible (1–2), weight for every item type and variant (the guns, accessories and bonuses have theirs in their own sections), dropped-item lifetime, heal amount (40 HP), unbreakable shield duration (5 s), collect distance of heals, shields, bonuses and accessories (40 pixels) |
+| `drops` | Items per destructible (1–2), weight for every item type and variant (the guns, accessories, bonuses and maluses have theirs in their own sections), dropped-item lifetime, heal amount (40 HP), unbreakable shield duration (5 s), collect distance of heals, shields, bonuses, maluses and accessories (40 pixels) |
 | `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (1–6, default 1), drop throwables (off), recent hit window that makes a menu respawn count as a death (5 s) |
 | `inventory` | Starting gun (pistol), gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6) |
 | `throwables` (per item) | Damage, blast radius, throw range, flight speed, fuse or lifetime, flash duration, tone pitch and length |

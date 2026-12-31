@@ -49,8 +49,8 @@ public class ProtocolTest {
 	}
 
 	private static SnapshotMessage createSnapshot() {
-		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0}, new GunSlotsState(new GunState[] {null, new GunState(GunType.SMG, 7, 50, 0.1, 0.2, 2.3, true, List.of(AccessoryType.STABILITY, AccessoryType.FAST_RELOAD))}, 1, 0.15), new LifeState(150, 12, 3.5, 1.5, 2.5, 4, 6, 0.75), 1.1, -2.2, new EffectsState(new int[] {0, 10, 0, 0, 0, 0, 60000}));
-		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5, true, false, 5, EffectType.INVULNERABILITY), 4, new Snapshot.Position(10, 20, 0.5, false, true, 63, null)), List.of(new Shot(3, 44, 6, GunType.SNIPER, 1.5, 2.5, 0.25, 4.5, false, true)), List.of(new Hit(3, 44, 2, 7, 12.5))));
+		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0}, new GunSlotsState(new GunState[] {null, new GunState(GunType.SMG, 7, 50, 0.1, 0.2, 2.3, true, List.of(AccessoryType.STABILITY, AccessoryType.FAST_RELOAD))}, 1, 0.15), new LifeState(150, 12, 3.5, 1.5, 2.5, 4, 6, 0.75), 1.1, -2.2, new EffectsState(new int[] {0, 10, 0, 0, 0, 0, 60000, 0, 0, 0, 0, 0}));
+		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5, true, false, 5, EffectType.INVULNERABILITY, false), 4, new Snapshot.Position(10, 20, 0.5, false, true, 63, EffectType.HIGHLIGHT, true)), List.of(new Shot(3, 44, 6, GunType.SNIPER, 1.5, 2.5, 0.25, 4.5, false, true)), List.of(new Hit(3, 44, 2, 7, 12.5))));
 	}
 
 	private static int[] createAllEffects() {
@@ -67,7 +67,9 @@ public class ProtocolTest {
 			assertEquals(type == EffectType.HEALTH_BOOST ? 10 : type == EffectType.INVULNERABILITY ? 60000 : 0, effects.getTicksLeft(type));
 		}
 		assertEquals(EffectType.INVULNERABILITY, snapshot.getOthers().get(3).shownEffect);
-		assertEquals(null, snapshot.getOthers().get(4).shownEffect);
+		assertEquals(EffectType.HIGHLIGHT, snapshot.getOthers().get(4).shownEffect);
+		assertEquals(false, snapshot.getOthers().get(3).isHighlighted);
+		assertEquals(true, snapshot.getOthers().get(4).isHighlighted);
 		Shot shot = snapshot.getShots().get(0);
 		assertEquals("SNIPER false true", shot.gun + " " + shot.isPowerful + " " + shot.isFast);
 	}

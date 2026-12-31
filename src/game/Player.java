@@ -20,8 +20,11 @@ public class Player {
 	private final Effects effects;
 	// Part of a HP that the regeneration has already given
 	private double regenerated = 0;
+	// Same for the poison
+	private double poisoned = 0;
 	// Only for a player that the host moves: its other effects are not known here
 	private EffectType shownEffect = null;
+	private boolean isHighlightTold = false;
 
 	private double x;
 	private double y;
@@ -69,7 +72,8 @@ public class Player {
 		this.oldX = this.x;
 		this.oldY = this.y;
 
-		boolean isMoving = directionX != 0 || directionY != 0;
+		boolean isFrozen = this.effects.isActive(EffectType.FREEZE);
+		boolean isMoving = !isFrozen && (directionX != 0 || directionY != 0);
 		double length = Math.hypot(directionX, directionY);
 		this.dodge.tickCooldowns(elapsedSecond);
 		if(isDodging && isMoving) {
@@ -78,10 +82,10 @@ public class Player {
 
 		// The direction cannot change during a dodge. When it ends, the rest of the tick is a normal move.
 		double dodgeSecond = this.dodge.use(elapsedSecond);
-		double dodgeDistance = this.dodge.getSpeed() * dodgeSecond;
+		double dodgeDistance = isFrozen ? 0 : this.dodge.getSpeed() * dodgeSecond;
 		this.move(this.dodge.getDirectionX() * dodgeDistance, this.dodge.getDirectionY() * dodgeDistance, map);
 		if(isMoving) {
-			double distance = this.speed * this.effects.getFactor(EffectType.SPEED) * (elapsedSecond - dodgeSecond);
+			double distance = this.speed * this.effects.getSpeedFactor() * (elapsedSecond - dodgeSecond);
 			this.move(directionX / length * distance, directionY / length * distance, map);
 		}
 
@@ -165,7 +169,7 @@ public class Player {
 		this.effects.tick();
 	}
 
-	// Only the host calls the nine next ones
+	// Only the host calls the ten next ones
 	// See GunSlots
 	GunState pickUp(GunState found) {
 		return this.guns.pickUp(found);
@@ -200,6 +204,18 @@ public class Player {
 		this.effects.start(type);
 		// The HP of the health boost, but not again if it was already active
 		this.life.heal(this.effects.getMaximumHp() - oldMaximum, this.effects.getMaximumHp());
+		return true;
+	}
+
+	// Called before tickLife. Returns true if the player dies from it
+	boolean tickPoison(double elapsedSecond) {
+		this.poisoned = this.effects.isActive(EffectType.POISON) ? this.poisoned + this.effects.getStrength(EffectType.POISON) * elapsedSecond : 0;
+		int nbHp = (int) (this.poisoned + Player.EPSILON);
+		this.poisoned -= nbHp;
+		if(nbHp == 0 || this.effects.isActive(EffectType.INVULNERABILITY) || !this.life.takePoison(nbHp)) {
+			return false;
+		}
+		this.effects.clearForDeath();
 		return true;
 	}
 
@@ -245,6 +261,7 @@ public class Player {
 		// Its HP are not known here
 		this.life.setState(new LifeState(1, 0, 0, position.isImmune ? 1 : 0, position.isUnbreakable ? 1 : 0, position.spawnNumber, 0, 0));
 		this.shownEffect = position.shownEffect;
+		this.isHighlightTold = position.isHighlighted;
 	}
 
 	// Where the drawing starts from
@@ -319,6 +336,11 @@ public class Player {
 		return this.life.getState().isImmune() || this.effects.isShown(EffectType.INVULNERABILITY);
 	}
 
+	// Everyone sees it, wherever it is
+	public boolean isHighlighted() {
+		return this.isHighlightTold || this.effects.isActive(EffectType.HIGHLIGHT);
+	}
+
 	// With the bonuses
 	public int getMaximumHp() {
 		return this.effects.getMaximumHp();
@@ -327,6 +349,11 @@ public class Player {
 	// In degrees, 360 to see all around
 	public double getFovAngle() {
 		return this.effects.getFovAngle();
+	}
+
+	// In pixels, with the scope of the selected gun
+	public double getFovDistance() {
+		return this.effects.getFovDistance() * this.getMaximumZoom();
 	}
 
 	public LifeState getLife() {

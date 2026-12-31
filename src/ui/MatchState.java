@@ -8,6 +8,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
 import java.awt.geom.Point2D;
+import java.awt.geom.AffineTransform;
 
 import java.util.Map;
 import java.util.List;
@@ -89,6 +90,9 @@ public class MatchState extends GameState {
 	private static final double ZOOM_STEP = 0.1;
 	private static final int EFFECT_SIZE = 38;
 	private static final int EFFECT_GAP = 6;
+	private static final Color MALUS_COLOR = Function.getColorFromHex("#E04545");
+	// Between the border of the screen and the arrow of a highlighted player
+	private static final int POINTER_MARGIN = 12;
 	// The time that is left is not exactly the one of the host
 	private static final double EFFECT_MARGIN = 0.5;
 
@@ -312,7 +316,7 @@ public class MatchState extends GameState {
 		MatchConfig config = this.match.getConfig();
 		MapRenderer.render(worldG, this.match.getMap());
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), null);
-		FieldOfView view = new FieldOfView(this.match.getMap(), config.destructiblesBlockVision.get(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), player.getFovAngle(), config.fovDistance.get() * player.getMaximumZoom());
+		FieldOfView view = new FieldOfView(this.match.getMap(), config.destructiblesBlockVision.get(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), player.getFovAngle(), player.getFovDistance());
 		FovRenderer.render(worldG, view, config.darkness.get());
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), view);
 		this.renderSeen(worldG, view, tickProgress);
@@ -329,6 +333,7 @@ public class MatchState extends GameState {
 		this.renderPrompt(worldG, player, tickProgress);
 		worldG.dispose();
 		this.hitFeedback.renderFlash(g, renderWidth, renderHeight);
+		this.renderPointers(g, this.camera.getTransform(player.getX(tickProgress), player.getY(tickProgress), renderWidth, renderHeight, tickProgress), renderWidth, renderHeight, tickProgress);
 
 		// TODO Phase 7: show the dodges in the HUD
 		String helpText = MatchState.HELP_TEXT + player.getDodgeCharges();
@@ -351,6 +356,25 @@ public class MatchState extends GameState {
 			double distance = this.getWorldCursor(tickProgress).distance(player.getX(tickProgress), player.getY(tickProgress));
 			double spread = distance * Math.tan(Math.toRadians(Math.min(MatchState.MAX_SHOWN_SPREAD, player.getSpread())));
 			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight), spread / zoom);
+		}
+	}
+
+	// Arrows at the border of the screen, for the highlighted players who are farther
+	private void renderPointers(Graphics2D g, AffineTransform transform, int renderWidth, int renderHeight, double tickProgress) {
+		for(Map.Entry<Integer, Player> other: this.match.getOthers().entrySet()) {
+			PlayerInfo info = this.session.getClient().getPlayer(other.getKey());
+			Player player = other.getValue();
+			if(info == null || !player.isHighlighted()) {
+				continue;
+			}
+			Point2D point = transform.transform(new Point2D.Double(player.getX(tickProgress), player.getY(tickProgress)), null);
+			double toX = point.getX() - renderWidth / 2.0;
+			double toY = point.getY() - renderHeight / 2.0;
+			// How many times farther than the border
+			double ratio = Math.max(Math.abs(toX) / (renderWidth / 2.0 - MatchState.POINTER_MARGIN), Math.abs(toY) / (renderHeight / 2.0 - MatchState.POINTER_MARGIN));
+			if(ratio > 1) {
+				AimRenderer.renderPointer(g, renderWidth / 2.0 + toX / ratio, renderHeight / 2.0 + toY / ratio, Math.atan2(toY, toX), new Color(info.getColor()));
+			}
 		}
 	}
 
@@ -388,9 +412,17 @@ public class MatchState extends GameState {
 			}
 		}
 		for(Map.Entry<Integer, Player> other: this.match.getOthers().entrySet()) {
-			this.renderPlayer(g, other.getKey(), other.getValue(), tickProgress);
+			if(!other.getValue().isHighlighted()) {
+				this.renderPlayer(g, other.getKey(), other.getValue(), tickProgress);
+			}
 		}
 		g.dispose();
+		// Never hidden
+		for(Map.Entry<Integer, Player> other: this.match.getOthers().entrySet()) {
+			if(other.getValue().isHighlighted()) {
+				this.renderPlayer(worldG, other.getKey(), other.getValue(), tickProgress);
+			}
+		}
 		// Not cut: half of the circle is on the wall
 		for(MatchView.BulletView bullet: this.match.getBullets()) {
 			if(bullet.getImpactProgress() >= 0 && (!isHiding || MatchState.isImpactSeen(bullet.getBullet(), view))) {
@@ -505,6 +537,10 @@ public class MatchState extends GameState {
 			double center = MatchState.EFFECT_SIZE / 2.0;
 			g.setColor(MatchState.SLOT_COLOR);
 			g.fillRect(x, top, MatchState.EFFECT_SIZE, MatchState.EFFECT_SIZE);
+			if(type.isMalus()) {
+				g.setColor(MatchState.MALUS_COLOR);
+				g.drawRect(x, top, MatchState.EFFECT_SIZE - 1, MatchState.EFFECT_SIZE - 1);
+			}
 			EffectRenderer.render(g, type, x + center, top + center);
 			EffectRenderer.renderTime(g, x + center, top + center, center - 1, effects.getSecondsLeft(type) / this.match.getConfig().getEffect(type).duration.get());
 			x += space;

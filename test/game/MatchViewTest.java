@@ -671,7 +671,9 @@ public class MatchViewTest {
 		this.playStill(50);
 		for(int i = 0; i < 3000; i++) {
 			if(i % 700 == 100) {
-				this.match.getGroundItems().addEffect(EffectType.SPEED, link.getHostPlayer().getX(), link.getHostPlayer().getY());
+				// In turn
+				EffectType type = List.of(EffectType.SPEED, EffectType.SLOW_MOTION, EffectType.FREEZE).get(i / 700 % 3);
+				this.match.getGroundItems().addEffect(type, link.getHostPlayer().getX(), link.getHostPlayer().getY());
 			}
 			this.tickHost();
 			double oldX = link.view.getPlayer().getX();
@@ -679,9 +681,10 @@ public class MatchViewTest {
 			boolean isDodging = link.view.getPlayer().getState().dodgeTimeLeft > 0;
 			PlayerInput random = link.randomInput();
 			link.play(new PlayerInput(random.getDirectionX(), random.getDirectionY(), random.getAimAngle(), false));
-			// No visible jump: 3.9 pixels is a normal move with the bonus
+			// 3.9 pixels is a normal move with the bonus. When something starts, the player is corrected by what it walked
+			// before it knew: with a freeze, 3 pixels for each tick of the longest way to the host and back.
 			double moved = Math.hypot(link.view.getPlayer().getX() - oldX, link.view.getPlayer().getY() - oldY);
-			assertTrue(i + ": " + moved, isDodging || moved < 3.9 + 20);
+			assertTrue(i + ": " + moved, isDodging || moved < 3.9 + 3 * link.maxDelay * 2);
 		}
 		this.playStill(1200);
 		assertEquals(0, link.getError(), MatchViewTest.DELTA);

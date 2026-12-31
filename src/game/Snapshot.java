@@ -18,14 +18,16 @@ public class Snapshot {
 		public final int spawnNumber;
 		// The effect to draw around the player, or null
 		public final EffectType shownEffect;
+		// True to show it even outside of the field of view
+		public final boolean isHighlighted;
 
 		// Without a respawn
 		public Position(double x, double y, double angle) {
-			this(x, y, angle, false, false, 0, null);
+			this(x, y, angle, false, false, 0, null, false);
 		}
 
 		// spawnNumber: see LifeState
-		public Position(double x, double y, double angle, boolean isImmune, boolean isUnbreakable, int spawnNumber, EffectType shownEffect) {
+		public Position(double x, double y, double angle, boolean isImmune, boolean isUnbreakable, int spawnNumber, EffectType shownEffect, boolean isHighlighted) {
 			this.x = x;
 			this.y = y;
 			this.angle = angle;
@@ -33,6 +35,7 @@ public class Snapshot {
 			this.isUnbreakable = isUnbreakable;
 			this.spawnNumber = spawnNumber;
 			this.shownEffect = shownEffect;
+			this.isHighlighted = isHighlighted;
 		}
 
 		// progress: 0 for this position, 1 for the other one
@@ -43,7 +46,7 @@ public class Snapshot {
 			}
 			// By the shortest way around
 			double turn = Math.IEEEremainder(other.angle - this.angle, Math.PI * 2);
-			return new Position(this.x + (other.x - this.x) * progress, this.y + (other.y - this.y) * progress, this.angle + turn * progress, this.isImmune, this.isUnbreakable, this.spawnNumber, this.shownEffect);
+			return new Position(this.x + (other.x - this.x) * progress, this.y + (other.y - this.y) * progress, this.angle + turn * progress, this.isImmune, this.isUnbreakable, this.spawnNumber, this.shownEffect, this.isHighlighted);
 		}
 	}
 

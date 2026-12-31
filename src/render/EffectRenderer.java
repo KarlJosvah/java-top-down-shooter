@@ -25,6 +25,9 @@ public class EffectRenderer {
 	public static final int SIZE = 26;
 
 	private static final Color BORDER_COLOR = Function.getColorFromHex("#141414");
+	// For the dark icons
+	private static final Color LIGHT_BORDER_COLOR = Function.getColorFromHex("#E6E6E6");
+	private static final int DARK_LIMIT = 100;
 	private static final Color TIME_COLOR = new Color(150, 150, 150, 130);
 
 	private static final Map<EffectType, Color> COLORS = new EnumMap<EffectType, Color>(EffectType.class);
@@ -49,6 +52,13 @@ public class EffectRenderer {
 		eye.subtract(new Area(new Ellipse2D.Double(-5.5, -5.5, 11, 11)));
 		eye.add(new Area(new Ellipse2D.Double(-2.5, -2.5, 5, 5)));
 		EffectRenderer.add(EffectType.FULL_VIEW, "#FFFFFF", eye);
+
+		EffectRenderer.add(EffectType.SLOW_MOTION, "#0A0A0A", arrows.createTransformedArea(AffineTransform.getScaleInstance(1, -1)));
+		EffectRenderer.add(EffectType.FREEZE, "#9FDCFF", EffectRenderer.createShape(new double[][] {{-11, -7, -7, -11, 11, 7, 7, 11}, {7, -11, 11, -7, -7, 11, -11, 7}}));
+		Area orb = new Area(new Ellipse2D.Double(-10, -10, 20, 20));
+		EffectRenderer.add(EffectType.POISON, "#A23BE0", orb);
+		EffectRenderer.add(EffectType.BLINDNESS, "#2B2B33", orb);
+		EffectRenderer.add(EffectType.HIGHLIGHT, "#FFFFFF", orb);
 	}
 
 // ======================================================================================================================================================
@@ -81,11 +91,13 @@ public class EffectRenderer {
 	public static void render(Graphics2D g, EffectType type, double x, double y) {
 		Shape shape = EffectRenderer.SHAPES.get(type).createTransformedArea(AffineTransform.getTranslateInstance(x, y));
 		Stroke oldStroke = g.getStroke();
-		g.setColor(EffectRenderer.BORDER_COLOR);
+		Color color = EffectRenderer.COLORS.get(type);
+		boolean isDark = Math.max(color.getRed(), Math.max(color.getGreen(), color.getBlue())) < EffectRenderer.DARK_LIMIT;
+		g.setColor(isDark ? EffectRenderer.LIGHT_BORDER_COLOR : EffectRenderer.BORDER_COLOR);
 		// Half of it is under the shape
 		g.setStroke(new BasicStroke(3));
 		g.draw(shape);
-		g.setColor(EffectRenderer.COLORS.get(type));
+		g.setColor(color);
 		g.fill(shape);
 		g.setStroke(oldStroke);
 	}

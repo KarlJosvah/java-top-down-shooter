@@ -68,6 +68,17 @@ class Life {
 		this.state = new LifeState(hp, old.shield, old.respawnLeft, old.immunityLeft, old.unbreakableLeft, old.spawnNumber, old.hitNumber, old.hitAngle);
 	}
 
+	// It ignores the normal shield. Returns true if the player dies from it.
+	boolean takePoison(int nbHp) {
+		if(!this.canBeHurt() || this.state.isUnbreakable()) {
+			return false;
+		}
+		LifeState old = this.state;
+		int hp = Math.max(0, old.hp - nbHp);
+		this.state = new LifeState(hp, old.shield, hp == 0 ? this.config.respawnDelay.get() : 0, 0, 0, old.spawnNumber, old.hitNumber, old.hitAngle);
+		return hp == 0;
+	}
+
 	// Returns false if the player does not need it. maximumHp: with the bonuses
 	boolean use(PickupType type, int maximumHp) {
 		LifeState old = this.state;

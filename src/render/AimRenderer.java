@@ -7,6 +7,7 @@ import java.awt.Graphics2D;
 import java.awt.BasicStroke;
 import java.awt.GradientPaint;
 
+import java.awt.geom.Path2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Ellipse2D;
@@ -21,6 +22,7 @@ public class AimRenderer {
 	private static final Stroke LINE_STROKE = new BasicStroke(1.5f);
 	private static final Color RED_LINE_COLOR = new Color(255, 40, 40, 210);
 	private static final Stroke RED_LINE_STROKE = new BasicStroke(2);
+	private static final Stroke POINTER_STROKE = new BasicStroke(4);
 
 	private static final Color RETICLE_COLOR = Color.WHITE;
 	private static final Stroke RETICLE_STROKE = new BasicStroke(2);
@@ -63,6 +65,25 @@ public class AimRenderer {
 		g.setColor(AimRenderer.RED_LINE_COLOR);
 		g.setStroke(AimRenderer.RED_LINE_STROKE);
 		g.draw(new Line2D.Double(x + Math.cos(angle) * start, y + Math.sin(angle) * start, x + Math.cos(angle) * length, y + Math.sin(angle) * length));
+		g.setStroke(oldStroke);
+	}
+
+	// In screen pixels: towards a player who is out of the screen. x and y: its tip
+	public static void renderPointer(Graphics2D g, double x, double y, double angle, Color color) {
+		Path2D shape = new Path2D.Double();
+		shape.moveTo(0, 0);
+		shape.lineTo(-20, -11);
+		shape.lineTo(-20, 11);
+		shape.closePath();
+		AffineTransform transform = AffineTransform.getTranslateInstance(x, y);
+		transform.rotate(angle);
+		shape.transform(transform);
+		Stroke oldStroke = g.getStroke();
+		g.setColor(Color.WHITE);
+		g.setStroke(AimRenderer.POINTER_STROKE);
+		g.draw(shape);
+		g.setColor(color);
+		g.fill(shape);
 		g.setStroke(oldStroke);
 	}
 

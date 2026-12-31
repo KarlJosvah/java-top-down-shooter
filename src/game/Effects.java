@@ -59,6 +59,11 @@ class Effects {
 		return 1 + this.getStrength(type) / 100;
 	}
 
+	// Compared to the normal walk
+	double getSpeedFactor() {
+		return this.isActive(EffectType.FREEZE) ? 0 : this.getFactor(EffectType.SPEED) * (1 - this.getStrength(EffectType.SLOW_MOTION) / 100);
+	}
+
 	int getMaximumHp() {
 		return this.config.playerHp.get() + (int) Math.round(this.getStrength(EffectType.HEALTH_BOOST));
 	}
@@ -66,6 +71,11 @@ class Effects {
 	// In degrees
 	double getFovAngle() {
 		return this.isActive(EffectType.FULL_VIEW) ? 360 : this.config.fovAngle.get();
+	}
+
+	// In pixels, without the scope
+	double getFovDistance() {
+		return this.config.fovDistance.get() * (1 - this.getStrength(EffectType.BLINDNESS) / 100);
 	}
 
 	boolean isShown(EffectType type) {

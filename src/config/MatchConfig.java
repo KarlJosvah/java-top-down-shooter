@@ -88,6 +88,11 @@ public class MatchConfig extends Config {
 	public final EffectSettings bulletSpeed = this.addEffect(new EffectSettings(this, EffectType.BULLET_SPEED, 50, 500, "how much faster the bullets fly, in percent", 10, true, 8));
 	public final EffectSettings fullView = this.addEffect(new EffectSettings(this, EffectType.FULL_VIEW, 0, 0, null, 10, false, 8));
 	public final EffectSettings invulnerability = this.addEffect(new EffectSettings(this, EffectType.INVULNERABILITY, 0, 0, null, 4, true, 4));
+	public final EffectSettings slowMotion = this.addEffect(new EffectSettings(this, EffectType.SLOW_MOTION, 40, 100, "how much slower the player walks, in percent", 5, true, 6));
+	public final EffectSettings freeze = this.addEffect(new EffectSettings(this, EffectType.FREEZE, 0, 0, null, 2, true, 6));
+	public final EffectSettings poison = this.addEffect(new EffectSettings(this, EffectType.POISON, 5, 1000, "HP lost per second", 8, true, 6));
+	public final EffectSettings blindness = this.addEffect(new EffectSettings(this, EffectType.BLINDNESS, 75, 99, "how much less far the player sees, in percent", 6, true, 6));
+	public final EffectSettings highlight = this.addEffect(new EffectSettings(this, EffectType.HIGHLIGHT, 0, 0, null, 10, true, 6));
 
 	public final Setting<Double> switchCooldown = this.addDouble("switching.cooldown", 0.3, 0.05, 10, "Seconds before a player can shoot or switch again, after a switch, a drop or a pickup");
 	public final Setting<Double> pickupDistance = this.addDouble("switching.pickup-distance", 60, 10, 500, "How far a gun can be picked up, in pixels");
@@ -114,7 +119,7 @@ public class MatchConfig extends Config {
 	public final Setting<Double> dropsUnbreakableShieldWeight = this.addDouble("drops.unbreakable-shield-weight", 10, 0, 10000, "How often an unbreakable shield is found, compared to the other items");
 	public final Setting<Integer> healAmount = this.addInt("drops.heal-amount", 40, 1, 10000, "HP given by a heal, up to the maximum");
 	public final Setting<Double> unbreakableShieldDuration = this.addDouble("drops.unbreakable-shield-duration", 5, 0.1, 600, "Seconds that an unbreakable shield lasts");
-	public final Setting<Double> dropsCollectDistance = this.addDouble("drops.collect-distance", 40, 10, 500, "How close a player must be to collect a heal, a shield, a bonus or an accessory, in pixels");
+	public final Setting<Double> dropsCollectDistance = this.addDouble("drops.collect-distance", 40, 10, 500, "How close a player must be to collect a heal, a shield, a bonus, a malus or an accessory, in pixels");
 	public final Setting<Double> dropsLifetime = this.addDouble("drops.lifetime", 60, 1, 3600, "Seconds before something on the ground disappears");
 
 	public final Setting<Boolean> deathDropGuns = this.addBoolean("death.drop-guns", true, "Drop guns on death");

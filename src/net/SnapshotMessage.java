@@ -26,6 +26,8 @@ class SnapshotMessage extends Message {
 	// With the number of the gun of a shot
 	private static final int POWERFUL_BIT = 64;
 	private static final int FAST_BIT = 128;
+	// With the number of the effect of a player
+	private static final int HIGHLIGHT_BIT = 128;
 
 	private final Snapshot snapshot;
 
@@ -80,7 +82,7 @@ class SnapshotMessage extends Message {
 			// The end of the spawn number is enough to see that it changes
 			output.writeByte((entry.getValue().spawnNumber & 63) << 2 | (entry.getValue().isUnbreakable ? 2 : 0) | (entry.getValue().isImmune ? 1 : 0));
 			// 0 for none
-			output.writeByte(entry.getValue().shownEffect == null ? 0 : entry.getValue().shownEffect.ordinal() + 1);
+			output.writeByte((entry.getValue().shownEffect == null ? 0 : entry.getValue().shownEffect.ordinal() + 1) | (entry.getValue().isHighlighted ? SnapshotMessage.HIGHLIGHT_BIT : 0));
 		}
 
 		output.writeByte(this.snapshot.getShots().size());
@@ -192,11 +194,12 @@ class SnapshotMessage extends Message {
 			double y = Protocol.checkFinite(input.readFloat());
 			double angle = Protocol.checkFinite(input.readFloat());
 			int spawn = input.readUnsignedByte();
-			int effect = input.readUnsignedByte();
+			int bits = input.readUnsignedByte();
+			int effect = bits & ~SnapshotMessage.HIGHLIGHT_BIT;
 			if(effect > EffectType.values().length) {
 				throw new IOException("unknown effect " + effect);
 			}
-			others.put(id, new Snapshot.Position(x, y, angle, (spawn & 1) != 0, (spawn & 2) != 0, spawn >> 2, effect == 0 ? null : EffectType.values()[effect - 1]));
+			others.put(id, new Snapshot.Position(x, y, angle, (spawn & 1) != 0, (spawn & 2) != 0, spawn >> 2, effect == 0 ? null : EffectType.values()[effect - 1], (bits & SnapshotMessage.HIGHLIGHT_BIT) != 0));
 		}
 		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, guns, life, pushX, pushY, effects), others, SnapshotMessage.readShots(input, tick), SnapshotMessage.readHits(input, tick)));
 	}

@@ -115,6 +115,10 @@ public class Match {
 		this.destructibles.tick(Match.TICK_SECOND, this.players.values(), this.groundItems);
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
 			Player player = entry.getValue();
+			if(player.tickPoison(Match.TICK_SECOND)) {
+				// Nobody else is the killer
+				this.addDeath(entry.getKey(), entry.getKey());
+			}
 			if(player.tickLife(Match.TICK_SECOND)) {
 				Point2D place = this.findSpawn(new Point2D.Double(player.getX(), player.getY()));
 				player.respawn(place.getX(), place.getY());
@@ -174,10 +178,15 @@ public class Match {
 			this.addScore(shooterId, isKilled ? 1 : 0, 0, takenDamage);
 		}
 		if(isKilled) {
-			this.addScore(targetId, 0, 1, 0);
-			this.events.add(new MatchEvent(MatchEvent.Type.KILLED, targetId, shooterId));
-			this.groundItems.addLoot(target);
+			this.addDeath(targetId, shooterId);
 		}
+	}
+
+	// killerId: the same one if nobody else killed it
+	private void addDeath(int id, int killerId) {
+		this.addScore(id, 0, 1, 0);
+		this.events.add(new MatchEvent(MatchEvent.Type.KILLED, id, killerId));
+		this.groundItems.addLoot(this.players.get(id));
 	}
 
 	private void addScore(int id, int kills, int deaths, int damage) {
@@ -206,8 +215,8 @@ public class Match {
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
 			Player other = entry.getValue();
 			LifeState life = other.getLife();
-			if(entry.getKey() != id && !life.isDead() && sight.sees(other)) {
-				others.put(entry.getKey(), new Snapshot.Position(other.getX(), other.getY(), other.getAngle(), other.isShownInvulnerable(), life.isUnbreakable(), life.spawnNumber, other.getShownEffect()));
+			if(entry.getKey() != id && !life.isDead() && (sight.sees(other) || other.isHighlighted() && !viewer.getLife().isDead())) {
+				others.put(entry.getKey(), new Snapshot.Position(other.getX(), other.getY(), other.getAngle(), other.isShownInvulnerable(), life.isUnbreakable(), life.spawnNumber, other.getShownEffect(), other.isHighlighted()));
 			}
 		}
 		List<Shot> shots = new ArrayList<Shot>();

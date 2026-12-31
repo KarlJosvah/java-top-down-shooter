@@ -138,13 +138,13 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Select with G, middle mouse or 1–6; throw with left mouse
 - [ ] Red throw line, maximum range per item, landing circle with wave animation
 - [ ] Ricochet: aim line with one fading reflection, bounce limit, proximity trigger and arming delay
-- [x] Add the instant bonuses to the drop tables
-- [ ] Add the throwables, the maluses and the throwable bonuses to the drop tables
+- [x] Add the instant bonuses and maluses to the drop tables
+- [ ] Add the throwables, and the throwable bonuses and maluses to the drop tables
 - [ ] Visuals: diamonds, icons (circled for throwable bonuses / maluses), balls in flight and area circles
 - [ ] Grenade, flashbang with tone, ricochet projectile, proximity mine
 - [x] One shared system for timed effects
-- [x] Instant bonuses
-- [ ] Maluses, and throwable bonuses and maluses with areas of effect
+- [x] Instant bonuses and maluses
+- [ ] Throwable bonuses and maluses with areas of effect
 - [x] Bullet speed bonus (percentage from config, pink double up-arrow)
 - [x] Invulnerability: no damage, no guns, white hexagon, translucent player with white outline
 - [ ] No throwing during the invulnerability

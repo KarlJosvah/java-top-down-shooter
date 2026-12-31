@@ -2,7 +2,7 @@ package game;
 
 import config.EffectType;
 
-// A bonus that works at once for the player who walks on it
+// A bonus or malus that works at once for the player who walks on it
 // TODO Phase 6: also those that are stored, to throw them
 public class GroundEffect extends GroundItem {
 	public final EffectType type;
