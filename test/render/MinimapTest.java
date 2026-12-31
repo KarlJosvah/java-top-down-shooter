@@ -1,5 +1,6 @@
 package render;
 
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
 
 import java.awt.Color;
@@ -9,8 +10,13 @@ import java.awt.image.BufferedImage;
 
 import org.junit.Test;
 
+import config.MatchConfig;
+
 import game.GridMap;
+import game.MapFile;
 import game.FieldOfView;
+
+import net.TrainingClient;
 
 public class MinimapTest {
 	// 20 x 10 tiles of 40 pixels, with only the walls around, and a destructible
@@ -26,6 +32,26 @@ public class MinimapTest {
 		assertEquals(8, minimap.getScale(160));
 		assertEquals(7, minimap.getScale(159));
 		assertEquals(1, minimap.getScale(5));
+	}
+
+	@Test
+	public void equipmentAreaIsShown() throws Exception {
+		MatchConfig config = new MatchConfig();
+		GridMap training = new TrainingClient(config, MapFile.load(config), 1, "Bob", 0).getMatch().getMap();
+		BufferedImage image = new BufferedImage(training.getWidth(), training.getHeight(), BufferedImage.TYPE_INT_RGB);
+		Graphics2D g = image.createGraphics();
+		// The player and its view are in the top left corner
+		new Minimap(training).render(g, 0, 0, 1, new FieldOfView(training, 60, 60, Math.PI, 60, 40), 60, 60, Color.RED);
+		g.dispose();
+		int nbTiles = 0;
+		for(int x = 0; x < training.getWidth(); x++) {
+			for(int y = 0; y < training.getHeight(); y++) {
+				boolean isShown = image.getRGB(x, y) == new Color(46, 160, 140).getRGB();
+				assertEquals(training.isEquipment(x, y), isShown);
+				nbTiles += isShown ? 1 : 0;
+			}
+		}
+		assertTrue(nbTiles > 0);
 	}
 
 	@Test

@@ -465,6 +465,7 @@ Pixel-style display matching the grid. It shows **only**:
 - Walls
 - The player's position
 - The player's FOV
+- The equipment area of the training ground, in the same color as on the ground (see 2.4)
 
 Each tile is a square of whole pixels, bigger on a bigger screen. The counters and the timer have the same width. A dead player does not see the minimap.
 

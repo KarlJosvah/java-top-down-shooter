@@ -9,25 +9,28 @@ import java.awt.image.BufferedImage;
 import game.GridMap;
 import game.FieldOfView;
 
-// The whole map with one small square per tile: only the walls, the player and what it can see
+// The whole map with one small square per tile: only the walls, the equipment area, the player and what it can see
 public class Minimap {
 	private static final Color BACKGROUND_COLOR = new Color(0, 0, 0, 160);
 	private static final Color WALL_COLOR = new Color(190, 190, 190);
+	// Same color as on the ground, but not translucent
+	private static final Color EQUIPMENT_COLOR = new Color(46, 160, 140);
 	private static final Color VIEW_COLOR = new Color(255, 255, 255, 80);
 	private static final int MIN_PLAYER_SIZE = 5;
 
 	private final GridMap map;
 	// One pixel per tile
-	private final BufferedImage walls;
+	private final BufferedImage ground;
 	private final BufferedImage view;
 
 	public Minimap(GridMap map) {
 		this.map = map;
-		this.walls = new BufferedImage(map.getWidth(), map.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		this.ground = new BufferedImage(map.getWidth(), map.getHeight(), BufferedImage.TYPE_INT_ARGB);
 		this.view = new BufferedImage(map.getWidth(), map.getHeight(), BufferedImage.TYPE_INT_ARGB);
 		for(int x = 0; x < map.getWidth(); x++) {
 			for(int y = 0; y < map.getHeight(); y++) {
-				this.walls.setRGB(x, y, (map.isWall(x, y) ? Minimap.WALL_COLOR : Minimap.BACKGROUND_COLOR).getRGB());
+				Color floorColor = map.isEquipment(x, y) ? Minimap.EQUIPMENT_COLOR : Minimap.BACKGROUND_COLOR;
+				this.ground.setRGB(x, y, (map.isWall(x, y) ? Minimap.WALL_COLOR : floorColor).getRGB());
 			}
 		}
 	}
@@ -44,7 +47,7 @@ public class Minimap {
 		int width = this.map.getWidth() * scale;
 		int height = this.map.getHeight() * scale;
 		this.updateView(seen);
-		g.drawImage(this.walls, left, top, width, height, null);
+		g.drawImage(this.ground, left, top, width, height, null);
 		g.drawImage(this.view, left, top, width, height, null);
 		int size = Math.max(Minimap.MIN_PLAYER_SIZE, scale);
 		int playerX = left + (int) Math.floor(x / this.map.getTileSize() * scale) - size / 2;
