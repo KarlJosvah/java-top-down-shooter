@@ -35,6 +35,7 @@ public class Match {
 	private final SpawnFinder spawnFinder;
 	private final Destructibles destructibles;
 	private final GroundItems groundItems;
+	private final Targets targets;
 	// By player id
 	private final Map<Integer, Player> players = new LinkedHashMap<Integer, Player>();
 	private final List<Bullet> bullets = new ArrayList<Bullet>();
@@ -55,7 +56,7 @@ public class Match {
 		this(config, MapGenerator.generate(config, size, seed), null, seed);
 	}
 
-	// Always the same map, without destructibles
+	// Always the same map, with targets and without destructibles
 	public static Match createTraining(MatchConfig config, MapFile file, long seed) {
 		return new Match(config, file.createMap(config.tileSize.get()), file, seed);
 	}
@@ -68,6 +69,7 @@ public class Match {
 		this.spawnFinder = file == null ? new SpawnFinder(map, this.random) : new SpawnFinder(map, this.random, file.getTiles(MapFile.SPAWN));
 		this.destructibles = new Destructibles(config, map, new Random(seed + 1), file == null);
 		this.groundItems = new GroundItems(config, new Random(seed + 2));
+		this.targets = file == null ? new Targets() : new Targets(config, map, file, new Random(seed + 3));
 		this.damageNumbers = new DamageNumbers(config, this.map, this.players);
 	}
 
@@ -143,12 +145,13 @@ public class Match {
 	// Everything else than the players, called once per tick
 	public void tick() {
 		this.tick++;
+		this.targets.getAll().forEach(target -> target.tick(Match.TICK_SECOND));
 		for(Bullet bullet: this.bullets) {
 			bullet.tick(Match.TICK_SECOND);
 			this.checkHit(bullet);
 		}
 		this.bullets.removeIf(Bullet::isStopped);
-		this.projectiles.tick(Match.TICK_SECOND, this.players).forEach(this::explode);
+		this.projectiles.tick(Match.TICK_SECOND, this.getBodies()).forEach(this::explode);
 		this.projectiles.getAreas().forEach(this::spread);
 		this.groundItems.tick(Match.TICK_SECOND, this.players.values());
 		this.destructibles.tick(Match.TICK_SECOND, this.players.values(), this.groundItems, this.projectiles);
@@ -161,8 +164,22 @@ public class Match {
 				this.events.add(new MatchEvent(MatchEvent.Type.RESPAWNED, entry.getKey(), 0));
 			}
 		}
+		this.targets.getAll().forEach(this::tickTargetEffects);
 		this.lastBullets.removeIf(this::isOld);
 		this.lastHits.removeIf(hit -> this.tick - hit.tick > Match.REPEAT_TICKS);
+	}
+
+	// The players and the targets, by number
+	private Map<Integer, Body> getBodies() {
+		Map<Integer, Body> result = new LinkedHashMap<Integer, Body>(this.players);
+		this.targets.getAll().forEach(target -> result.put(target.getId(), target));
+		return result;
+	}
+
+	private void tickTargetEffects(Target target) {
+		boolean isPoisoned = target.isPoisoned();
+		int takenDamage = target.tickEffects(Match.TICK_SECOND);
+		this.damageNumbers.addPoison(target.getId(), target, isPoisoned ? target.getPoisonerId() : 0, this.tick, takenDamage, false);
 	}
 
 	// Who threw it gets the damage and the kill. Nobody for the one that was on the ground.
@@ -176,7 +193,7 @@ public class Match {
 		if(poisonerId != id) {
 			this.addScore(poisonerId, isKilled ? 1 : 0, 0, takenDamage);
 		}
-		this.damageNumbers.addPoison(id, isPoisoned && poisonerId != id ? poisonerId : 0, this.tick, takenDamage, wasHighlighted);
+		this.damageNumbers.addPoison(id, player, isPoisoned && poisonerId != id ? poisonerId : 0, this.tick, takenDamage, wasHighlighted);
 		if(isKilled) {
 			this.addDeath(id, poisonerId);
 		}
@@ -191,6 +208,11 @@ public class Match {
 				entry.getValue().start(type, area.getThrowerId());
 			}
 		}
+		for(Target target: this.targets.getAll()) {
+			if(area.affects(target.getId(), target, this.config.getEffect(type).areaRadius.get())) {
+				target.start(type, area.getThrowerId());
+			}
+		}
 	}
 
 	// True if it has stopped for a while
@@ -199,14 +221,14 @@ public class Match {
 		return age > Match.REPEAT_TICKS && bullet.isStopped() && bullet.getDistanceAt(age - Match.REPEAT_TICKS) >= bullet.getDistanceAt(age);
 	}
 
-	// Only the first player or destructible on the way. The dead ones are not there anymore.
+	// Only the first player, target or destructible on the way. The dead ones are not there anymore.
 	private void checkHit(Bullet bullet) {
 		Shot shot = bullet.getShot();
 		int targetId = 0;
 		double hitDistance = Double.POSITIVE_INFINITY;
-		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
-			Player target = entry.getValue();
-			if(target.getLife().isDead()) {
+		for(Map.Entry<Integer, Body> entry: this.getBodies().entrySet()) {
+			Body target = entry.getValue();
+			if(!target.isTouchable()) {
 				continue;
 			}
 			double distance = bullet.getHitDistance(target.getX(), target.getY(), target.getRadius());
@@ -251,6 +273,12 @@ public class Match {
 				this.hit(entry.getKey(), projectile.getThrowerId(), projectile.getState().inputNumber, damage, knockback, Math.atan2(target.getY() - projectile.getY(), target.getX() - projectile.getX()));
 			}
 		}
+		for(Target target: this.targets.getAll()) {
+			int damage = (int) Math.round(settings.damage.get() * Match.getBlastStrength(settings, projectile.getDistance(target)));
+			if(damage > 0 && target.isTouchable() && projectile.blasts(target.getX(), target.getY())) {
+				this.hitTarget(target, projectile.getThrowerId(), projectile.getState().inputNumber, damage);
+			}
+		}
 		int size = this.map.getTileSize();
 		// All of them first: the one that this blast destroys still protects those behind it
 		Map<DestructibleState, Integer> damages = new LinkedHashMap<DestructibleState, Integer>();
@@ -292,6 +320,10 @@ public class Match {
 
 	// The shooter may have left the match, or be the target itself. inputNumber: of the shot or the throw
 	void hit(int targetId, int shooterId, int inputNumber, int damage, double knockback, double angle) {
+		if(this.targets.get(targetId) != null) {
+			this.hitTarget(this.targets.get(targetId), shooterId, inputNumber, damage);
+			return;
+		}
 		Player target = this.players.get(targetId);
 		int oldTotal = target.getLife().getTotal();
 		boolean wasHighlighted = target.isHighlighted();
@@ -302,11 +334,17 @@ public class Match {
 		}
 		// Not for a flashbang
 		if(damage > 0) {
-			this.damageNumbers.add(shooterId, inputNumber, targetId, this.tick, takenDamage, wasHighlighted);
+			this.damageNumbers.add(shooterId, inputNumber, targetId, target, this.tick, takenDamage, wasHighlighted);
 		}
 		if(isKilled) {
 			this.addDeath(targetId, shooterId);
 		}
+	}
+
+	// It is not pushed, and it does not count in the scores
+	private void hitTarget(Target target, int shooterId, int inputNumber, int damage) {
+		int takenDamage = target.takeDamage(damage);
+		this.damageNumbers.add(shooterId, inputNumber, target.getId(), target, this.tick, takenDamage, false);
 	}
 
 	// killerId: the same one if nobody else killed it
@@ -366,6 +404,19 @@ public class Match {
 		List<ProjectileState> projectiles = this.projectiles.getAll();
 		projectiles.removeIf(projectile -> projectile.throwerId != id && !sight.sees(projectile.x, projectile.y, this.getShownSize(projectile)));
 		return new Snapshot(this.tick, lastInput, viewer.getState(), others, Match.getLast(shots, Match.MAX_SHOTS), Match.getLast(hits, Match.MAX_HITS), items, projectiles);
+	}
+
+	// Same, for the targets of the training ground
+	public List<TargetState> createTargetStates(int id) {
+		Player viewer = this.players.get(id);
+		Sight sight = new Sight(this.config, this.map, viewer, viewer.getAngle());
+		List<TargetState> result = new ArrayList<TargetState>();
+		for(Target target: this.targets.getAll()) {
+			if(target.isTouchable() && sight.sees(target)) {
+				result.add(target.getState());
+			}
+		}
+		return result;
 	}
 
 	private double getShownSize(ProjectileState projectile) {
@@ -433,6 +484,10 @@ public class Match {
 	// Everywhere on the map
 	GroundItems getGroundItems() {
 		return this.groundItems;
+	}
+
+	Targets getTargets() {
+		return this.targets;
 	}
 
 	Projectiles getProjectiles() {

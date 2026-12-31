@@ -25,6 +25,7 @@ class DamageNumbers {
 	private final GridMap map;
 	// By player id
 	private final Map<Integer, Player> players;
+	// By player or target
 	private final Map<Integer, Poison> poisons = new HashMap<Integer, Poison>();
 	private final ArrayDeque<DamageNumber> numbers = new ArrayDeque<DamageNumber>();
 
@@ -38,9 +39,8 @@ class DamageNumbers {
 // ======================================================================================================================================================
 
 	// inputNumber: see DamageNumber. wasHighlighted: before the hit, because a dead player is not anymore
-	void add(int attackerId, int inputNumber, int targetId, int tick, int damage, boolean wasHighlighted) {
+	void add(int attackerId, int inputNumber, int targetId, Body target, int tick, int damage, boolean wasHighlighted) {
 		Player attacker = this.players.get(attackerId);
-		Player target = this.players.get(targetId);
 		if(!this.config.damageNumbers.get() || attackerId == targetId || attacker == null || !this.isSeen(attacker, target, wasHighlighted)) {
 			return;
 		}
@@ -54,21 +54,21 @@ class DamageNumbers {
 	}
 
 	// Else the damage of a blast behind a wall would tell that someone is there
-	private boolean isSeen(Player attacker, Player target, boolean isHighlighted) {
+	private boolean isSeen(Player attacker, Body target, boolean isHighlighted) {
 		if(!this.config.damageNumbersOnlyInView.get()) {
 			return true;
 		}
 		return isHighlighted && !attacker.isBlind() || new Sight(this.config, this.map, attacker, attacker.getAngle()).sees(target);
 	}
 
-	// Once per tick for each player. poisonerId: 0 without any poison from someone else, damage: during this tick
-	void addPoison(int targetId, int poisonerId, int tick, int damage, boolean wasHighlighted) {
+	// Once per tick for each player and target. poisonerId: 0 without any poison from someone else, damage: during this tick
+	void addPoison(int targetId, Body target, int poisonerId, int tick, int damage, boolean wasHighlighted) {
 		Poison poison = this.poisons.get(targetId);
 		if(poison != null && poison.poisonerId != poisonerId) {
 			// The end is shorter than the others
 			this.poisons.remove(targetId);
 			if(poison.damage > 0) {
-				this.add(poison.poisonerId, 0, targetId, tick, poison.damage, wasHighlighted);
+				this.add(poison.poisonerId, 0, targetId, target, tick, poison.damage, wasHighlighted);
 			}
 			poison = null;
 		}
@@ -81,9 +81,9 @@ class DamageNumbers {
 		}
 		poison.seconds += Match.TICK_SECOND;
 		poison.damage += damage;
-		if(poison.seconds >= this.config.poisonNumberInterval.get() - DamageNumbers.EPSILON || this.players.get(targetId).getLife().isDead()) {
+		if(poison.seconds >= this.config.poisonNumberInterval.get() - DamageNumbers.EPSILON || !target.isTouchable()) {
 			this.poisons.remove(targetId);
-			this.add(poisonerId, 0, targetId, tick, poison.damage, wasHighlighted);
+			this.add(poisonerId, 0, targetId, target, tick, poison.damage, wasHighlighted);
 		}
 	}
 

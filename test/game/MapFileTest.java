@@ -16,6 +16,7 @@ import java.awt.geom.Point2D;
 import org.junit.Test;
 
 import config.MatchConfig;
+import config.TargetType;
 
 public class MapFileTest {
 	private static MapFile read(String... lines) throws IOException {
@@ -103,8 +104,8 @@ public class MapFileTest {
 		assertTrue("" + density, density > 1 && density < config.wallDensity.get());
 		assertTrue(!file.getTiles(MapFile.EQUIPMENT).isEmpty());
 		// Every behavior is there
-		for(char target: MapFile.TARGETS.toCharArray()) {
-			assertTrue("" + target, !file.getTiles(target).isEmpty());
+		for(TargetType type: TargetType.values()) {
+			assertTrue("" + type, !file.getTiles(type.getCharacter()).isEmpty());
 		}
 	}
 

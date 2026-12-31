@@ -15,8 +15,8 @@ class Projectiles {
 		this.projectiles.add(projectile);
 	}
 
-	// Returns those that explode now
-	List<Projectile> tick(double elapsedSecond, Map<Integer, Player> players) {
+	// Returns those that explode now. bodies: the players and the targets, by number
+	List<Projectile> tick(double elapsedSecond, Map<Integer, Body> bodies) {
 		List<Projectile> result = new ArrayList<Projectile>();
 		Iterator<Projectile> iterator = this.projectiles.iterator();
 		while(iterator.hasNext()) {
@@ -29,7 +29,7 @@ class Projectiles {
 				continue;
 			}
 			ThrowableType type = projectile.getSettings().type;
-			boolean isTriggered = players.entrySet().stream().anyMatch(entry -> projectile.isTriggeredBy(entry.getKey(), entry.getValue())) || Projectile.isBouncing(type) && projectile.isStopped();
+			boolean isTriggered = bodies.entrySet().stream().anyMatch(entry -> projectile.isTriggeredBy(entry.getKey(), entry.getValue())) || Projectile.isBouncing(type) && projectile.isStopped();
 			if(isTriggered || projectile.isOld()) {
 				iterator.remove();
 				// An old mine only disappears

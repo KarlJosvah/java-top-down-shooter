@@ -60,7 +60,7 @@ public class LobbyState extends MenuState {
 		MatchConfig matchConfig = this.stateHandler.getMatchConfig();
 		PlayerConfig config = this.stateHandler.getPlayerConfig();
 		try {
-			MapFile map = MapFile.load(matchConfig.trainingMap.get());
+			MapFile map = MapFile.load(matchConfig);
 			this.changeState(new MatchState(new Session(null, new TrainingClient(matchConfig, map, new Random().nextLong(), config.name.get(), config.getColorValue()))));
 		} catch(IOException e) {
 			LOGGER.warning("Could not start the training ground: " + e);

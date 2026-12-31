@@ -201,10 +201,10 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Equipment area: visible on the ground, with its prompt
 - [x] The bag also works in the training ground
 - [x] Equipment panel on the right side of the bag, with every item of the game, to drag into the slots
-- [ ] Targets placed by the map file, with one color per behavior: still, defined movement, random movement, show / hide. Refuse a map where a circle touches a wall
-- [ ] HP bar of the targets, which break and come back after a delay
-- [ ] Make guns, blasts, the ricochet, mines, slow motion, freeze and poison work on the targets
-- [ ] Unit tests for the map file, the bag actions, the equipment area and the targets
+- [x] Targets placed by the map file, with one color per behavior: still, defined movement, random movement, show / hide. Refuse a map where a circle touches a wall
+- [x] HP bar of the targets, which break and come back after a delay
+- [x] Make guns, blasts, the ricochet, mines, slow motion, freeze and poison work on the targets
+- [x] Unit tests for the map file, the bag actions, the equipment area and the targets
 
 **Done when:** a player can enter the training ground from the menu, take any equipment and try it on every kind of target, and the bag and the damage numbers work the same way in a match between two computers.
 

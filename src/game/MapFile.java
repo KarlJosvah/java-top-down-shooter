@@ -11,14 +11,15 @@ import java.util.ArrayDeque;
 
 import tools.AssetsLoader;
 
+import config.MatchConfig;
+import config.TargetType;
+
 // A map that is not generated: a text file with one character for each tile. A wrong file is refused.
 public class MapFile {
 	static final char WALL = '#';
 	static final char FLOOR = '.';
 	static final char SPAWN = 'S';
 	static final char EQUIPMENT = 'E';
-	// The targets of the training ground: one for each behavior
-	static final String TARGETS = "T-|ORH";
 
 	// In tiles. The biggest is the same as for the generated maps
 	static final int MIN_SIZE = 5;
@@ -44,8 +45,15 @@ public class MapFile {
 		this.checkPaths();
 	}
 
+	// The one of the training ground, for these settings
+	public static MapFile load(MatchConfig config) throws IOException {
+		MapFile result = MapFile.load(config.trainingMap.get());
+		result.checkCircles(config);
+		return result;
+	}
+
 	// name: without the folder and the extension
-	public static MapFile load(String name) throws IOException {
+	static MapFile load(String name) throws IOException {
 		try {
 			return new MapFile(name, AssetsLoader.loadMap(name + ".txt"));
 		} catch(FileNotFoundException e) {
@@ -79,7 +87,10 @@ public class MapFile {
 	}
 
 	private void checkTiles() throws IOException {
-		String known = "" + MapFile.WALL + MapFile.FLOOR + MapFile.SPAWN + MapFile.EQUIPMENT + MapFile.TARGETS;
+		String known = "" + MapFile.WALL + MapFile.FLOOR + MapFile.SPAWN + MapFile.EQUIPMENT;
+		for(TargetType type: TargetType.values()) {
+			known += type.getCharacter();
+		}
 		for(int y = 0; y < this.getHeight(); y++) {
 			for(int x = 0; x < this.getWidth(); x++) {
 				boolean isBorder = x == 0 || y == 0 || x == this.getWidth() - 1 || y == this.getHeight() - 1;
@@ -105,6 +116,30 @@ public class MapFile {
 				if(!this.isWall(x, y) && !isReachedWide[x][y]) {
 					throw this.createError(x, y, "the way to this tile is less than 2 tiles wide");
 				}
+			}
+		}
+	}
+
+	// A target that moves in a circle never turns back: nothing must be on its way
+	void checkCircles(MatchConfig config) throws IOException {
+		int size = config.tileSize.get();
+		double radius = config.targetCircleRadius.get();
+		double targetRadius = config.collisionSize.get() / 2.0;
+		for(Point target: this.getTiles(TargetType.CIRCLE.getCharacter())) {
+			for(Point wall: this.getTiles(MapFile.WALL)) {
+				// From the center of the circle to the center of the wall, then to its closest and farthest points
+				double x = Math.abs(wall.x - target.x) * size;
+				double y = Math.abs(wall.y - target.y) * size;
+				double closest = Math.hypot(Math.max(0, x - size / 2.0), Math.max(0, y - size / 2.0));
+				double farthest = Math.hypot(x + size / 2.0, y + size / 2.0);
+				if(closest < radius + targetRadius && farthest > radius - targetRadius) {
+					throw this.createError(target.x, target.y, "the circle of this target touches a wall");
+				}
+			}
+			// Larger than the map
+			double border = (Math.min(Math.min(target.x, this.getWidth() - 1 - target.x), Math.min(target.y, this.getHeight() - 1 - target.y)) + 0.5) * size;
+			if(radius > border) {
+				throw this.createError(target.x, target.y, "the circle of this target goes out of the map");
 			}
 		}
 	}

@@ -44,7 +44,7 @@ class Sight {
 
 // ======================================================================================================================================================
 
-	boolean sees(Player other) {
+	boolean sees(Body other) {
 		return this.sees(other.getX(), other.getY(), other.getRadius() * 2);
 	}
 

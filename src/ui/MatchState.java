@@ -31,6 +31,7 @@ import game.GroundPickup;
 import game.GroundEffect;
 import game.EffectsState;
 import game.EquipmentItem;
+import game.TargetState;
 import game.GroundAccessory;
 import game.GunSlotsState;
 import game.LifeState;
@@ -67,6 +68,7 @@ import render.PickupRenderer;
 import render.EffectRenderer;
 import render.AccessoryRenderer;
 import render.PlayerRenderer;
+import render.TargetRenderer;
 import render.ThrowableRenderer;
 
 import root.gamestate.GameState;
@@ -628,6 +630,10 @@ public class MatchState extends GameState {
 		// A mine that waits looks like the one to pick up, but with a red dot
 		for(ProjectileView projectile: this.match.getProjectiles()) {
 			this.renderProjectile(g, projectile, tickProgress);
+		}
+		MatchConfig config = this.match.getConfig();
+		for(TargetState target: this.match.getTargets()) {
+			TargetRenderer.render(g, target, Function.getColorFromHex(config.getTargetColor(target.type)), config.targetHp.get(), tickProgress);
 		}
 		// Under the players: a bullet starts at the center of its shooter
 		for(MatchView.BulletView bullet: this.match.getBullets()) {

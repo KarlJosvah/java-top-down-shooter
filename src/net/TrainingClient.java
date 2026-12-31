@@ -65,6 +65,7 @@ public class TrainingClient implements MatchClient {
 		this.view.addSnapshot(snapshot);
 		this.view.addProjectiles(snapshot.getTick(), snapshot.getProjectiles());
 		this.view.setGroundItems(snapshot.getGroundItems());
+		this.view.setTargets(this.match.createTargetStates(TrainingClient.PLAYER_ID));
 	}
 
 	private void tellEvents() {

@@ -8,7 +8,7 @@ import config.GunSettings;
 import config.AccessoryType;
 
 // Position in world pixels. For the walls and the destructibles, a player is a circle: turning never gets it stuck.
-public class Player {
+public class Player implements Body {
 	// Differences smaller than this are only rounding errors
 	private static final double EPSILON = 1E-9;
 	private static final int MAX_PUSHES = 8;
@@ -369,10 +369,12 @@ public class Player {
 
 // ======================================================================================================================================================
 
+	@Override
 	public double getX() {
 		return this.x;
 	}
 
+	@Override
 	public double getY() {
 		return this.y;
 	}
@@ -386,8 +388,20 @@ public class Player {
 		return this.oldY + (this.y - this.oldY) * tickProgress;
 	}
 
+	@Override
 	public double getRadius() {
 		return this.radius;
+	}
+
+	@Override
+	public boolean isTouchable() {
+		return !this.life.getState().isDead();
+	}
+
+	// Not just after a spawn
+	@Override
+	public boolean canGetEffects() {
+		return this.isTouchable() && !this.life.getState().isImmune();
 	}
 
 	// Dodges that can be used now

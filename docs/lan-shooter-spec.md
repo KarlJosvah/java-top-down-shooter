@@ -83,7 +83,8 @@ A place to try the equipment alone, chosen in the lobby menu.
 - Each hit shows its damage as a number, as in every game (see 5.5).
 - At 0 HP, a target breaks. It comes back at its first place after 3 seconds, with all its HP.
 - Guns, blasts, the ricochet, mines, slow motion, freeze and poison work on them as on a player. Hits do not push them. The other effects and the flashbang do nothing.
-- While a purple target is hidden, nothing can hit it and bullets pass through. It fades for a short moment before it disappears.
+- An outline shows the last malus on a target, as on a player.
+- While a purple target is hidden, nothing can hit it, the poison takes nothing and bullets pass through. It fades for a short moment before it disappears.
 - They follow the field of view like enemies: hidden behind walls and outside the cone.
 - They do not attack, do not block the player, and do not count as kills.
 
@@ -132,7 +133,7 @@ A tiny example (the real one is 80 × 60 tiles, like a large generated map):
 
 - All the lines have the same length, and the border is made only of walls.
 - There is at least one `S`, and every floor tile can be reached. As on the generated maps, gaps between walls are at least 2 tiles wide.
-- The circle of an `O` target must not touch a wall.
+- The circle of an `O` target must not touch a wall. It depends on the circle radius of the config (`training`).
 - A wrong file is refused, with a message that gives the line and the problem. The training ground then does not start, and the lobby shows this message.
 
 ## 4. Player

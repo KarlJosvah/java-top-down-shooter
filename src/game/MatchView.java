@@ -76,6 +76,7 @@ public class MatchView {
 	// From the oldest to the newest
 	private final ArrayDeque<DamageNumber> damages = new ArrayDeque<DamageNumber>();
 	private List<GroundItem> groundItems = Collections.emptyList();
+	private List<TargetState> targets = Collections.emptyList();
 	// Id of the near gun that the player chose, or 0 for the closest one
 	private int chosenGun = 0;
 	private int lastTick = -1;
@@ -327,6 +328,16 @@ public class MatchView {
 	// Replaces all of them
 	public void setGroundItems(List<GroundItem> items) {
 		this.groundItems = items;
+	}
+
+	// Only on the training ground, at each tick
+	public void setTargets(List<TargetState> targets) {
+		this.targets = targets;
+	}
+
+	// Those in view
+	public List<TargetState> getTargets() {
+		return Collections.unmodifiableList(this.targets);
 	}
 
 	// Those in view, and the near guns

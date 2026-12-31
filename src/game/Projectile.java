@@ -35,8 +35,8 @@ public class Projectile {
 	// Seconds after the throw. For an area: since it landed
 	private final Setting<Double> duration;
 	private final GridMap map;
-	// Only for an area on the host: the players who already have its effect
-	private final Set<Integer> affectedPlayers = new HashSet<Integer>();
+	// Only for an area on the host: the players and targets that already have its effect
+	private final Set<Integer> affectedBodies = new HashSet<Integer>();
 
 	private double x;
 	private double y;
@@ -185,32 +185,32 @@ public class Projectile {
 		return this.settings != null && Projectile.isBouncing(this.settings.type);
 	}
 
-	// Only the host calls it, for an area of this radius. True if the effect starts for this player: once for each of them, but not just after a spawn
-	boolean affects(int playerId, Player player, double radius) {
-		boolean isInside = this.getDistance(player) <= radius && (this.config.areasThroughWalls.get() || this.reaches(player.getX(), player.getY(), false));
-		return this.isArea() && isInside && !player.getLife().isDead() && !player.getLife().isImmune() && this.affectedPlayers.add(playerId);
+	// Only the host calls it, for an area of this radius. True if the effect starts for this player or target: once for each of them
+	boolean affects(int id, Body body, double radius) {
+		boolean isInside = this.getDistance(body) <= radius && (this.config.areasThroughWalls.get() || this.reaches(body.getX(), body.getY(), false));
+		return this.isArea() && isInside && body.canGetEffects() && this.affectedBodies.add(id);
 	}
 
 	boolean isArea() {
 		return this.effect != null && this.isStopped;
 	}
 
-	// Only the host calls it. True if this player makes it explode
-	boolean isTriggeredBy(int playerId, Player player) {
-		if(playerId == this.throwerId && !this.config.triggeredByThrower.get()) {
+	// Only the host calls it. True if this player or target makes it explode
+	boolean isTriggeredBy(int id, Body body) {
+		if(id == this.throwerId && !this.config.triggeredByThrower.get()) {
 			return false;
 		}
-		if(this.settings == null || this.settings.triggerDistance == null || player.getLife().isDead() || this.age < this.settings.armingDelay.get() || !this.isStopped && !this.isBouncing()) {
+		if(this.settings == null || this.settings.triggerDistance == null || !body.isTouchable() || this.age < this.settings.armingDelay.get() || !this.isStopped && !this.isBouncing()) {
 			return false;
 		}
-		return this.getDistance(player) <= this.settings.triggerDistance.get() && this.reaches(player.getX(), player.getY(), false);
+		return this.getDistance(body) <= this.settings.triggerDistance.get() && this.reaches(body.getX(), body.getY(), false);
 	}
 
 // ======================================================================================================================================================
 
-	// To the border of the player, 0 if it is under it
-	double getDistance(Player player) {
-		return Math.max(0, Math.hypot(player.getX() - this.x, player.getY() - this.y) - player.getRadius());
+	// To the border of a player or target, 0 if it is under it
+	double getDistance(Body body) {
+		return Math.max(0, Math.hypot(body.getX() - this.x, body.getY() - this.y) - body.getRadius());
 	}
 
 	// At the end of its time

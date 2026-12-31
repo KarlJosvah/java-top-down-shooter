@@ -24,7 +24,7 @@ public class TrainingClientTest {
 
 	public TrainingClientTest() throws Exception {
 		this.config.save(this.config.respawnDelay, 0.5);
-		this.client = new TrainingClient(this.config, MapFile.load("training-ground"), 1, "Bob", 0x3DDC84);
+		this.client = new TrainingClient(this.config, MapFile.load(this.config), 1, "Bob", 0x3DDC84);
 	}
 
 	private void play(int nbTicks, PlayerInput input) {

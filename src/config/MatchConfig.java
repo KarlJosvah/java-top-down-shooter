@@ -169,6 +169,20 @@ public class MatchConfig extends Config {
 	public final Setting<Double> deathRecentHitWindow = this.addDouble("death.recent-hit-window", 5, 0, 60, "A menu respawn counts as a death this many seconds after a hit");
 
 	public final Setting<String> trainingMap = this.addText("training.map", "training-ground", text -> text.matches("[A-Za-z0-9_-]+"), "Name of the map of the training ground, a file of assets/maps without .txt");
+	public final Setting<Integer> targetHp = this.addInt("training.target-hp", 200, 1, 10000, "HP of a target");
+	public final Setting<Double> targetReturnDelay = this.addDouble("training.target-return-delay", 3, 0.1, 600, "Seconds before a broken target comes back");
+	public final Setting<Double> targetSpeed = this.addDouble("training.target-speed", 150, 0, 2000, "Speed of the targets that move, in pixels per second");
+	public final Setting<Double> targetCircleRadius = this.addDouble("training.target-circle-radius", 80, 10, 2000, "Radius of the way of a target that moves in a circle, in pixels");
+	public final Setting<Double> targetTurnMin = this.addDouble("training.target-turn-interval-min", 0.5, 0.05, 600, "Minimum seconds between two directions of a target that moves at random");
+	public final Setting<Double> targetTurnMax = this.addDouble("training.target-turn-interval-max", 2, 0.05, 600, "Maximum seconds between two directions of a target that moves at random");
+	public final Setting<Double> targetShownDuration = this.addDouble("training.target-shown-duration", 3, 0.1, 600, "Seconds that a target that hides can be seen, with its fade");
+	public final Setting<Double> targetHiddenDuration = this.addDouble("training.target-hidden-duration", 2, 0, 600, "Seconds that it is hidden");
+	public final Setting<Double> targetFadeDuration = this.addDouble("training.target-fade-duration", 0.5, 0, 600, "Seconds that it takes to fade out before it is hidden");
+	public final Setting<Boolean> targetsTakeMaluses = this.addBoolean("training.targets-take-maluses", true, "Slow motion, freeze and poison work on the targets");
+	private final Setting<String> targetStillColor = this.addTargetColor("still", "#F2F2F2");
+	private final Setting<String> targetMovingColor = this.addTargetColor("moving", "#3D8BFF");
+	private final Setting<String> targetRandomColor = this.addTargetColor("random", "#FF8A2B");
+	private final Setting<String> targetHidingColor = this.addTargetColor("hiding", "#9B5CFF");
 
 	public final Setting<Integer> networkPort = this.addInt("network.port", 46250, 1024, 65000, "Port of the server, or one of the 9 next ones if it is used. Must be the same for all the players.");
 	public final Setting<Boolean> onlyThisComputer = this.addBoolean("network.only-this-computer", false, "To try several windows on one computer: the other ones are ignored");
@@ -190,6 +204,10 @@ public class MatchConfig extends Config {
 
 	public MatchConfig() {
 		super("Match rules. When you host a game, they apply to every player.");
+	}
+
+	private Setting<String> addTargetColor(String behavior, String color) {
+		return this.addText("training.target-" + behavior + "-color", color, text -> text.matches("#[0-9a-fA-F]{6}"), "Color of the targets with this behavior, like " + color);
 	}
 
 	private GunSettings addGun(GunSettings gun) {
@@ -218,6 +236,20 @@ public class MatchConfig extends Config {
 
 	public ThrowableSettings getThrowable(ThrowableType type) {
 		return this.throwables.get(type);
+	}
+
+	// Like #F2F2F2
+	public String getTargetColor(TargetType type) {
+		switch(type) {
+			case STILL:
+				return this.targetStillColor.get();
+			case RANDOM:
+				return this.targetRandomColor.get();
+			case HIDING:
+				return this.targetHidingColor.get();
+			default:
+				return this.targetMovingColor.get();
+		}
 	}
 
 	public EffectSettings getEffect(EffectType type) {
@@ -267,5 +299,6 @@ public class MatchConfig extends Config {
 		this.checkOrder(this.startingShield, this.maximumShield);
 		this.checkOrder(this.ammoCategoriesMin, this.ammoCategoriesMax);
 		this.checkOrder(this.dropsMin, this.dropsMax);
+		this.checkOrder(this.targetTurnMin, this.targetTurnMax);
 	}
 }
