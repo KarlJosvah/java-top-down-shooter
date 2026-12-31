@@ -106,6 +106,19 @@ class ThrowableSlots {
 		}
 	}
 
+	// In the equipment area: one more, or the first one instead of the old ones
+	void put(int slot, ThrowableType type, GunSlots guns) {
+		this.counts[slot] = this.types[slot] == type ? this.counts[slot] + 1 : 1;
+		this.types[slot] = type;
+		guns.startSwitch();
+	}
+
+	// Same
+	void put(int slot, EffectType type, GunSlots guns) {
+		this.effects[slot] = type;
+		guns.startSwitch();
+	}
+
 	// Only the host calls it. Returns false if there is no room
 	boolean add(ThrowableType type) {
 		if(Arrays.stream(this.counts).sum() >= this.maximum) {

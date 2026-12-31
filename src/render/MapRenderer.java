@@ -17,6 +17,8 @@ import game.FieldOfView;
 public class MapRenderer {
 	private static final Color FLOOR_COLOR = Function.getColorFromHex("#8B94A3");
 	private static final Color GRID_COLOR = Function.getColorFromHex("#848D9D");
+	private static final Color EQUIPMENT_COLOR = new Color(46, 160, 140, 90);
+	private static final Color EQUIPMENT_BORDER_COLOR = Function.getColorFromHex("#1F7F70");
 	private static final Color WALL_COLOR = Function.getColorFromHex("#3B4252");
 	private static final Color WALL_BORDER_COLOR = Function.getColorFromHex("#222733");
 
@@ -31,6 +33,7 @@ public class MapRenderer {
 		{{0.05, 0.75}, {0.25, 0.65}, {0.5, 0.52}, {0.75, 0.3}, {0.95, 0.2}}
 	};
 
+	private static final int[][] SIDES = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 	private static final Stroke GRID_STROKE = new BasicStroke(1);
 	private static final Stroke WALL_BORDER_STROKE = new BasicStroke(3);
 	private static final Stroke DESTRUCTIBLE_STROKE = new BasicStroke(2.5f);
@@ -62,6 +65,8 @@ public class MapRenderer {
 			g.drawLine(clip.x, y * size, clip.x + clip.width, y * size);
 		}
 
+		MapRenderer.renderEquipment(g, map, firstX, firstY, lastX, lastY);
+
 		// All the walls first, so that they do not cover the borders of the others.
 		// With smooth edges, thin lines would show between the tiles when zoomed.
 		Object oldAntialiasing = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
@@ -85,6 +90,30 @@ public class MapRenderer {
 			}
 		}
 		g.setStroke(oldStroke);
+	}
+
+	// The equipment area, with a line around it
+	private static void renderEquipment(Graphics2D g, GridMap map, int firstX, int firstY, int lastX, int lastY) {
+		int size = map.getTileSize();
+		g.setStroke(MapRenderer.WALL_BORDER_STROKE);
+		for(int x = firstX; x <= lastX; x++) {
+			for(int y = firstY; y <= lastY; y++) {
+				if(!map.isEquipment(x, y)) {
+					continue;
+				}
+				g.setColor(MapRenderer.EQUIPMENT_COLOR);
+				g.fillRect(x * size, y * size, size, size);
+				g.setColor(MapRenderer.EQUIPMENT_BORDER_COLOR);
+				for(int[] side: MapRenderer.SIDES) {
+					if(!map.isEquipment(x + side[0], y + side[1])) {
+						// From one corner of this side to the other
+						int left = x * size + (side[0] == 1 ? size : 0);
+						int top = y * size + (side[1] == 1 ? size : 0);
+						g.drawLine(left, top, left + (side[0] == 0 ? size : 0), top + (side[1] == 0 ? size : 0));
+					}
+				}
+			}
+		}
 	}
 
 	// view: null for all of them, else only those that the player sees. destructibleHp: of a new one

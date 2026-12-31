@@ -198,9 +198,9 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Draw the training map: large, few walls, no destructibles
 - [x] "Training ground" in the lobby menu, which starts a solo game without opening a server on the network
 - [x] No time limit and no scoreboard at the end: leaving goes back to the lobby
-- [ ] Equipment area: visible on the ground, with its prompt
+- [x] Equipment area: visible on the ground, with its prompt
 - [x] The bag also works in the training ground
-- [ ] Equipment panel on the right side of the bag, with every item of the game, to drag into the slots
+- [x] Equipment panel on the right side of the bag, with every item of the game, to drag into the slots
 - [ ] Targets placed by the map file, with one color per behavior: still, defined movement, random movement, show / hide. Refuse a map where a circle touches a wall
 - [ ] HP bar of the targets, which break and come back after a delay
 - [ ] Make guns, blasts, the ricochet, mines, slow motion, freeze and poison work on the targets

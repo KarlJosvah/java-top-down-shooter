@@ -189,6 +189,34 @@ class GunSlots {
 		return result;
 	}
 
+	// In the equipment area. The new gun takes the accessories of the old one, those that it can have.
+	void put(int slot, GunType type) {
+		Gun old = this.guns[slot];
+		this.guns[slot] = this.createGun(this.createGun(type).createNewState());
+		if(old != null) {
+			GunSlots.giveAccessories(this.guns[slot], old.getState().accessories);
+		}
+		if(this.guns[this.selected] == null) {
+			this.selected = slot;
+		}
+		this.startSwitch();
+	}
+
+	// Same. A new scope replaces the old one, even a stronger one.
+	void put(int slot, AccessoryType type) {
+		this.guns[slot].changeAccessory(GunSlotsState.getExchanged(this.guns[slot].getState(), type), type);
+		this.startSwitch();
+	}
+
+	// Same: a batch for each gun
+	void addAmmo() {
+		for(Gun gun: this.guns) {
+			if(gun != null) {
+				gun.addAmmo(gun.getSettings().ammoPerBatch.get());
+			}
+		}
+	}
+
 	// Only the host calls it. Returns what stays on the ground:
 	// - the same gun, without its ammo and the accessories that were missing, if the player already has one
 	// - nothing (null) if there was an empty slot

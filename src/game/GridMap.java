@@ -29,6 +29,8 @@ public class GridMap {
 	private final boolean[][] walls;
 	// 0 where there is no destructible
 	private final int[][] destructibleHps;
+	// Only on the training ground
+	private final boolean[][] equipments;
 
 	// The outer boundary is made of walls, and is included in the size
 	GridMap(int width, int height, int tileSize) {
@@ -37,6 +39,7 @@ public class GridMap {
 		this.tileSize = tileSize;
 		this.walls = new boolean[width][height];
 		this.destructibleHps = new int[width][height];
+		this.equipments = new boolean[width][height];
 		for(int x = 0; x < width; x++) {
 			for(int y = 0; y < height; y++) {
 				this.walls[x][y] = x == 0 || y == 0 || x == width - 1 || y == height - 1;
@@ -70,6 +73,20 @@ public class GridMap {
 
 	void addWall(int x, int y) {
 		this.walls[x][y] = true;
+	}
+
+	void addEquipment(int x, int y) {
+		this.equipments[x][y] = true;
+	}
+
+	// True for the tiles of the equipment area
+	public boolean isEquipment(int x, int y) {
+		return x >= 0 && y >= 0 && x < this.width && y < this.height && this.equipments[x][y];
+	}
+
+	// Same, for a point in pixels
+	public boolean isInEquipment(double x, double y) {
+		return this.isEquipment((int) Math.floor(x / this.tileSize), (int) Math.floor(y / this.tileSize));
 	}
 
 	// Everything outside of the map is a wall

@@ -30,6 +30,7 @@ import game.GroundItem;
 import game.GroundPickup;
 import game.GroundEffect;
 import game.EffectsState;
+import game.EquipmentItem;
 import game.GroundAccessory;
 import game.GunSlotsState;
 import game.LifeState;
@@ -89,6 +90,10 @@ public class MatchState extends GameState {
 	private static final Font PROMPT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 15);
 	private static final Font PROMPT_HELP_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
 	private static final String PROMPT_KEY = "F  ";
+	private static final String EQUIPMENT_KEY = "B  ";
+	private static final String EQUIPMENT_TEXT = "Equipment";
+	private static final String FULL_TEXT = "No free slot: drag it on the one to replace";
+	private static final String UNAVAILABLE_TEXT = "Your equipment cannot have this item now";
 	private static final String PROMPT_HELP_TEXT = "Right click: next";
 	private static final int PROMPT_ROW_HEIGHT = 23;
 	private static final int PROMPT_HELP_HEIGHT = 18;
@@ -140,6 +145,7 @@ public class MatchState extends GameState {
 	private DamageFeedback damageFeedback = null;
 	private BagPanel bag = null;
 	private boolean isBagOpen = false;
+	private EquipmentPanel equipment = null;
 	private BagAction askedBagAction = null;
 	// The button that was held in the bag must be released before the player shoots
 	private boolean isButtonIgnored = false;
@@ -190,6 +196,7 @@ public class MatchState extends GameState {
 		this.notifications = new Notifications(stateHandler.getPlayerConfig().notificationDuration.get());
 		this.damageFeedback = new DamageFeedback(stateHandler.getPlayerConfig());
 		this.bag = new BagPanel(this.match.getConfig());
+		this.equipment = new EquipmentPanel(this.match.getConfig());
 		this.hitFeedback = new HitFeedback(stateHandler.getPlayerConfig());
 		stateHandler.setCursorVisible(false);
 	}
@@ -245,12 +252,18 @@ public class MatchState extends GameState {
 		if(this.isBagOpen && !isButtonDown) {
 			// Released outside of the window
 			this.bag.cancelDrag();
+			this.equipment.cancelDrag();
+		}
+		if(!this.isEquipmentOpen()) {
+			// The player has left the area
+			this.equipment.cancelDrag();
 		}
 	}
 
 	private void setBagOpen(boolean isOpen) {
 		this.isBagOpen = isOpen;
 		this.bag.cancelDrag();
+		this.equipment.cancelDrag();
 		this.isFireAsked = false;
 		this.isButtonIgnored = true;
 		this.stateHandler.setCursorVisible(isOpen);
@@ -260,11 +273,24 @@ public class MatchState extends GameState {
 		}
 	}
 
+	// Only on the training ground
+	private boolean isInEquipment() {
+		Player player = this.match.getPlayer();
+		return player != null && !player.getLife().isDead() && this.match.getMap().isInEquipment(player.getX(), player.getY());
+	}
+
+	private boolean isEquipmentOpen() {
+		return this.isBagOpen && this.isInEquipment();
+	}
+
 	// With what the player has now
 	private void updateBag() {
 		Player player = this.match.getPlayer();
-		this.bag.update(player.getGunSlots(), player.getThrowables(), this.screenWidth, this.screenHeight);
+		this.bag.update(player.getGunSlots(), player.getThrowables(), this.screenWidth, this.screenHeight, this.isEquipmentOpen());
 		this.bag.moveCursor(this.cursorX, this.cursorY);
+		this.equipment.update(player.getGunSlots(), player.getThrowables(), this.screenWidth, this.screenHeight);
+		this.equipment.moveCursor(this.cursorX, this.cursorY);
+		this.bag.setOffered(this.equipment.getDragged());
 	}
 
 	// Of the throwable, else of the gun. The ricochet has no range of its own.
@@ -483,6 +509,9 @@ public class MatchState extends GameState {
 		worldG.scale(zoom, zoom);
 		worldG.translate(-player.getX(tickProgress), -player.getY(tickProgress));
 		this.renderPrompt(worldG, player, tickProgress);
+		if(this.isInEquipment() && !this.isBagOpen && config.bag.get()) {
+			this.renderEquipmentPrompt(worldG, player, tickProgress);
+		}
 		worldG.dispose();
 		this.hitFeedback.renderFlash(g, renderWidth, renderHeight);
 		this.renderPointers(g, this.camera.getTransform(player.getX(tickProgress), player.getY(tickProgress), renderWidth, renderHeight, tickProgress), renderWidth, renderHeight, tickProgress);
@@ -509,7 +538,11 @@ public class MatchState extends GameState {
 
 		if(this.isBagOpen) {
 			this.updateBag();
+			if(this.isEquipmentOpen()) {
+				this.equipment.render(g);
+			}
 			this.bag.render(g);
+			this.equipment.renderDragged(g);
 		} else if(this.hasCursor) {
 			// As wide as where the bullets can go, at this distance
 			double spread = this.getCursorDistance(tickProgress) * Math.tan(Math.toRadians(Math.min(MatchState.MAX_SHOWN_SPREAD, player.getSpread())));
@@ -712,6 +745,20 @@ public class MatchState extends GameState {
 			g.setColor(Color.WHITE);
 			g.drawString(MatchState.PROMPT_HELP_TEXT, x + MatchState.PROMPT_MARGIN, y + 13);
 		}
+		g.setFont(oldFont);
+	}
+
+	// Under the player: the guns to pick up are above
+	private void renderEquipmentPrompt(Graphics2D g, Player player, double tickProgress) {
+		Font oldFont = g.getFont();
+		g.setFont(MatchState.PROMPT_FONT);
+		int keyWidth = g.getFontMetrics().stringWidth(MatchState.EQUIPMENT_KEY);
+		int x = (int) (player.getX(tickProgress) + player.getRadius()) + 7;
+		int y = (int) (player.getY(tickProgress) + player.getRadius()) + 7;
+		g.setColor(MatchState.SLOT_COLOR);
+		g.fillRect(x, y, keyWidth + g.getFontMetrics().stringWidth(MatchState.EQUIPMENT_TEXT) + MatchState.PROMPT_MARGIN * 2, MatchState.PROMPT_ROW_HEIGHT);
+		g.setColor(Color.WHITE);
+		g.drawString(MatchState.EQUIPMENT_KEY + MatchState.EQUIPMENT_TEXT, x + MatchState.PROMPT_MARGIN, y + 16);
 		g.setFont(oldFont);
 	}
 
@@ -1001,6 +1048,9 @@ public class MatchState extends GameState {
 				this.mouseMoved(x, y);
 				this.updateBag();
 				this.bag.press();
+				if(!this.bag.isDragging() && this.isEquipmentOpen()) {
+					this.equipment.press();
+				}
 			}
 		} else if(button == MouseEvent.BUTTON1) {
 			this.isFireAsked = true;
@@ -1016,8 +1066,26 @@ public class MatchState extends GameState {
 		if(this.isBagOpen && button == MouseEvent.BUTTON1 && this.match.getPlayer() != null) {
 			this.mouseMoved(x, y);
 			this.updateBag();
+			this.releaseEquipment();
 			BagAction action = this.bag.release();
 			this.askedBagAction = action == null ? this.askedBagAction : action;
+		}
+	}
+
+	// Released outside of the bag, it goes back
+	private void releaseEquipment() {
+		EquipmentItem item = this.equipment.getDragged();
+		if(item == null) {
+			return;
+		}
+		Player player = this.match.getPlayer();
+		boolean isClick = this.equipment.isClick();
+		int slot = isClick ? item.findSlot(this.match.getConfig(), player.getGunSlots(), player.getThrowables()) : this.bag.getOfferedSlot();
+		this.equipment.cancelDrag();
+		if(slot != -1) {
+			this.session.getClient().take(item, slot);
+		} else if(isClick) {
+			this.notifications.add(this.equipment.isAvailable(item) ? MatchState.FULL_TEXT : MatchState.UNAVAILABLE_TEXT);
 		}
 	}
 

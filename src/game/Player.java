@@ -259,6 +259,32 @@ public class Player {
 		return this.life.use(type, this.effects.getMaximumHp());
 	}
 
+	// In the equipment area. Returns false if it cannot go there. slot: see EquipmentItem
+	boolean take(MatchConfig config, EquipmentItem item, int slot) {
+		if(!item.canGoTo(config, this.getGunSlots(), this.getThrowables(), slot)) {
+			return false;
+		}
+		switch(item.kind) {
+			case GUN:
+				this.guns.put(slot, item.getGun());
+				return true;
+			case ACCESSORY:
+				this.guns.put(slot, item.getAccessory());
+				return true;
+			case THROWABLE:
+				this.throwables.put(slot, item.getThrowable(), this.guns);
+				return true;
+			case EFFECT:
+				this.throwables.put(slot, item.getEffect(), this.guns);
+				return true;
+			case PICKUP:
+				return this.use(item.getPickup());
+			default:
+				this.guns.addAmmo();
+				return true;
+		}
+	}
+
 	// Returns false for a dead player. sourceId: who threw it, or 0
 	boolean start(EffectType type, int sourceId) {
 		if(this.life.getState().isDead()) {

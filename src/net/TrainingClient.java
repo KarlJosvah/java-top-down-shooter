@@ -15,6 +15,7 @@ import game.MatchView;
 import game.MatchEvent;
 import game.PlayerInput;
 import game.DamageNumber;
+import game.EquipmentItem;
 import game.DestructibleState;
 
 // The training ground: the match is here, and nothing goes through the network
@@ -50,6 +51,12 @@ public class TrainingClient implements MatchClient {
 		this.match.tick();
 		this.tellEvents();
 		this.showMatch(input);
+	}
+
+	// The player has it after the next tick
+	@Override
+	public void take(EquipmentItem item, int slot) {
+		this.match.take(TrainingClient.PLAYER_ID, item, slot);
 	}
 
 	// Like the packets of a host, but without any delay

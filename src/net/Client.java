@@ -16,6 +16,7 @@ import game.Score;
 import game.Snapshot;
 import game.MatchView;
 import game.PlayerInput;
+import game.EquipmentItem;
 
 // Client side: joins a host and talks to it. Everything happens in tick, called by the game loop.
 public class Client implements MatchClient {
@@ -183,6 +184,11 @@ public class Client implements MatchClient {
 			// Also before the first snapshot: it tells the host where to send them
 			this.packets.send(new InputMessage(this.key, this.match.getFirstPendingInput(), this.match.getPendingInputs()));
 		}
+	}
+
+	// There is no equipment area on a server
+	@Override
+	public void take(EquipmentItem item, int slot) {
 	}
 
 	private void stop(State newState) {

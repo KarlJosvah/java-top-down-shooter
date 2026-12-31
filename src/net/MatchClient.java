@@ -5,6 +5,7 @@ import java.util.Collection;
 import game.Score;
 import game.MatchView;
 import game.PlayerInput;
+import game.EquipmentItem;
 
 // What the screens need to play, on a server or alone
 public interface MatchClient {
@@ -13,6 +14,9 @@ public interface MatchClient {
 
 	// Moves the own player. Called once per tick
 	void play(PlayerInput input);
+
+	// In the equipment area of the training ground only. slot: see EquipmentItem
+	void take(EquipmentItem item, int slot);
 
 	// JOINED while the match can go on
 	Client.State getState();

@@ -12,6 +12,7 @@ import config.GunType;
 import config.MatchConfig;
 
 import game.BagAction;
+import game.EquipmentItem;
 import game.MapFile;
 import game.Player;
 import game.GroundGun;
@@ -56,6 +57,23 @@ public class TrainingClientTest {
 			assertEquals(step, this.getPlayer().getY(1) - this.getPlayer().getY(0), 1E-6);
 		}
 		assertTrue(this.client.getMatch().getPendingInputs().size() <= 1);
+	}
+
+	@Test
+	public void playerTakesEquipmentOnlyInTheArea() {
+		EquipmentItem sniper = new EquipmentItem(GunType.SNIPER);
+		this.client.take(sniper, 1);
+		this.play(2, new PlayerInput(0, 0, 0, false));
+		assertEquals(null, this.getPlayer().getGunSlots().getGun(1));
+		// To the middle of the area
+		for(int i = 0; i < 1000 && !this.client.getMatch().getMap().isInEquipment(this.getPlayer().getX(), this.getPlayer().getY()); i++) {
+			double x = 40 * 40 - this.getPlayer().getX();
+			double y = 29.5 * 40 - this.getPlayer().getY();
+			this.play(1, new PlayerInput(Math.abs(x) < 10 ? 0 : (int) Math.signum(x), Math.abs(y) < 10 ? 0 : (int) Math.signum(y), 0, false));
+		}
+		this.client.take(sniper, 1);
+		this.play(2, new PlayerInput(0, 0, 0, false));
+		assertEquals(GunType.SNIPER, this.getPlayer().getGunSlots().getGun(1).type);
 	}
 
 	@Test

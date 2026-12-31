@@ -48,7 +48,7 @@ public class BagPanelTest {
 	public void everythingCanBeDraggedOut() {
 		BagAction[] items = {BagAction.drop(0, GunType.PISTOL), BagAction.drop(1, GunType.SMG), BagAction.drop(0, AccessoryType.FAST_RELOAD), BagAction.drop(0, ThrowableType.MINE), BagAction.drop(0, EffectType.SPEED), BagAction.drop(2, EffectType.POISON)};
 		for(int[] screen: BagPanelTest.SCREENS) {
-			this.panel.update(BagPanelTest.guns(GunType.SMG, AccessoryType.FAST_RELOAD), this.throwables, screen[0], screen[1]);
+			this.panel.update(BagPanelTest.guns(GunType.SMG, AccessoryType.FAST_RELOAD), this.throwables, screen[0], screen[1], false);
 			for(BagAction item: items) {
 				assertTrue(this.panel.getCenter(item).getY() < screen[1]);
 				assertEquals(item, this.drag(item, null, screen));
@@ -64,7 +64,7 @@ public class BagPanelTest {
 	public void accessoryGoesOnTheOtherGun() {
 		this.config.save(this.config.fastReload.guns, "PISTOL, SMG");
 		BagAction item = BagAction.drop(0, AccessoryType.FAST_RELOAD);
-		this.panel.update(BagPanelTest.guns(GunType.SMG, AccessoryType.FAST_RELOAD), this.throwables, 1280, 720);
+		this.panel.update(BagPanelTest.guns(GunType.SMG, AccessoryType.FAST_RELOAD), this.throwables, 1280, 720, false);
 		assertEquals(BagAction.move(0, AccessoryType.FAST_RELOAD), this.drag(item, BagAction.drop(1, GunType.SMG), BagPanelTest.SCREENS[1]));
 		this.config.save(this.config.fastReload.guns, "PISTOL");
 		assertEquals(null, this.drag(item, BagAction.drop(1, GunType.SMG), BagPanelTest.SCREENS[1]));
@@ -72,11 +72,11 @@ public class BagPanelTest {
 
 	@Test
 	public void draggingStopsWhenTheItemIsGone() {
-		this.panel.update(BagPanelTest.guns(GunType.SMG), this.throwables, 1280, 720);
+		this.panel.update(BagPanelTest.guns(GunType.SMG), this.throwables, 1280, 720, false);
 		Point2D point = this.panel.getCenter(BagAction.drop(1, GunType.SMG));
 		this.panel.moveCursor((int) point.getX(), (int) point.getY());
 		this.panel.press();
-		this.panel.update(BagPanelTest.guns(null), this.throwables, 1280, 720);
+		this.panel.update(BagPanelTest.guns(null), this.throwables, 1280, 720, false);
 		assertEquals(false, this.panel.isDragging());
 		assertEquals(null, this.panel.release());
 	}
@@ -86,15 +86,15 @@ public class BagPanelTest {
 	public void everyItemIsDrawn() {
 		Graphics2D g = new BufferedImage(1280, 720, BufferedImage.TYPE_INT_RGB).createGraphics();
 		for(GunType type: GunType.values()) {
-			this.panel.update(new GunSlotsState(new GunState[] {new GunState(type, 5, 6, 0, 0, 0, false, List.of(AccessoryType.values())), null}, 0, 0), this.throwables, 1280, 720);
+			this.panel.update(new GunSlotsState(new GunState[] {new GunState(type, 5, 6, 0, 0, 0, false, List.of(AccessoryType.values())), null}, 0, 0), this.throwables, 1280, 720, false);
 			this.panel.render(g);
 		}
 		for(ThrowableType type: ThrowableType.values()) {
-			this.panel.update(BagPanelTest.guns(null), new ThrowableSlotsState(new ThrowableType[] {type}, new int[] {1}, new EffectType[0], -1, false), 1280, 720);
+			this.panel.update(BagPanelTest.guns(null), new ThrowableSlotsState(new ThrowableType[] {type}, new int[] {1}, new EffectType[0], -1, false), 1280, 720, false);
 			this.panel.render(g);
 		}
 		for(EffectType type: EffectType.values()) {
-			this.panel.update(BagPanelTest.guns(null), new ThrowableSlotsState(new ThrowableType[0], new int[0], new EffectType[] {type}, -1, false), 1280, 720);
+			this.panel.update(BagPanelTest.guns(null), new ThrowableSlotsState(new ThrowableType[0], new int[0], new EffectType[] {type}, -1, false), 1280, 720, false);
 			this.panel.render(g);
 		}
 	}

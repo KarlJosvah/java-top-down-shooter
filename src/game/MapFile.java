@@ -168,6 +168,9 @@ public class MapFile {
 		for(Point wall: this.getTiles(MapFile.WALL)) {
 			result.addWall(wall.x, wall.y);
 		}
+		for(Point tile: this.getTiles(MapFile.EQUIPMENT)) {
+			result.addEquipment(tile.x, tile.y);
+		}
 		return result;
 	}
 

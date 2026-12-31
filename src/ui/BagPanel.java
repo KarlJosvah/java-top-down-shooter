@@ -16,6 +16,7 @@ import tools.Function;
 import game.BagAction;
 import game.GunState;
 import game.GunSlotsState;
+import game.EquipmentItem;
 import game.ThrowableSlotsState;
 
 import config.GunType;
@@ -34,7 +35,7 @@ import render.ThrowableRenderer;
 class BagPanel {
 	// Sizes before the panel is made smaller to fit in the window
 	private static final int COLUMN_WIDTH = 400;
-	private static final int MARGIN = 10;
+	static final int MARGIN = 10;
 	private static final int GAP = 4;
 	private static final int TITLE_HEIGHT = 28;
 	private static final int GUN_HEADER_HEIGHT = 70;
@@ -42,26 +43,28 @@ class BagPanel {
 	private static final int ACCESSORY_COLUMNS = 2;
 	private static final int ITEM_HEIGHT = 36;
 	// Under the FPS and the ping
-	private static final int TOP = 50;
-	private static final int BOTTOM = 8;
+	static final int TOP = 50;
+	static final int BOTTOM = 8;
 	// In a lower window, the throwables are beside the guns instead of under them
 	private static final int LOW_WINDOW = 560;
 	// The rest of a narrow window is needed to drop things
 	private static final double MAX_WIDTH = 0.8;
+	// For each panel, with the equipment on the other side
+	static final double SHARED_WIDTH = 0.45;
 
 	private static final String TITLE = "Bag";
 	private static final String HELP_TEXT = "Drag out to drop, B to close";
 	private static final String DROP_TEXT = "Drop";
 	private static final String EMPTY_TEXT = "Empty";
 	private static final String[] THROWABLE_KEYS = {"G", "M"};
-	private static final Font TITLE_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 16);
+	static final Font TITLE_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 16);
 	private static final Font NAME_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 13);
-	private static final Font TEXT_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
-	private static final Color BACKGROUND_COLOR = new Color(16, 19, 26, 225);
-	private static final Color CELL_COLOR = new Color(255, 255, 255, 22);
-	private static final Color HOVER_COLOR = new Color(255, 255, 255, 48);
+	static final Font TEXT_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
+	static final Color BACKGROUND_COLOR = new Color(16, 19, 26, 225);
+	static final Color CELL_COLOR = new Color(255, 255, 255, 22);
+	static final Color HOVER_COLOR = new Color(255, 255, 255, 48);
 	private static final Color EMPTY_COLOR = new Color(255, 255, 255, 90);
-	private static final Color TEXT_COLOR = Color.LIGHT_GRAY;
+	static final Color TEXT_COLOR = Color.LIGHT_GRAY;
 	private static final Color TARGET_COLOR = Function.getColorFromHex("#5BE08A");
 	private static final Color DROP_COLOR = Function.getColorFromHex("#FF8A5B");
 
@@ -72,13 +75,18 @@ class BagPanel {
 		private final BagAction item;
 		// Of the gun that it belongs to, else -1
 		private final int gunSlot;
+		// What can be put here, and in which slot. An accessory goes on the same places as a gun
+		private final EquipmentItem.Kind kind;
+		private final int slot;
 		// For an empty one
 		private final String name;
 
-		private Cell(double x, double y, double width, double height, BagAction item, int gunSlot, String name) {
+		private Cell(double x, double y, double width, double height, BagAction item, EquipmentItem.Kind kind, int slot, String name) {
 			this.bounds = new Rectangle2D.Double(x, y, width, height);
 			this.item = item;
-			this.gunSlot = gunSlot;
+			this.gunSlot = kind == EquipmentItem.Kind.GUN ? slot : -1;
+			this.kind = kind;
+			this.slot = slot;
 			this.name = name;
 		}
 	}
@@ -96,6 +104,8 @@ class BagPanel {
 	private Point2D cursor = new Point2D.Double();
 	// The item that follows the cursor, or null
 	private BagAction dragged = null;
+	// The one that is dragged from the equipment panel, or null
+	private EquipmentItem offered = null;
 
 	BagPanel(MatchConfig config) {
 		this.config = config;
@@ -104,8 +114,8 @@ class BagPanel {
 
 // ======================================================================================================================================================
 
-	// To call before everything else, each time that something changes
-	void update(GunSlotsState newGuns, ThrowableSlotsState newThrowables, int screenWidth, int screenHeight) {
+	// To call before everything else, each time that something changes. isShared: true with the equipment panel on the other side
+	void update(GunSlotsState newGuns, ThrowableSlotsState newThrowables, int screenWidth, int screenHeight, boolean isShared) {
 		this.guns = newGuns;
 		this.throwables = newThrowables;
 		this.cells.clear();
@@ -114,29 +124,29 @@ class BagPanel {
 			y = this.addGun(i, y);
 		}
 		double gunsBottom = y;
-		boolean isLow = screenHeight < BagPanel.LOW_WINDOW;
+		boolean isLow = screenHeight < BagPanel.LOW_WINDOW && !isShared;
 		double x = BagPanel.MARGIN + (isLow ? BagPanel.COLUMN_WIDTH : 0);
 		y = isLow ? BagPanel.TITLE_HEIGHT + BagPanel.MARGIN : y + BagPanel.GAP;
 		for(int i = 0; i < newThrowables.getNbSlots(); i++) {
 			BagAction item = newThrowables.getType(i) == null ? null : BagAction.drop(i, newThrowables.getType(i));
-			y = this.addItem(x, y, item, BagPanel.THROWABLE_KEYS[i]);
+			y = this.addItem(x, y, item, EquipmentItem.Kind.THROWABLE, i, BagPanel.THROWABLE_KEYS[i]);
 		}
 		y += BagPanel.GAP;
 		for(int i = 0; i < newThrowables.getNbEffectSlots(); i++) {
 			BagAction item = newThrowables.getEffect(i) == null ? null : BagAction.drop(i, newThrowables.getEffect(i));
-			y = this.addItem(x, y, item, String.valueOf(i + 1));
+			y = this.addItem(x, y, item, EquipmentItem.Kind.EFFECT, i, String.valueOf(i + 1));
 		}
 		this.width = BagPanel.COLUMN_WIDTH * (isLow ? 2 : 1);
 		this.height = Math.max(gunsBottom, y) + BagPanel.MARGIN - BagPanel.GAP;
-		this.scale = Math.min(1, Math.min((screenHeight - BagPanel.TOP - BagPanel.BOTTOM) / this.height, screenWidth * BagPanel.MAX_WIDTH / this.width));
+		this.scale = Math.min(1, Math.min((screenHeight - BagPanel.TOP - BagPanel.BOTTOM) / this.height, screenWidth * (isShared ? BagPanel.SHARED_WIDTH : BagPanel.MAX_WIDTH) / this.width));
 		// Gone meanwhile, like after a death
 		if(this.dragged != null && this.find(this.dragged) == null) {
 			this.dragged = null;
 		}
 	}
 
-	private double addItem(double x, double y, BagAction item, String key) {
-		this.cells.add(new Cell(x, y, BagPanel.COLUMN_WIDTH - BagPanel.MARGIN * 2, BagPanel.ITEM_HEIGHT, item, -1, key));
+	private double addItem(double x, double y, BagAction item, EquipmentItem.Kind kind, int slot, String key) {
+		this.cells.add(new Cell(x, y, BagPanel.COLUMN_WIDTH - BagPanel.MARGIN * 2, BagPanel.ITEM_HEIGHT, item, kind, slot, key));
 		return y + BagPanel.ITEM_HEIGHT + BagPanel.GAP;
 	}
 
@@ -163,7 +173,7 @@ class BagPanel {
 		}
 		int nbRows = (places.size() + BagPanel.ACCESSORY_COLUMNS - 1) / BagPanel.ACCESSORY_COLUMNS;
 		double cellHeight = gun == null ? BagPanel.ITEM_HEIGHT : BagPanel.GUN_HEADER_HEIGHT + nbRows * (BagPanel.ACCESSORY_HEIGHT + BagPanel.GAP);
-		this.cells.add(new Cell(BagPanel.MARGIN, y, cellWidth, cellHeight, gun == null ? null : BagAction.drop(slot, gun.type), slot, ""));
+		this.cells.add(new Cell(BagPanel.MARGIN, y, cellWidth, cellHeight, gun == null ? null : BagAction.drop(slot, gun.type), EquipmentItem.Kind.GUN, slot, ""));
 		this.cells.addAll(places);
 		return y + cellHeight + BagPanel.GAP;
 	}
@@ -171,7 +181,7 @@ class BagPanel {
 	private void addPlace(List<Cell> places, int gunSlot, AccessoryType type, String name, double gunY, double placeWidth) {
 		double x = BagPanel.MARGIN + BagPanel.GAP + places.size() % BagPanel.ACCESSORY_COLUMNS * (placeWidth + BagPanel.GAP);
 		double y = gunY + BagPanel.GUN_HEADER_HEIGHT + places.size() / BagPanel.ACCESSORY_COLUMNS * (BagPanel.ACCESSORY_HEIGHT + BagPanel.GAP);
-		places.add(new Cell(x, y, placeWidth, BagPanel.ACCESSORY_HEIGHT, type == null ? null : BagAction.drop(gunSlot, type), gunSlot, name));
+		places.add(new Cell(x, y, placeWidth, BagPanel.ACCESSORY_HEIGHT, type == null ? null : BagAction.drop(gunSlot, type), EquipmentItem.Kind.GUN, gunSlot, name));
 	}
 
 	private Cell find(BagAction item) {
@@ -231,6 +241,28 @@ class BagPanel {
 		return cell != null && this.isTarget(cell, item) ? BagAction.move(item.slot, item.getAccessory()) : null;
 	}
 
+	// item: the one that is dragged from the equipment panel, or null
+	void setOffered(EquipmentItem item) {
+		this.offered = item;
+	}
+
+	// Slot under the cursor where the offered item can go, or -1. Anywhere in the panel if it works at once
+	int getOfferedSlot() {
+		if(this.offered == null || !this.isCursorInside()) {
+			return -1;
+		}
+		Cell cell = this.getCellUnderCursor();
+		if(this.offered.isUsedAtOnce()) {
+			return 0;
+		}
+		return cell != null && this.canHaveOffered(cell) ? cell.slot : -1;
+	}
+
+	private boolean canHaveOffered(Cell cell) {
+		EquipmentItem.Kind wantedKind = this.offered.kind == EquipmentItem.Kind.ACCESSORY ? EquipmentItem.Kind.GUN : this.offered.kind;
+		return cell.kind == wantedKind && this.offered.canGoTo(this.config, this.guns, this.throwables, cell.slot);
+	}
+
 	// True if this accessory can be released there: anywhere on the other gun
 	private boolean isTarget(Cell cell, BagAction item) {
 		boolean isAccessory = item != null && item.kind == BagAction.Kind.DROP_ACCESSORY;
@@ -272,6 +304,10 @@ class BagPanel {
 			g.setColor(BagPanel.TARGET_COLOR);
 			g.draw(cell.bounds);
 		}
+		if(this.offered != null && this.canHaveOffered(cell) && this.isPlaceForOffered(cell)) {
+			g.setColor(BagPanel.TARGET_COLOR);
+			g.draw(cell.bounds);
+		}
 	}
 
 	// Throwables that stay in this place: one of them can be dragged. 0 for the other items
@@ -283,6 +319,14 @@ class BagPanel {
 	private boolean isPlaceFor(Cell cell, AccessoryType type) {
 		boolean isScopePlace = cell.item != null && cell.item.kind == BagAction.Kind.DROP_ACCESSORY ? cell.item.getAccessory().isScope() : cell.name.equals("Scope");
 		return type.isScope() ? isScopePlace : cell.name.equals(type.getTitle());
+	}
+
+	private boolean isPlaceForOffered(Cell cell) {
+		if(this.offered.kind == EquipmentItem.Kind.ACCESSORY) {
+			return this.isPlaceFor(cell, this.offered.getAccessory());
+		}
+		// The whole gun, not the places of its accessories
+		return this.offered.kind != EquipmentItem.Kind.GUN || cell.name.isEmpty();
 	}
 
 	private void renderEmpty(Graphics2D g, Cell cell) {

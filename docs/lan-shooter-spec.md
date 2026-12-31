@@ -62,9 +62,10 @@ A place to try the equipment alone, chosen in the lobby menu.
 **Equipment area:** a marked zone on the ground, next to the spawn points.
 - Inside it, a prompt appears next to the player: `B Equipment`.
 - Opening the bag there (see 8.5) also opens an equipment panel on the right side. It lists every item: guns, ammo, accessories, throwables, stored bonuses / maluses, heal and shields.
-- Items are dragged from this panel into the bag. A click puts one in the first slot that can have it. The supply is unlimited.
+- Items are dragged from this panel into the bag. A click puts one in the first slot that can have it without replacing anything; without such a slot, a short message tells it. The supply is unlimited.
 - With a full slot, the new item replaces the one it is dragged on. The old one disappears instead of falling on the ground.
-- A gun comes with a full magazine and its starting ammo. Heal and shields work at once.
+- A gun comes with a full magazine and its starting ammo. It takes the accessories of the gun that it replaces, those that it can have.
+- Heal, shields and ammo work at once, released anywhere in the bag. Ammo gives a batch for each gun of the player.
 - The usual limits still apply: number of slots, compatible accessories, one gun per category.
 - Leaving the area closes the equipment panel, but not the bag.
 
@@ -484,7 +485,7 @@ A panel on the left side of the screen, available in every kind of game: match, 
 - The game does not stop. The player can still walk, dodge and be hit.
 - The mouse only controls the bag: the player keeps looking in the same direction, and cannot shoot or throw. The reticle becomes a normal cursor.
 - The panel covers the left part of the screen, so the bonus / malus slots of the HUD are hidden meanwhile.
-- In a low window (less than 560 pixels), the throwables and stored bonuses / maluses are beside the guns instead of under them, to keep the text readable.
+- In a low window (less than 560 pixels), the throwables and stored bonuses / maluses are beside the guns instead of under them, to keep the text readable. With the equipment panel open, they stay under the guns, and both panels are smaller.
 
 **Content:** every equipment slot, also the empty ones, each with its icon, name and details as text:
 

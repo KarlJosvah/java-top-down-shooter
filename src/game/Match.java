@@ -134,6 +134,12 @@ public class Match {
 		}
 	}
 
+	// Only in the equipment area, so never in a match on a server. Returns false if nothing happens. slot: see EquipmentItem
+	public boolean take(int id, EquipmentItem item, int slot) {
+		Player player = this.players.get(id);
+		return !player.getLife().isDead() && this.map.isInEquipment(player.getX(), player.getY()) && player.take(this.config, item, slot);
+	}
+
 	// Everything else than the players, called once per tick
 	public void tick() {
 		this.tick++;

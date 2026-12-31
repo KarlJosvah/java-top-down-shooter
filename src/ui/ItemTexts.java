@@ -1,10 +1,15 @@
 package ui;
 
+import java.util.List;
 import java.util.Locale;
+import java.util.ArrayList;
 
 import game.GunState;
 import game.GunDetails;
+import game.PickupType;
+import game.EquipmentItem;
 
+import config.GunType;
 import config.EffectType;
 import config.GunSettings;
 import config.MatchConfig;
@@ -38,6 +43,64 @@ class ItemTexts {
 			"Damage " + damage + "   Fire rate " + ItemTexts.format(settings.fireRate.get()) + "/s   Range " + ItemTexts.format(settings.range.get()),
 			"Magazine " + details.magazineSize + "   Reload " + ItemTexts.format(details.reloadTime) + " s   Spread " + ItemTexts.format(settings.spread.get()) + "\u00B0   Recoil " + ItemTexts.format(details.recoil) + "\u00B0"
 		};
+	}
+
+	String getTitle(EquipmentItem item) {
+		switch(item.kind) {
+			case GUN:
+				return item.getGun().getTitle();
+			case ACCESSORY:
+				return item.getAccessory().getTitle();
+			case THROWABLE:
+				return item.getThrowable().getTitle();
+			case EFFECT:
+				return item.getEffect().getTitle();
+			case PICKUP:
+				return item.getPickup() == PickupType.HEAL ? "Heal" : item.getPickup() == PickupType.SHIELD ? "Shield" : "Unbreakable Shield";
+			default:
+				return "Ammo";
+		}
+	}
+
+	// One or two lines. A gun is a new one
+	String[] getDetails(EquipmentItem item) {
+		switch(item.kind) {
+			case GUN:
+				GunSettings gun = this.config.getGun(item.getGun());
+				return this.getGun(new GunState(item.getGun(), gun.magazine.get(), gun.startingAmmo.get(), 0, 0, 0, false));
+			case ACCESSORY:
+				return new String[] {item.getAccessory().getTitle() + ": " + this.getAccessory(item.getAccessory()), "For: " + this.getGuns(item.getAccessory())};
+			case THROWABLE:
+				return new String[] {this.getThrowable(item.getThrowable())};
+			case EFFECT:
+				return new String[] {this.getStoredEffect(item.getEffect())};
+			case PICKUP:
+				return new String[] {this.getPickup(item.getPickup())};
+			default:
+				return new String[] {"A batch for each of your guns"};
+		}
+	}
+
+	private String getPickup(PickupType type) {
+		switch(type) {
+			case HEAL:
+				return "+" + this.config.healAmount.get() + " HP";
+			case SHIELD:
+				return "Full shield: " + this.config.maximumShield.get();
+			default:
+				return "No damage taken for " + ItemTexts.format(this.config.unbreakableShieldDuration.get()) + " s";
+		}
+	}
+
+	// Short names: there can be all of them
+	private String getGuns(AccessoryType accessory) {
+		List<String> result = new ArrayList<String>();
+		for(GunType type: GunType.values()) {
+			if(this.config.getAccessory(accessory).isFor(type)) {
+				result.add(type.getTitle().replace(" Rifle", "").replace(" Gun", ""));
+			}
+		}
+		return result.isEmpty() ? "no gun" : String.join(", ", result);
 	}
 
 	// Short: it is beside its name
