@@ -210,16 +210,17 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 ## Phase 8: HUD and Menus
 
-- [ ] Gun silhouettes, ammo, HP and shield bars
-- [ ] Reload indicator
-- [ ] Throwable, inventory and active-effect displays
-- [ ] Depleting grey pie over each active effect icon
-- [ ] Blue kill and red death counters, then the match timer, above the minimap
-- [ ] Minimap showing only walls, own position and own FOV
-- [ ] Tab scoreboard
-- [ ] Notifications and full log (L)
-- [ ] Pause menu: resume, respawn, controls, quit
-- [ ] Menu respawn drops the usual loot, and counts as a death with a kill for the attacker only after a recent hit
+- [x] Gun silhouettes, ammo, HP and shield bars
+- [x] Reload indicator
+- [x] Dodge charges
+- [x] Throwable, inventory and active-effect displays
+- [x] Depleting grey pie over each active effect icon
+- [x] Blue kill and red death counters, then the match timer, above the minimap
+- [x] Minimap showing only walls, own position and own FOV
+- [x] Tab scoreboard
+- [x] Notifications and full log (L)
+- [x] Pause menu: resume, respawn, controls, quit
+- [x] Menu respawn drops the usual loot, and counts as a death with a kill for the attacker only after a recent hit
 
 Build a plain version of each element earlier if a phase needs it for testing.
 

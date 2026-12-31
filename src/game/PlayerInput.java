@@ -16,6 +16,7 @@ public class PlayerInput {
 	private final int throwableSlot;
 	private final int aimDistance;
 	private final BagAction bagAction;
+	private final boolean isRespawning;
 
 	// Without the gun
 	public PlayerInput(int directionX, int directionY, double aimAngle, boolean isDodging) {
@@ -43,6 +44,10 @@ public class PlayerInput {
 	// throwableSlot: to select what to throw, or 0. 1 or 2 for a throwable, 3 to 8 for a stored bonus / malus, aimDistance: only for a throw, pixels between the player and the cursor,
 	// bagAction: or null. Not used in the same tick as a gun to pick up or to drop
 	public PlayerInput(int directionX, int directionY, double aimAngle, boolean isDodging, boolean isFiring, boolean isReloading, boolean isSwitching, boolean isDropping, int pickedGun, int throwableSlot, double aimDistance, BagAction bagAction) {
+		this(directionX, directionY, aimAngle, isDodging, isFiring, isReloading, isSwitching, isDropping, pickedGun, throwableSlot, aimDistance, bagAction, false);
+	}
+
+	private PlayerInput(int directionX, int directionY, double aimAngle, boolean isDodging, boolean isFiring, boolean isReloading, boolean isSwitching, boolean isDropping, int pickedGun, int throwableSlot, double aimDistance, BagAction bagAction, boolean isRespawning) {
 		this.directionX = directionX;
 		this.directionY = directionY;
 		// As it is sent: the player and the host must shoot in the same direction
@@ -56,6 +61,12 @@ public class PlayerInput {
 		this.throwableSlot = throwableSlot;
 		this.aimDistance = (int) Math.max(0, Math.min(PlayerInput.MAX_AIM_DISTANCE, Math.round(aimDistance)));
 		this.bagAction = pickedGun != 0 || isDropping ? null : bagAction;
+		this.isRespawning = isRespawning;
+	}
+
+	// The player gives up its life, and does nothing else during this tick
+	public static PlayerInput respawn(double aimAngle) {
+		return new PlayerInput(0, 0, aimAngle, false, false, false, false, false, 0, 0, 0, null, true);
 	}
 
 // ======================================================================================================================================================
@@ -105,6 +116,11 @@ public class PlayerInput {
 	// Null for none
 	public BagAction getBagAction() {
 		return this.bagAction;
+	}
+
+	// Asked in the pause menu
+	public boolean isRespawning() {
+		return this.isRespawning;
 	}
 
 	public int getAimDistance() {

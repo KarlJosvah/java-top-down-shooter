@@ -7,6 +7,7 @@ import java.awt.Graphics2D;
 import java.awt.BasicStroke;
 import java.awt.GradientPaint;
 
+import java.awt.geom.Arc2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Point2D;
@@ -38,6 +39,9 @@ public class AimRenderer {
 	private static final Color RETICLE_COLOR = Color.WHITE;
 	private static final Stroke RETICLE_STROKE = new BasicStroke(2);
 	private static final double RETICLE_MIN_RADIUS = 15;
+	private static final double RELOAD_GAP = 5;
+	private static final Stroke RELOAD_STROKE = new BasicStroke(4, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND);
+	private static final Color RELOAD_BACKGROUND_COLOR = new Color(0, 0, 0, 120);
 	// The 4 small lines, on each side of the circle
 	private static final double RETICLE_LINE = 7;
 
@@ -140,8 +144,8 @@ public class AimRenderer {
 		g.setStroke(oldStroke);
 	}
 
-	// In screen pixels, at the place of the mouse cursor. spread: radius in world pixels
-	public static void renderReticle(Graphics2D g, double x, double y, double scale, double spread) {
+	// In screen pixels, at the place of the mouse cursor. spread: radius in world pixels, reload: from 0 to 1 around it, or -1
+	public static void renderReticle(Graphics2D g, double x, double y, double scale, double spread, double reload) {
 		AffineTransform oldTransform = g.getTransform();
 		Stroke oldStroke = g.getStroke();
 		g.translate(x, y);
@@ -153,6 +157,15 @@ public class AimRenderer {
 		for(int i = 0; i < 4; i++) {
 			g.draw(new Line2D.Double(radius - AimRenderer.RETICLE_LINE, 0, radius + AimRenderer.RETICLE_LINE, 0));
 			g.rotate(Math.PI / 2);
+		}
+		if(reload >= 0) {
+			double reloadRadius = radius + AimRenderer.RETICLE_LINE + AimRenderer.RELOAD_GAP;
+			g.setStroke(AimRenderer.RELOAD_STROKE);
+			g.setColor(AimRenderer.RELOAD_BACKGROUND_COLOR);
+			g.draw(new Ellipse2D.Double(-reloadRadius, -reloadRadius, reloadRadius * 2, reloadRadius * 2));
+			g.setColor(AimRenderer.RETICLE_COLOR);
+			// From the top, clockwise
+			g.draw(new Arc2D.Double(-reloadRadius, -reloadRadius, reloadRadius * 2, reloadRadius * 2, 90, -360 * reload, Arc2D.OPEN));
 		}
 		g.setTransform(oldTransform);
 		g.setStroke(oldStroke);

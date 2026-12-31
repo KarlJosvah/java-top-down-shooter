@@ -95,4 +95,18 @@ public class TrainingClientTest {
 		this.play(2, new PlayerInput(0, 0, 0, false));
 		assertEquals(GunType.PISTOL, this.getPlayer().getGunState().type);
 	}
+
+	@Test
+	public void playerRespawnsFromTheMenu() {
+		int spawnNumber = this.getPlayer().getLife().spawnNumber;
+		this.play(1, PlayerInput.respawn(0));
+		this.play(1, new PlayerInput(0, 0, 0, false));
+		assertTrue(this.getPlayer().getLife().isDead());
+		assertEquals(null, this.client.pollEvent());
+		// 0.5 s
+		this.play(60, new PlayerInput(0, 0, 0, false));
+		assertEquals(spawnNumber + 1, this.getPlayer().getLife().spawnNumber);
+		assertEquals(PlayerEvent.Type.RESPAWNED, this.client.pollEvent().getType());
+		assertEquals(0, this.client.getScore(this.client.getPlayerId()).deaths);
+	}
 }

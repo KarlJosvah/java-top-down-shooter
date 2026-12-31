@@ -48,7 +48,7 @@ Prompt the player only for:
 - Throwables are not dropped (config option to drop them).
 - The player respawns with a fresh pistol. Everything not dropped is lost.
 - Killing yourself counts as a death, and no one is credited with a kill.
-- Using **Respawn** from the pause menu drops the usual loot. It does not count as a death, unless another player hit you in the last 5 seconds: it then counts as a death, and the last player who hit you gets the kill.
+- Using **Respawn** from the pause menu drops the usual loot. It does not count as a death, unless another player hit you in the last 5 seconds: it then counts as a death, and the last player who hit you gets the kill. Only hits that took HP or shield count, poison included. In both cases, the respawn takes the usual 5 seconds, so it is not a way to escape.
 
 ### 2.4 Training Ground
 A place to try the equipment alone, chosen in the lobby menu.
@@ -446,16 +446,18 @@ All are temporary and come in two types:
 
 | Element | Position | Details |
 |---|---|---|
-| Gun slots (2) | Bottom center, horizontal | Pistol by default, second slot empty. Gun silhouettes, each showing its ammo and accessories. |
+| Gun slots (2) | Bottom center, horizontal | Pistol by default, second slot empty. Gun silhouettes, each showing its ammo and accessories. During a reload, a bar fills up under the gun, and a circle around the reticle. |
 | HP bar | Above gun slots, same total width | White for remaining HP, translucent grey otherwise. |
 | Shield bar | Small bar above HP bar | Blue for remaining shield, translucent grey otherwise. Light blue for the time left of an unbreakable shield. |
 | Throwable slots (2) | Left of gun slots, vertical, same height | Up to 2 kinds, 5 throwables in total. |
-| Throwable bonus / malus inventory (6) | Bottom left, vertical | Keys 1–6. |
+| Dodge charges | Right of gun slots, vertical, same height | One circle for each charge. A used one fills up again until it is ready. |
+| Throwable bonus / malus inventory (6) | Bottom left, vertical | Keys 1–6. Hidden while the bag or the game log is open. |
 | Active effects | Top center, horizontal | Current bonuses and maluses. Maluses have a red border. A translucent grey pie over each icon shows the remaining duration and depletes as time runs out. |
 | Notifications | Top center, below active effects | Temporary floating text. |
 | Kill and death counters | Top right, above the match timer | Two sections: blue for kills, red for deaths. |
 | Match timer | Top right, between the counters and the minimap | Remaining match time. Hidden in the training ground. |
-| Minimap | Top right, below the match timer | See 8.1. |
+| Minimap | Top right, below the match timer | See 8.1. Hidden while the equipment panel of the training ground is open. |
+| Ping | Top left | The player's own one. Hidden in the training ground. |
 | Bag | Left side, only while it is open | See 8.5. |
 
 ### 8.1 Minimap
@@ -464,19 +466,26 @@ Pixel-style display matching the grid. It shows **only**:
 - The player's position
 - The player's FOV
 
+Each tile is a square of whole pixels, bigger on a bigger screen. The counters and the timer have the same width. A dead player does not see the minimap.
+
 ### 8.2 Scoreboard (hold Tab)
+Shown over the match, which goes on. It also works for a dead player.
+
 For every player: kills, deaths, K/D ratio, damage and ping. The best player is first: most kills, then fewest deaths, then most damage. Without a death, the K/D ratio is the number of kills. Damage is the HP and shield really taken from other players: what exceeds the remaining HP does not count. A player who leaves loses their score.
 
 ### 8.3 Game Log
 - Events: join, quit, spawn, kill. Only respawns are shown as spawns, since entering the match is already shown as a join.
 - Shown as temporary notifications.
-- Press **L** for the full log with timestamps.
+- Press **L** for the full log with timestamps (time since the start of the match). It opens on the left side, and **L** or **Esc** closes it. The game goes on, but the mouse scroll moves the log instead of switching guns.
+- The log starts when the player enters the match. Opening the bag closes it, and the opposite.
 
 ### 8.4 Pause Menu (Esc)
 - Resume
-- Respawn
+- Respawn (see 2.3), not for a dead player
 - Controls list
-- Quit
+- Quit: ends the match for everyone if it is the host, and goes back to the lobby from the training ground
+
+The game does not stop, even in the training ground. Meanwhile, the player stands still, keeps looking in the same direction and cannot shoot. The menu works with the arrow keys and Enter, or with the mouse. **Esc** closes it. With the bag or the game log open, **Esc** closes them first.
 
 ### 8.5 Bag (B)
 A panel on the left side of the screen, available in every kind of game: match, training ground, and any later one.

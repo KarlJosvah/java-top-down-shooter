@@ -312,4 +312,15 @@ public class ProtocolTest {
 			}
 		}
 	}
+
+	@Test
+	public void respawnIsSent() throws IOException {
+		InputMessage message = new InputMessage(1, 1, List.of(new PlayerInput(1, 1, 0, false), PlayerInput.respawn(1.5), new PlayerInput(1, 1, 0, true)));
+		byte[] bytes = Protocol.encode(message);
+		List<PlayerInput> read = ((InputMessage) Protocol.decode(bytes)).getInputs();
+		assertEquals(3, read.size());
+		assertTrue(!read.get(0).isRespawning() && read.get(1).isRespawning() && !read.get(2).isRespawning());
+		assertEquals(1.5, read.get(1).getAimAngle(), 0);
+		assertEquals(0, read.get(1).getDirectionX());
+	}
 }

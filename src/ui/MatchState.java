@@ -18,8 +18,8 @@ import java.util.ArrayList;
 
 import tools.Tone;
 import tools.Function;
+import tools.AssetsLoader;
 
-import game.Score;
 import game.Player;
 import game.Bullet;
 import game.GunState;
@@ -71,22 +71,17 @@ import render.PlayerRenderer;
 import render.TargetRenderer;
 import render.ThrowableRenderer;
 
+import root.Main;
 import root.gamestate.GameState;
 import root.gamestate.GameStateHandler;
 
 public class MatchState extends GameState {
-	private static final String HELP_TEXT = "Scroll: switch gun, G / Middle click / 1-6: throw, B: bag, F: pick up, Ctrl+Q: drop, R: reload, Esc: leave, Space: dodge ";
+	private static final String START_TEXT = "Esc: menu and controls";
 	private static final String LOADING_TEXT = "Entering the match...";
-	private static final int HELP_HEIGHT = 24;
 	private static final double MIN_AIM_DISTANCE = 2;
 	// In degrees
 	private static final double MAX_SHOWN_SPREAD = 45;
-	private static final Font SLOT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 13);
-	private static final double SLOT_GUN_SCALE = 0.6;
 	private static final double GROUND_GUN_SCALE = 0.5;
-	private static final int SLOT_HEIGHT = 48;
-	private static final int SLOT_GAP = 4;
-	private static final int SLOT_BOTTOM = 8;
 	private static final Color SLOT_COLOR = new Color(0, 0, 0, 170);
 	private static final Color OTHER_SLOT_COLOR = new Color(0, 0, 0, 90);
 	private static final Font PROMPT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 15);
@@ -102,54 +97,42 @@ public class MatchState extends GameState {
 	private static final int PROMPT_MARGIN = 7;
 	private static final int PROMPT_ACCESSORY_WIDTH = 17;
 	private static final double PROMPT_ACCESSORY_SCALE = 0.6;
-	private static final int SLOT_ACCESSORY_SPACE = 9;
-	private static final double SLOT_ACCESSORY_SCALE = 0.4;
 	private static final String SCOPE_HELP_TEXT = " (Ctrl + scroll)";
 	private static final double ZOOM_STEP = 0.1;
-	private static final int THROWABLE_SLOT_WIDTH = 54;
-	private static final double THROWABLE_SLOT_SCALE = 0.7;
-	private static final String[] THROWABLE_KEYS = {"G", "M"};
-	private static final Font THROWABLE_KEY_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 10);
 	private static final int NB_EFFECT_KEYS = 6;
-	private static final int STORED_SLOT_WIDTH = 52;
-	private static final int STORED_SLOT_HEIGHT = 32;
-	private static final double STORED_SLOT_SCALE = 0.75;
-	private static final int EFFECT_SIZE = 38;
-	private static final int EFFECT_GAP = 6;
-	private static final Color MALUS_COLOR = Function.getColorFromHex("#E04545");
 	// Between the border of the screen and the arrow of a highlighted player
 	private static final int POINTER_MARGIN = 12;
 	// The time that is left is not exactly the one of the host
 	private static final double EFFECT_MARGIN = 0.5;
 
-	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
 	private static final Font AMMO_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 18);
+	private static final String MENU_FONT_FILE_PATH = "Android 101.ttf";
 	private static final Font DEATH_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 72);
 	private static final String DEATH_TEXT = "You died. Respawning in";
+	// After a respawn from the menu
+	private static final String GIVEN_UP_TEXT = "Respawning in";
 	private static final Color DEATH_COLOR = Function.getColorFromHex("#8C1C1C");
-	private static final Color UNBREAKABLE_SHIELD_COLOR = Function.getColorFromHex("#A8E1FF");
-	private static final Color EMPTY_BAR_COLOR = new Color(60, 60, 60, 170);
-	private static final int BAR_WIDTH = 200;
-	private static final Color KILLS_COLOR = Function.getColorFromHex("#2F6FC4");
-	private static final Color DEATHS_COLOR = Function.getColorFromHex("#B83232");
-	private static final int COUNTER_WIDTH = 36;
-	private static final int COUNTER_HEIGHT = 30;
-	private static final int TIMER_HEIGHT = 24;
-	private static final Font TIMER_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 15);
 	private static final Color MESSAGE_COLOR = Color.LIGHT_GRAY;
 
 	private final Session session;
 	private final MatchView match;
 	private Camera camera = null;
 	private Notifications notifications = null;
+	private final GameLog log = new GameLog();
+	private boolean isLogOpen = false;
+	private PauseMenu pauseMenu = null;
+	private boolean isRespawnAsked = false;
+	// The life that the player gave up, or -1
+	private int givenUpSpawn = -1;
+	private Hud hud = null;
 	private HitFeedback hitFeedback = null;
 	private DamageFeedback damageFeedback = null;
 	private BagPanel bag = null;
 	private boolean isBagOpen = false;
 	private EquipmentPanel equipment = null;
 	private BagAction askedBagAction = null;
-	// The button that was held in the bag must be released before the player shoots
+	// The button that was held in the bag or in the menu must be released before the player shoots
 	private boolean isButtonIgnored = false;
 	// To tell what the player found
 	private GunSlotsState lastGuns = null;
@@ -164,7 +147,7 @@ public class MatchState extends GameState {
 	private boolean hasCursor = false;
 	private int cursorX = 0;
 	private int cursorY = 0;
-	// The last one outside of the bag: the camera and the player do not follow the cursor in the bag
+	// The last one outside of the bag and the menu: the camera and the player do not follow the cursor there
 	private int aimCursorX = 0;
 	private int aimCursorY = 0;
 	private double aimAngle = 0;
@@ -200,7 +183,26 @@ public class MatchState extends GameState {
 		this.bag = new BagPanel(this.match.getConfig());
 		this.equipment = new EquipmentPanel(this.match.getConfig());
 		this.hitFeedback = new HitFeedback(stateHandler.getPlayerConfig());
+		this.hud = new Hud(this.match, stateHandler.getPlayerConfig());
+		this.pauseMenu = this.createPauseMenu();
+		this.notifications.add(MatchState.START_TEXT);
 		stateHandler.setCursorVisible(false);
+	}
+
+	private PauseMenu createPauseMenu() {
+		Font font = null;
+		try {
+			font = AssetsLoader.loadFont(MatchState.MENU_FONT_FILE_PATH, Font.BOLD, 32);
+		} catch(Exception e) {
+			Main.throwException(e);
+		}
+		double window = this.match.getConfig().deathRecentHitWindow.get();
+		String respawnText = "You drop your loot.";
+		if(window > 0 && !this.session.getClient().isTraining()) {
+			respawnText += " It is a death if another player hit you in the last " + ItemTexts.format(window) + " s.";
+		}
+		String quitText = this.session.getClient().isTraining() ? "Back to the lobby" : this.session.isHost() ? "Ends the match for everyone" : "The match goes on without you";
+		return new PauseMenu(font, respawnText, quitText);
 	}
 
 	@Override
@@ -217,12 +219,20 @@ public class MatchState extends GameState {
 		boolean canAim = this.match.getPlayer() != null && this.hasCursor && this.screenWidth > 0 && this.screenHeight > 0;
 		boolean isButtonDown = this.stateHandler.isButtonDown(MouseEvent.BUTTON1);
 		this.tickBag(isButtonDown);
-		if(canAim && !this.isBagOpen) {
+		boolean isMouseFree = this.isMouseFree();
+		if(canAim && !isMouseFree) {
 			this.updateAimAngle();
 		}
 		boolean isThrowing = canAim && !this.match.getPlayer().isGunUsed();
-		boolean isFiring = !this.isBagOpen && (this.isFireAsked || isButtonDown && !this.isButtonIgnored);
-		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked, this.isSwitchAsked, this.isDropAsked, this.askedGun, this.askedThrowableSlot, isFiring && isThrowing ? this.getCursorDistance(1) : 0, this.askedBagAction));
+		boolean isFiring = !isMouseFree && (this.isFireAsked || isButtonDown && !this.isButtonIgnored);
+		PlayerInput input = new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked, this.isSwitchAsked, this.isDropAsked, this.askedGun, this.askedThrowableSlot, isFiring && isThrowing ? this.getCursorDistance(1) : 0, this.askedBagAction);
+		if(this.isRespawnAsked) {
+			input = PlayerInput.respawn(this.aimAngle);
+		} else if(this.pauseMenu.isOpen()) {
+			// Its keys are the ones of the menu
+			input = new PlayerInput(0, 0, this.aimAngle, false);
+		}
+		this.session.getClient().play(input);
 		if(this.match.getPlayer() != null) {
 			this.hitFeedback.tick(elapsedSecond, this.match.getPlayer().getLife());
 			this.tickDamages(elapsedSecond);
@@ -231,6 +241,7 @@ public class MatchState extends GameState {
 			this.tellNewThrowables(this.match.getPlayer().getThrowables());
 			this.playFlash(this.match.getPlayer().getFlashTicks());
 		}
+		this.isRespawnAsked = false;
 		this.isDodgeAsked = false;
 		this.isReloadAsked = false;
 		this.isFireAsked = false;
@@ -266,13 +277,51 @@ public class MatchState extends GameState {
 		this.isBagOpen = isOpen;
 		this.bag.cancelDrag();
 		this.equipment.cancelDrag();
+		// Both are on the left side
+		this.isLogOpen &= !isOpen;
+		this.updateMouse();
+	}
+
+	private void setPaused(boolean isPaused) {
+		if(this.isBagOpen) {
+			this.setBagOpen(false);
+		}
+		this.pauseMenu.setOpen(isPaused);
+		this.updateMouse();
+	}
+
+	// True when it controls something else than the player
+	private boolean isMouseFree() {
+		return this.isBagOpen || this.pauseMenu.isOpen();
+	}
+
+	// After it changed
+	private void updateMouse() {
 		this.isFireAsked = false;
 		this.isButtonIgnored = true;
-		this.stateHandler.setCursorVisible(isOpen);
-		if(!isOpen) {
+		this.stateHandler.setCursorVisible(this.isMouseFree());
+		if(!this.isMouseFree()) {
 			this.aimCursorX = this.cursorX;
 			this.aimCursorY = this.cursorY;
 		}
+	}
+
+	// choice: null for nothing
+	private void choose(PauseMenu.Choice choice) {
+		if(choice == PauseMenu.Choice.RESUME) {
+			this.setPaused(false);
+		} else if(choice == PauseMenu.Choice.RESPAWN) {
+			this.isRespawnAsked = true;
+			this.givenUpSpawn = this.match.getPlayer().getLife().spawnNumber;
+			this.setPaused(false);
+		} else if(choice == PauseMenu.Choice.QUIT) {
+			this.showResults(this.session.isHost() ? "You ended the match." : "You left the match.");
+		}
+	}
+
+	private void updatePauseMenu() {
+		Player player = this.match.getPlayer();
+		this.pauseMenu.update(this.screenWidth, this.screenHeight, player != null && !player.getLife().isDead());
 	}
 
 	// Only on the training ground
@@ -332,7 +381,9 @@ public class MatchState extends GameState {
 		this.notifications.tick(elapsedSecond);
 		PlayerEvent event = null;
 		while((event = this.session.getClient().pollEvent()) != null) {
-			this.notifications.add(MatchState.getText(event));
+			String text = MatchState.getText(event);
+			this.notifications.add(text);
+			this.log.add(this.match.getElapsedSecond(), text);
 		}
 	}
 
@@ -478,13 +529,13 @@ public class MatchState extends GameState {
 			// Only for a moment, until the host tells where the player is
 			g.setColor(MatchState.MESSAGE_COLOR);
 			g.drawString(MatchState.LOADING_TEXT, (renderWidth - g.getFontMetrics().stringWidth(MatchState.LOADING_TEXT)) / 2, renderHeight / 2);
+			this.renderOverlays(g, renderWidth, renderHeight);
 			return;
 		}
 		if(player.getLife().isDead()) {
 			this.renderDeath(g, player.getLife(), renderWidth, renderHeight);
-			this.renderPing(g);
-			this.renderCounters(g, renderWidth);
-			this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10);
+			this.renderCommonHud(g, renderWidth, renderHeight);
+			this.renderOverlays(g, renderWidth, renderHeight);
 			return;
 		}
 		Graphics2D worldG = (Graphics2D) g.create(0, 0, renderWidth, renderHeight);
@@ -496,7 +547,7 @@ public class MatchState extends GameState {
 		FovRenderer.render(worldG, view, config.darkness.get());
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), view);
 		this.renderSeen(worldG, view, tickProgress);
-		boolean isAimShown = this.hasCursor && !this.isBagOpen;
+		boolean isAimShown = this.hasCursor && !this.isMouseFree();
 		if(isAimShown && !player.isGunUsed()) {
 			this.renderThrowAim(worldG, player, tickProgress);
 		} else if(isAimShown && player.getGunSettings() != null) {
@@ -518,25 +569,13 @@ public class MatchState extends GameState {
 		this.hitFeedback.renderFlash(g, renderWidth, renderHeight);
 		this.renderPointers(g, this.camera.getTransform(player.getX(tickProgress), player.getY(tickProgress), renderWidth, renderHeight, tickProgress), renderWidth, renderHeight, tickProgress);
 
-		// TODO Phase 8: show the dodges in the HUD
-		String helpText = MatchState.HELP_TEXT + player.getDodgeCharges();
-		int textWidth = g.getFontMetrics().stringWidth(helpText);
-		g.setColor(MatchState.HELP_BACKGROUND_COLOR);
-		g.fillRect((renderWidth - textWidth) / 2 - 10, 0, textWidth + 20, MatchState.HELP_HEIGHT);
-		g.setColor(Color.WHITE);
-		g.drawString(helpText, (renderWidth - textWidth) / 2, 16);
-
-		this.renderPing(g);
-		this.renderCounters(g, renderWidth);
-		int slotsTop = renderHeight - MatchState.SLOT_BOTTOM - MatchState.SLOT_HEIGHT;
-		this.renderGunSlots(g, player.getGunSlots(), player.isGunUsed(), renderWidth / 2 - MatchState.BAR_WIDTH / 2, slotsTop);
-		this.renderLife(g, player.getLife(), player.getMaximumHp(), renderWidth / 2, slotsTop - MatchState.SLOT_GAP);
-		this.renderThrowableSlots(g, player.getThrowables(), renderWidth / 2 - MatchState.BAR_WIDTH / 2 - MatchState.SLOT_GAP - MatchState.THROWABLE_SLOT_WIDTH, slotsTop);
-		if(!this.isBagOpen) {
-			this.renderStoredEffects(g, player.getThrowables(), renderHeight - MatchState.SLOT_BOTTOM);
+		this.hud.renderPlayer(g, player, !this.isBagOpen && !this.isLogOpen, renderWidth, renderHeight);
+		this.renderCommonHud(g, renderWidth, renderHeight);
+		PlayerInfo info = this.session.getClient().getPlayer(this.session.getClient().getPlayerId());
+		// The equipment is at the same place
+		if(info != null && !this.isEquipmentOpen()) {
+			this.hud.renderMinimap(g, this.session.getClient(), view, player.getX(tickProgress), player.getY(tickProgress), new Color(info.getColor()), renderWidth, renderHeight);
 		}
-		int effectsHeight = this.renderEffects(g, player.getEffects(), renderWidth / 2, MatchState.HELP_HEIGHT + 10);
-		this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10 + effectsHeight);
 
 		if(this.isBagOpen) {
 			this.updateBag();
@@ -545,14 +584,35 @@ public class MatchState extends GameState {
 			}
 			this.bag.render(g);
 			this.equipment.renderDragged(g);
-		} else if(this.hasCursor) {
+		} else if(isAimShown) {
 			// As wide as where the bullets can go, at this distance
 			double spread = this.getCursorDistance(tickProgress) * Math.tan(Math.toRadians(Math.min(MatchState.MAX_SHOWN_SPREAD, player.getSpread())));
-			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight), spread / zoom);
+			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight), spread / zoom, player.isGunUsed() ? player.getReloadProgress() : -1);
 		}
 		if(player.getFlashOpacity() > 0) {
 			g.setColor(new Color(255, 255, 255, (int) Math.round(255 * player.getFlashOpacity())));
 			g.fillRect(0, 0, renderWidth, renderHeight);
+		}
+		this.renderOverlays(g, renderWidth, renderHeight);
+	}
+
+	// Also for a dead player
+	private void renderCommonHud(Graphics2D g, int renderWidth, int renderHeight) {
+		Hud.renderPing(g, this.session.getClient());
+		this.hud.renderCounters(g, this.session.getClient(), renderWidth, renderHeight);
+		this.notifications.render(g, renderWidth / 2, Hud.getNotificationsTop(this.match.getPlayer()));
+	}
+
+	// Over everything else
+	private void renderOverlays(Graphics2D g, int renderWidth, int renderHeight) {
+		if(this.isLogOpen) {
+			this.log.render(g, renderWidth, renderHeight);
+		}
+		if(this.pauseMenu.isOpen()) {
+			this.updatePauseMenu();
+			this.pauseMenu.render(g);
+		} else if(this.isKeyDown(KeyEvent.VK_TAB)) {
+			new Scoreboard(this.session.getClient()).renderPanel(g, renderWidth / 2, renderHeight / 2);
 		}
 	}
 
@@ -785,210 +845,14 @@ public class MatchState extends GameState {
 		String countdown = String.valueOf((int) Math.ceil(life.respawnLeft));
 		g.drawString(countdown, (renderWidth - g.getFontMetrics().stringWidth(countdown)) / 2, renderHeight / 2 + 40);
 		g.setFont(MatchState.AMMO_FONT);
-		g.drawString(MatchState.DEATH_TEXT, (renderWidth - g.getFontMetrics().stringWidth(MatchState.DEATH_TEXT)) / 2, renderHeight / 2 - 40);
+		String text = life.spawnNumber == this.givenUpSpawn ? MatchState.GIVEN_UP_TEXT : MatchState.DEATH_TEXT;
+		g.drawString(text, (renderWidth - g.getFontMetrics().stringWidth(text)) / 2, renderHeight / 2 - 40);
 		g.setFont(oldFont);
-	}
-
-	// Icons side by side, with the time that is left. Returns the height that they take, 0 without any.
-	private int renderEffects(Graphics2D g, EffectsState effects, int centerX, int top) {
-		List<EffectType> types = new ArrayList<EffectType>();
-		for(EffectType type: EffectType.values()) {
-			if(effects.isActive(type)) {
-				types.add(type);
-			}
-		}
-		int space = MatchState.EFFECT_SIZE + MatchState.EFFECT_GAP;
-		int x = centerX - (types.size() * space - MatchState.EFFECT_GAP) / 2;
-		for(EffectType type: types) {
-			double center = MatchState.EFFECT_SIZE / 2.0;
-			g.setColor(MatchState.SLOT_COLOR);
-			g.fillRect(x, top, MatchState.EFFECT_SIZE, MatchState.EFFECT_SIZE);
-			if(type.isMalus()) {
-				g.setColor(MatchState.MALUS_COLOR);
-				g.drawRect(x, top, MatchState.EFFECT_SIZE - 1, MatchState.EFFECT_SIZE - 1);
-			}
-			EffectRenderer.render(g, type, x + center, top + center);
-			EffectRenderer.renderTime(g, x + center, top + center, center - 1, effects.getSecondsLeft(type) / this.match.getConfig().getEffect(type).duration.get());
-			x += space;
-		}
-		return types.isEmpty() ? 0 : space;
-	}
-
-	// Same width as the gun slots. maximumHp: with the bonuses
-	private void renderLife(Graphics2D g, LifeState life, int maximumHp, int centerX, int bottom) {
-		int x = centerX - MatchState.BAR_WIDTH / 2;
-		MatchState.renderBar(g, x, bottom - 12, 12, (double) life.hp / maximumHp, Color.WHITE);
-		if(life.isUnbreakable()) {
-			// The time that is left. The normal shield comes back after it.
-			MatchState.renderBar(g, x, bottom - 20, 5, life.unbreakableLeft / this.match.getConfig().unbreakableShieldDuration.get(), MatchState.UNBREAKABLE_SHIELD_COLOR);
-		} else {
-			MatchState.renderBar(g, x, bottom - 20, 5, (double) life.shield / Math.max(1, this.match.getConfig().maximumShield.get()), PickupRenderer.SHIELD_COLOR);
-		}
-	}
-
-	// progress: from 0 to 1
-	private static void renderBar(Graphics2D g, int x, int y, int height, double progress, Color color) {
-		g.setColor(MatchState.EMPTY_BAR_COLOR);
-		g.fillRect(x, y, MatchState.BAR_WIDTH, height);
-		g.setColor(color);
-		// At least one pixel while something is left
-		g.fillRect(x, y, (int) Math.ceil(MatchState.BAR_WIDTH * Math.min(1, progress)), height);
 	}
 
 	@Override
 	protected boolean isVersionShown() {
 		return false;
-	}
-
-	// One above the other, as high as the gun slots. Each one: its key, its icon and how many.
-	private void renderThrowableSlots(Graphics2D g, ThrowableSlotsState throwables, int x, int top) {
-		if(throwables.getNbSlots() == 0) {
-			return;
-		}
-		Font oldFont = g.getFont();
-		int height = (MatchState.SLOT_HEIGHT - MatchState.SLOT_GAP * (throwables.getNbSlots() - 1)) / throwables.getNbSlots();
-		for(int i = 0; i < throwables.getNbSlots(); i++) {
-			int y = top + i * (height + MatchState.SLOT_GAP);
-			ThrowableType type = throwables.getType(i);
-			boolean isSelected = i == throwables.selected;
-			g.setColor(isSelected ? MatchState.SLOT_COLOR : MatchState.OTHER_SLOT_COLOR);
-			g.fillRect(x, y, MatchState.THROWABLE_SLOT_WIDTH, height);
-			int textY = y + height / 2 + 5;
-			g.setFont(MatchState.THROWABLE_KEY_FONT);
-			g.setColor(Color.LIGHT_GRAY);
-			g.drawString(MatchState.THROWABLE_KEYS[i], x + 4, textY - 1);
-			if(type == null) {
-				continue;
-			}
-			ThrowableRenderer.renderDiamond(g, type, x + MatchState.THROWABLE_SLOT_WIDTH / 2.0, y + height / 2.0, MatchState.THROWABLE_SLOT_SCALE);
-			g.setFont(MatchState.SLOT_FONT);
-			g.setColor(isSelected ? Color.WHITE : Color.LIGHT_GRAY);
-			g.drawString(String.valueOf(throwables.getCount(i)), x + MatchState.THROWABLE_SLOT_WIDTH - 13, textY);
-			if(isSelected) {
-				g.setColor(ThrowableRenderer.getColor(type));
-				g.drawRect(x, y, MatchState.THROWABLE_SLOT_WIDTH - 1, height - 1);
-			}
-		}
-		g.setFont(oldFont);
-	}
-
-	// Bottom left, one above the other, with their keys
-	private void renderStoredEffects(Graphics2D g, ThrowableSlotsState throwables, int bottom) {
-		Font oldFont = g.getFont();
-		g.setFont(MatchState.SLOT_FONT);
-		int space = MatchState.STORED_SLOT_HEIGHT + MatchState.SLOT_GAP;
-		int y = bottom - throwables.getNbEffectSlots() * space + MatchState.SLOT_GAP;
-		for(int i = 0; i < throwables.getNbEffectSlots(); i++) {
-			EffectType type = throwables.getEffect(i);
-			boolean isSelected = i + ThrowableSlotsState.FIRST_EFFECT == throwables.selected;
-			g.setColor(isSelected ? MatchState.SLOT_COLOR : MatchState.OTHER_SLOT_COLOR);
-			g.fillRect(MatchState.SLOT_BOTTOM, y, MatchState.STORED_SLOT_WIDTH, MatchState.STORED_SLOT_HEIGHT);
-			g.setColor(isSelected ? Color.WHITE : Color.LIGHT_GRAY);
-			g.drawString(String.valueOf(i + 1), MatchState.SLOT_BOTTOM + 5, y + MatchState.STORED_SLOT_HEIGHT / 2 + 5);
-			if(isSelected) {
-				g.drawRect(MatchState.SLOT_BOTTOM, y, MatchState.STORED_SLOT_WIDTH - 1, MatchState.STORED_SLOT_HEIGHT - 1);
-			}
-			if(type != null) {
-				EffectRenderer.renderStored(g, type, MatchState.SLOT_BOTTOM + MatchState.STORED_SLOT_WIDTH - 19, y + MatchState.STORED_SLOT_HEIGHT / 2.0, MatchState.STORED_SLOT_SCALE);
-			}
-			y += space;
-		}
-		g.setFont(oldFont);
-	}
-
-	// isUsed: false when a throwable is selected instead
-	private void renderGunSlots(Graphics2D g, GunSlotsState guns, boolean isUsed, int left, int top) {
-		Font oldFont = g.getFont();
-		g.setFont(MatchState.SLOT_FONT);
-		int width = (MatchState.BAR_WIDTH - MatchState.SLOT_GAP * (guns.getNbSlots() - 1)) / guns.getNbSlots();
-		for(int i = 0; i < guns.getNbSlots(); i++) {
-			int x = left + i * (width + MatchState.SLOT_GAP);
-			GunState gun = guns.getGun(i);
-			boolean isSelected = isUsed && gun != null && i == guns.selected;
-			g.setColor(isSelected ? MatchState.SLOT_COLOR : MatchState.OTHER_SLOT_COLOR);
-			g.fillRect(x, top, width, MatchState.SLOT_HEIGHT);
-			if(gun == null) {
-				continue;
-			}
-			Color color = this.getColor(gun.type);
-			GunRenderer.render(g, gun.type, color, x + (width - GunRenderer.WIDTH * MatchState.SLOT_GUN_SCALE) / 2, top + 4, MatchState.SLOT_GUN_SCALE);
-			if(isSelected) {
-				g.setColor(color);
-				g.drawRect(x, top, width - 1, MatchState.SLOT_HEIGHT - 1);
-			}
-			// On the left side, from top to bottom
-			int accessoryY = top + 6;
-			for(AccessoryType accessory: gun.accessories) {
-				AccessoryRenderer.render(g, accessory, x + 9, accessoryY, MatchState.SLOT_ACCESSORY_SCALE);
-				accessoryY += MatchState.SLOT_ACCESSORY_SPACE;
-			}
-			String text = MatchState.getAmmoText(gun);
-			g.setColor(isSelected ? Color.WHITE : Color.LIGHT_GRAY);
-			g.drawString(text, x + (width - g.getFontMetrics().stringWidth(text)) / 2, top + MatchState.SLOT_HEIGHT - 6);
-		}
-		g.setFont(oldFont);
-	}
-
-	private static String getAmmoText(GunState gun) {
-		if(gun.reloadLeft > 0) {
-			return "Reloading...";
-		}
-		return gun.magazine == 0 && gun.ammo == 0 ? "No ammo" : gun.magazine + " / " + gun.ammo;
-	}
-
-	// Under the FPS
-	// TODO Phase 8: also show the pings of the others, in the scoreboard
-	private void renderPing(Graphics2D g) {
-		if(this.session.getClient().isTraining()) {
-			return;
-		}
-		int ping = this.session.getClient().getPing(this.session.getClient().getPlayerId());
-		String text = ping < 0 ? "Ping: ..." : "Ping: " + ping + " ms";
-		g.setColor(MatchState.HELP_BACKGROUND_COLOR);
-		g.fillRect(0, MatchState.HELP_HEIGHT, g.getFontMetrics().stringWidth(text) + 10, 20);
-		g.setColor(Color.WHITE);
-		g.drawString(text, 5, MatchState.HELP_HEIGHT + 14);
-	}
-
-	// Kills in blue, deaths in red
-	// TODO Phase 8: put the minimap under them
-	private void renderCounters(Graphics2D g, int renderWidth) {
-		Score score = this.session.getClient().getScore(this.session.getClient().getPlayerId());
-		int x = renderWidth - MatchState.COUNTER_WIDTH * 2;
-		MatchState.renderCounter(g, x, score.kills, MatchState.KILLS_COLOR);
-		MatchState.renderCounter(g, x + MatchState.COUNTER_WIDTH, score.deaths, MatchState.DEATHS_COLOR);
-		if(!this.session.getClient().isTraining()) {
-			this.renderTimer(g, x);
-		}
-	}
-
-	// Under the counters, with the same width
-	private void renderTimer(Graphics2D g, int x) {
-		Font oldFont = g.getFont();
-		g.setFont(MatchState.TIMER_FONT);
-		g.setColor(MatchState.HELP_BACKGROUND_COLOR);
-		g.fillRect(x, MatchState.COUNTER_HEIGHT, MatchState.COUNTER_WIDTH * 2, MatchState.TIMER_HEIGHT);
-		g.setColor(Color.WHITE);
-		String text = MatchState.getTimeText(this.session.getClient().getTimeLeft());
-		g.drawString(text, x + (MatchState.COUNTER_WIDTH * 2 - g.getFontMetrics().stringWidth(text)) / 2, MatchState.COUNTER_HEIGHT + 17);
-		g.setFont(oldFont);
-	}
-
-	// Rounded up: 0:00 is the end
-	static String getTimeText(double seconds) {
-		int left = (int) Math.ceil(Math.max(0, seconds));
-		return String.format("%d:%02d", left / 60, left % 60);
-	}
-
-	private static void renderCounter(Graphics2D g, int x, int count, Color color) {
-		Font oldFont = g.getFont();
-		g.setFont(MatchState.AMMO_FONT);
-		g.setColor(color);
-		g.fillRect(x, 0, MatchState.COUNTER_WIDTH, MatchState.COUNTER_HEIGHT);
-		g.setColor(Color.WHITE);
-		String text = String.valueOf(count);
-		g.drawString(text, x + (MatchState.COUNTER_WIDTH - g.getFontMetrics().stringWidth(text)) / 2, 21);
-		g.setFont(oldFont);
 	}
 
 	// The name and color can come just after the first position
@@ -1008,13 +872,27 @@ public class MatchState extends GameState {
 // ======================================================================================================================================================
 	@Override
 	public void keyPressed(int keyCode) {
-		if(keyCode == KeyEvent.VK_ESCAPE && this.isBagOpen) {
-			this.setBagOpen(false);
-		} else if(keyCode == KeyEvent.VK_ESCAPE) {
-			// TODO Phase 8: open the pause menu instead
-			this.showResults(this.session.isHost() ? "You ended the match." : "You left the match.");
-		} else if(!this.heldKeys.add(keyCode)) {
+		boolean isRepeated = !this.heldKeys.add(keyCode);
+		if(this.pauseMenu.isOpen()) {
+			// Up and down can be held
+			if(!isRepeated || keyCode == KeyEvent.VK_UP || keyCode == KeyEvent.VK_DOWN) {
+				this.updatePauseMenu();
+				this.choose(this.pauseMenu.press(keyCode));
+			}
+		} else if(isRepeated) {
 			return;
+		} else if(keyCode == KeyEvent.VK_ESCAPE && this.isBagOpen) {
+			this.setBagOpen(false);
+		} else if(keyCode == KeyEvent.VK_ESCAPE && this.isLogOpen) {
+			this.isLogOpen = false;
+		} else if(keyCode == KeyEvent.VK_ESCAPE) {
+			this.setPaused(true);
+		} else if(keyCode == KeyEvent.VK_L) {
+			if(this.isBagOpen) {
+				this.setBagOpen(false);
+			}
+			this.isLogOpen = !this.isLogOpen;
+			this.log.resetScroll();
 		} else if(keyCode == KeyEvent.VK_B) {
 			Player player = this.match.getPlayer();
 			if(this.isBagOpen || this.match.getConfig().bag.get() && player != null && !player.getLife().isDead()) {
@@ -1049,7 +927,12 @@ public class MatchState extends GameState {
 
 	@Override
 	public void mousePressed(int x, int y, int button) {
-		if(this.isBagOpen) {
+		if(this.pauseMenu.isOpen()) {
+			if(button == MouseEvent.BUTTON1) {
+				this.updatePauseMenu();
+				this.choose(this.pauseMenu.click(x, y));
+			}
+		} else if(this.isBagOpen) {
 			if(button == MouseEvent.BUTTON1 && this.match.getPlayer() != null) {
 				this.mouseMoved(x, y);
 				this.updateBag();
@@ -1105,7 +988,11 @@ public class MatchState extends GameState {
 		this.hasCursor = true;
 		this.cursorX = x;
 		this.cursorY = y;
-		if(!this.isBagOpen) {
+		if(this.pauseMenu.isOpen()) {
+			this.updatePauseMenu();
+			this.pauseMenu.moveCursor(x, y);
+		}
+		if(!this.isMouseFree()) {
 			this.aimCursorX = x;
 			this.aimCursorY = y;
 		}
@@ -1113,10 +1000,12 @@ public class MatchState extends GameState {
 
 	@Override
 	public void mouseWheelMoved(int rotation) {
-		if(this.isBagOpen) {
+		if(this.isMouseFree()) {
 			return;
 		}
-		if(!this.isKeyDown(KeyEvent.VK_CONTROL)) {
+		if(this.isLogOpen) {
+			this.log.scroll(rotation);
+		} else if(!this.isKeyDown(KeyEvent.VK_CONTROL)) {
 			this.isSwitchAsked = true;
 		} else if(this.match.getPlayer() != null && this.match.getPlayer().getMaximumZoom() > 1) {
 			// Down to see farther

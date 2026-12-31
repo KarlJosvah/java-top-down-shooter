@@ -340,6 +340,12 @@ public class Player implements Body {
 		return isKilled;
 	}
 
+	// Dead at once, to respawn after the usual delay
+	void giveUp() {
+		this.life.giveUp();
+		this.effects.clearForDeath();
+	}
+
 	// Like a new player, somewhere else
 	void respawn(double newX, double newY) {
 		this.life.spawn();
@@ -460,6 +466,16 @@ public class Player implements Body {
 	// Dead, or in front of a white screen: the host tells it nothing about the others
 	boolean isBlind() {
 		return this.life.getState().isDead() || this.flash.isBlinding();
+	}
+
+	// Of the selected gun, from 0 to 1. -1 when it is not reloading
+	public double getReloadProgress() {
+		return this.guns.getSelected() == null ? -1 : this.guns.getSelected().getReloadProgress();
+	}
+
+	// For each charge, from 0 when it was just used to 1 when it is ready. The most ready ones first
+	public double[] getDodgeProgress() {
+		return this.dodge.getProgress();
 	}
 
 	// In degrees, if it shoots now

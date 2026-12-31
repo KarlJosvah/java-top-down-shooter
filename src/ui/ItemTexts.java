@@ -29,7 +29,7 @@ class ItemTexts {
 // ======================================================================================================================================================
 
 	// Like 2.5, or 3 instead of 3.0
-	private static String format(double value) {
+	static String format(double value) {
 		String text = String.format(Locale.ROOT, "%.1f", value);
 		return text.endsWith(".0") ? text.substring(0, text.length() - 2) : text;
 	}

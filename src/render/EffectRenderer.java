@@ -32,7 +32,7 @@ public class EffectRenderer {
 	private static final double STORED_RADIUS = 17;
 	private static final double STORED_ICON_SCALE = 0.8;
 	private static final int AREA_OPACITY = 90;
-	private static final Color TIME_COLOR = new Color(150, 150, 150, 130);
+	private static final int TIME_GREY = 150;
 
 	private static final Map<EffectType, Color> COLORS = new EnumMap<EffectType, Color>(EffectType.class);
 	private static final Map<EffectType, Area> SHAPES = new EnumMap<EffectType, Area>(EffectType.class);
@@ -140,9 +140,9 @@ public class EffectRenderer {
 		g.setStroke(oldStroke);
 	}
 
-	// Grey pie over an icon. progress: 1 for all the time left, 0 at the end
-	public static void renderTime(Graphics2D g, double x, double y, double radius, double progress) {
-		g.setColor(EffectRenderer.TIME_COLOR);
+	// Grey pie over an icon. progress: 1 for all the time left, 0 at the end, opacity: in percent
+	public static void renderTime(Graphics2D g, double x, double y, double radius, double progress, double opacity) {
+		g.setColor(new Color(EffectRenderer.TIME_GREY, EffectRenderer.TIME_GREY, EffectRenderer.TIME_GREY, (int) Math.round(255 * opacity / 100)));
 		g.fill(new Arc2D.Double(x - radius, y - radius, radius * 2, radius * 2, 90, 360 * Math.min(1, progress), Arc2D.PIE));
 	}
 }

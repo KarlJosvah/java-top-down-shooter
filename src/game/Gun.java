@@ -182,6 +182,11 @@ class Gun {
 		return this.settings.reloadTime.get() * (1 - this.getStrength(AccessoryType.FAST_RELOAD));
 	}
 
+	// From 0 to 1. -1 when it is not reloading
+	double getReloadProgress() {
+		return this.reloadLeft == 0 ? -1 : Math.max(0, 1 - this.reloadLeft / this.getReloadTime());
+	}
+
 	// Degrees added by each shot
 	double getRecoil() {
 		return this.settings.recoil.get() * (1 - this.getStrength(AccessoryType.STABILITY));

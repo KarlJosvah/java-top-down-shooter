@@ -15,6 +15,8 @@ import game.PlayerInput;
 // This way, a lost packet changes nothing: the next one has the same inputs.
 class InputMessage extends Message {
 	private static final int DIRECTION_BITS = 15;
+	// After the 9 directions: the player gives up its life, without anything else
+	private static final int RESPAWN_DIRECTION = 9;
 	private static final int DODGE_BIT = 16;
 	private static final int FIRE_BIT = 32;
 	private static final int RELOAD_BIT = 64;
@@ -56,7 +58,7 @@ class InputMessage extends Message {
 		output.writeByte(this.inputs.size());
 		for(PlayerInput input: this.inputs) {
 			// 9 directions, then one bit for each other key
-			int keys = (input.getDirectionX() + 1) * 3 + input.getDirectionY() + 1;
+			int keys = input.isRespawning() ? InputMessage.RESPAWN_DIRECTION : (input.getDirectionX() + 1) * 3 + input.getDirectionY() + 1;
 			keys |= input.isDodging() ? InputMessage.DODGE_BIT : 0;
 			keys |= input.isFiring() ? InputMessage.FIRE_BIT : 0;
 			keys |= input.isReloading() ? InputMessage.RELOAD_BIT : 0;
@@ -95,10 +97,14 @@ class InputMessage extends Message {
 			int keys = input.readUnsignedShort();
 			int direction = keys & InputMessage.DIRECTION_BITS;
 			int throwableSlot = keys >> InputMessage.SLOT_SHIFT & InputMessage.SLOT_BITS;
-			if(direction >= 9 || throwableSlot > InputMessage.LAST_SLOT) {
+			if(direction > InputMessage.RESPAWN_DIRECTION || direction == InputMessage.RESPAWN_DIRECTION && keys != direction || throwableSlot > InputMessage.LAST_SLOT) {
 				throw new IOException("unknown input " + keys);
 			}
 			double angle = Protocol.checkFinite(input.readFloat());
+			if(direction == InputMessage.RESPAWN_DIRECTION) {
+				inputs.add(PlayerInput.respawn(angle));
+				continue;
+			}
 			int pickedGun = (keys & InputMessage.PICKUP_BIT) != 0 ? input.readInt() : 0;
 			int aimDistance = (keys & InputMessage.DISTANCE_BIT) != 0 ? input.readUnsignedShort() : 0;
 			BagAction bagAction = (keys & InputMessage.BAG_BIT) != 0 ? InputMessage.readBagAction(input) : null;

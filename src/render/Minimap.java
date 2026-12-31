@@ -1,0 +1,69 @@
+package render;
+
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.AlphaComposite;
+
+import java.awt.image.BufferedImage;
+
+import game.GridMap;
+import game.FieldOfView;
+
+// The whole map with one small square per tile: only the walls, the player and what it can see
+public class Minimap {
+	private static final Color BACKGROUND_COLOR = new Color(0, 0, 0, 160);
+	private static final Color WALL_COLOR = new Color(190, 190, 190);
+	private static final Color VIEW_COLOR = new Color(255, 255, 255, 80);
+	private static final int MIN_PLAYER_SIZE = 5;
+
+	private final GridMap map;
+	// One pixel per tile
+	private final BufferedImage walls;
+	private final BufferedImage view;
+
+	public Minimap(GridMap map) {
+		this.map = map;
+		this.walls = new BufferedImage(map.getWidth(), map.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		this.view = new BufferedImage(map.getWidth(), map.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		for(int x = 0; x < map.getWidth(); x++) {
+			for(int y = 0; y < map.getHeight(); y++) {
+				this.walls.setRGB(x, y, (map.isWall(x, y) ? Minimap.WALL_COLOR : Minimap.BACKGROUND_COLOR).getRGB());
+			}
+		}
+	}
+
+// ======================================================================================================================================================
+
+	// Whole pixels for each tile, as big as possible inside a square of this size
+	public int getScale(int size) {
+		return Math.max(1, size / Math.max(this.map.getWidth(), this.map.getHeight()));
+	}
+
+	// left and top: on the screen, scale: see getScale, x and y: of the player, in world pixels
+	public void render(Graphics2D g, int left, int top, int scale, FieldOfView seen, double x, double y, Color playerColor) {
+		int width = this.map.getWidth() * scale;
+		int height = this.map.getHeight() * scale;
+		this.updateView(seen);
+		g.drawImage(this.walls, left, top, width, height, null);
+		g.drawImage(this.view, left, top, width, height, null);
+		int size = Math.max(Minimap.MIN_PLAYER_SIZE, scale);
+		int playerX = left + (int) Math.floor(x / this.map.getTileSize() * scale) - size / 2;
+		int playerY = top + (int) Math.floor(y / this.map.getTileSize() * scale) - size / 2;
+		g.setColor(Color.BLACK);
+		g.fillRect(playerX - 1, playerY - 1, size + 2, size + 2);
+		g.setColor(playerColor);
+		g.fillRect(playerX, playerY, size, size);
+	}
+
+	// Without smoothing: each tile is seen or not
+	private void updateView(FieldOfView seen) {
+		Graphics2D g = this.view.createGraphics();
+		g.setComposite(AlphaComposite.Clear);
+		g.fillRect(0, 0, this.view.getWidth(), this.view.getHeight());
+		g.setComposite(AlphaComposite.Src);
+		g.scale(1.0 / this.map.getTileSize(), 1.0 / this.map.getTileSize());
+		g.setColor(Minimap.VIEW_COLOR);
+		g.fill(seen.getShape());
+		g.dispose();
+	}
+}

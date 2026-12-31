@@ -17,7 +17,6 @@ import net.MatchClient;
 import render.PlayerRenderer;
 
 // Table of all the players, the best one first
-// TODO Phase 8: also show it during the match, while Tab is held
 class Scoreboard {
 	static final int ROW_HEIGHT = 21;
 	private static final int WIDTH = 610;
@@ -27,6 +26,8 @@ class Scoreboard {
 	private static final String[] COLUMNS = {"Kills", "Deaths", "K/D", "Damage", "Ping"};
 	private static final int[] COLUMNS_X = {305, 370, 435, 515, 595};
 
+	private static final int PANEL_MARGIN = 10;
+	private static final Color PANEL_COLOR = new Color(0, 0, 0, 200);
 	private static final Font TITLE_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 13);
 	private static final Font ROW_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 14);
 	private static final Color TITLE_COLOR = Color.LIGHT_GRAY;
@@ -77,6 +78,17 @@ class Scoreboard {
 	// Without a death, the kills
 	static String getRatioText(Score score) {
 		return String.format(Locale.ROOT, "%.2f", (double) score.kills / Math.max(1, score.deaths));
+	}
+
+	// Over the match
+	void renderPanel(Graphics2D g, int centerX, int centerY) {
+		int width = Scoreboard.WIDTH + Scoreboard.PANEL_MARGIN * 2;
+		int height = (this.rows.size() + 1) * Scoreboard.ROW_HEIGHT + Scoreboard.PANEL_MARGIN * 2;
+		Font oldFont = g.getFont();
+		g.setColor(Scoreboard.PANEL_COLOR);
+		g.fillRect(centerX - width / 2, centerY - height / 2, width, height);
+		this.render(g, centerX, centerY - height / 2 + Scoreboard.PANEL_MARGIN);
+		g.setFont(oldFont);
 	}
 
 	// y: top of the table

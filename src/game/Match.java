@@ -5,6 +5,7 @@ import java.awt.geom.Point2D;
 import java.util.Map;
 import java.util.List;
 import java.util.Random;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
@@ -29,6 +30,17 @@ public class Match {
 
 	private static final double PICKUP_MARGIN = 1.5;
 
+	// By another player
+	private static class Attack {
+		private final int attackerId;
+		private final int tick;
+
+		private Attack(int attackerId, int tick) {
+			this.attackerId = attackerId;
+			this.tick = tick;
+		}
+	}
+
 	private final MatchConfig config;
 	private final Random random;
 	private final GridMap map;
@@ -44,6 +56,8 @@ public class Match {
 
 	private final Map<Integer, Score> scores = new LinkedHashMap<Integer, Score>();
 	private boolean hasScoreChanged = false;
+	// The last one that hurt each player during its life
+	private final Map<Integer, Attack> lastAttacks = new HashMap<Integer, Attack>();
 	private final ArrayDeque<MatchEvent> events = new ArrayDeque<MatchEvent>();
 	private final ArrayDeque<Explosion> explosions = new ArrayDeque<Explosion>();
 	private final DamageNumbers damageNumbers;
@@ -100,6 +114,7 @@ public class Match {
 	public void removePlayer(int id) {
 		this.players.remove(id);
 		this.damageNumbers.removePlayer(id);
+		this.lastAttacks.remove(id);
 		this.scores.remove(id);
 		this.hasScoreChanged = true;
 	}
@@ -113,6 +128,10 @@ public class Match {
 			this.lastBullets.addAll(newBullets);
 		}
 		if(player.getLife().isDead()) {
+			return;
+		}
+		if(input.isRespawning()) {
+			this.giveUp(id, player);
 			return;
 		}
 		if(player.getDroppedGun() != null) {
@@ -133,6 +152,18 @@ public class Match {
 		}
 		if(input.getPickedGun() != 0) {
 			this.groundItems.pickUp(input.getPickedGun(), player);
+		}
+	}
+
+	// Asked in the pause menu. It is only a death, with a kill, if another player has just hurt it: else it would be a way to escape.
+	private void giveUp(int id, Player player) {
+		Attack attack = this.lastAttacks.remove(id);
+		player.giveUp();
+		if(attack != null && (this.tick - attack.tick) * Match.TICK_SECOND < this.config.deathRecentHitWindow.get()) {
+			this.addScore(attack.attackerId, 1, 0, 0);
+			this.addDeath(id, attack.attackerId);
+		} else {
+			this.groundItems.addLoot(player);
 		}
 	}
 
@@ -192,6 +223,7 @@ public class Match {
 		int takenDamage = oldTotal - player.getLife().getTotal();
 		if(poisonerId != id) {
 			this.addScore(poisonerId, isKilled ? 1 : 0, 0, takenDamage);
+			this.rememberAttack(id, poisonerId, takenDamage);
 		}
 		this.damageNumbers.addPoison(id, player, isPoisoned && poisonerId != id ? poisonerId : 0, this.tick, takenDamage, wasHighlighted);
 		if(isKilled) {
@@ -331,6 +363,7 @@ public class Match {
 		int takenDamage = oldTotal - target.getLife().getTotal();
 		if(shooterId != targetId) {
 			this.addScore(shooterId, isKilled ? 1 : 0, 0, takenDamage);
+			this.rememberAttack(targetId, shooterId, takenDamage);
 		}
 		// Not for a flashbang
 		if(damage > 0) {
@@ -338,6 +371,12 @@ public class Match {
 		}
 		if(isKilled) {
 			this.addDeath(targetId, shooterId);
+		}
+	}
+
+	private void rememberAttack(int id, int attackerId, int takenDamage) {
+		if(takenDamage > 0) {
+			this.lastAttacks.put(id, new Attack(attackerId, this.tick));
 		}
 	}
 
@@ -349,6 +388,7 @@ public class Match {
 
 	// killerId: the same one if nobody else killed it
 	private void addDeath(int id, int killerId) {
+		this.lastAttacks.remove(id);
 		this.addScore(id, 0, 1, 0);
 		this.events.add(new MatchEvent(MatchEvent.Type.KILLED, id, killerId));
 		this.groundItems.addLoot(this.players.get(id));

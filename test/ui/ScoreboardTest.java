@@ -36,11 +36,11 @@ public class ScoreboardTest {
 
 	@Test
 	public void timeIsReadable() {
-		assertEquals("10:00", MatchState.getTimeText(600));
-		assertEquals("0:09", MatchState.getTimeText(8.2));
-		assertEquals("0:01", MatchState.getTimeText(0.01));
-		assertEquals("0:00", MatchState.getTimeText(0));
-		assertEquals("0:00", MatchState.getTimeText(-1));
-		assertEquals("600:00", MatchState.getTimeText(36000));
+		assertEquals("10:00", Hud.getTimeText(600));
+		assertEquals("0:09", Hud.getTimeText(8.2));
+		assertEquals("0:01", Hud.getTimeText(0.01));
+		assertEquals("0:00", Hud.getTimeText(0));
+		assertEquals("0:00", Hud.getTimeText(-1));
+		assertEquals("600:00", Hud.getTimeText(36000));
 	}
 }

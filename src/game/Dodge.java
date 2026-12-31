@@ -1,5 +1,7 @@
 package game;
 
+import java.util.Arrays;
+
 import config.MatchConfig;
 
 // Quick dash of a player. Each used charge comes back after its own cooldown.
@@ -79,6 +81,16 @@ class Dodge {
 			result += cooldown == 0 ? 1 : 0;
 		}
 		return result;
+	}
+
+	// See Player
+	double[] getProgress() {
+		double[] sorted = this.cooldowns.clone();
+		Arrays.sort(sorted);
+		for(int i = 0; i < sorted.length; i++) {
+			sorted[i] = sorted[i] == 0 ? 1 : 1 - sorted[i] / this.cooldown;
+		}
+		return sorted;
 	}
 
 	double getSpeed() {

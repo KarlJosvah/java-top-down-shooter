@@ -1,0 +1,70 @@
+package ui;
+
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertEquals;
+
+import java.awt.Font;
+import java.awt.Rectangle;
+
+import java.awt.event.KeyEvent;
+
+import org.junit.Before;
+import org.junit.Test;
+
+public class PauseMenuTest {
+	private final PauseMenu menu = new PauseMenu(new Font(Font.SANS_SERIF, Font.BOLD, 32), "", "");
+
+	@Before
+	public void open() {
+		this.menu.update(640, 360, true);
+		this.menu.setOpen(true);
+	}
+
+	private PauseMenu.Choice click(PauseMenu.Choice choice) {
+		Rectangle bounds = this.menu.getBounds(choice);
+		return this.menu.click((int) bounds.getCenterX(), (int) bounds.getCenterY());
+	}
+
+	@Test
+	public void keysGoAround() {
+		assertEquals(PauseMenu.Choice.RESUME, this.menu.press(KeyEvent.VK_ENTER));
+		this.menu.press(KeyEvent.VK_UP);
+		assertEquals(PauseMenu.Choice.QUIT, this.menu.press(KeyEvent.VK_ENTER));
+		this.menu.press(KeyEvent.VK_DOWN);
+		this.menu.press(KeyEvent.VK_DOWN);
+		assertEquals(PauseMenu.Choice.RESPAWN, this.menu.press(KeyEvent.VK_ENTER));
+		assertEquals(PauseMenu.Choice.RESUME, this.menu.press(KeyEvent.VK_ESCAPE));
+		assertEquals(null, this.menu.press(KeyEvent.VK_A));
+	}
+
+	@Test
+	public void mouseChoosesToo() {
+		assertEquals(PauseMenu.Choice.RESUME, this.click(PauseMenu.Choice.RESUME));
+		assertEquals(PauseMenu.Choice.QUIT, this.click(PauseMenu.Choice.QUIT));
+		assertEquals(null, this.menu.click(5, 5));
+		Rectangle bounds = this.menu.getBounds(PauseMenu.Choice.RESPAWN);
+		this.menu.moveCursor(bounds.x + 1, bounds.y + 1);
+		assertEquals(PauseMenu.Choice.RESPAWN, this.menu.press(KeyEvent.VK_ENTER));
+	}
+
+	@Test
+	public void deadPlayerCannotRespawn() {
+		this.menu.update(640, 360, false);
+		assertEquals(null, this.click(PauseMenu.Choice.RESPAWN));
+		assertEquals(PauseMenu.Choice.QUIT, this.click(PauseMenu.Choice.QUIT));
+	}
+
+	@Test
+	public void controlsGoBackToTheMenu() {
+		assertEquals(null, this.click(PauseMenu.Choice.CONTROLS));
+		assertTrue(this.menu.areControlsShown());
+		assertEquals(null, this.menu.press(KeyEvent.VK_ESCAPE));
+		assertFalse(this.menu.areControlsShown());
+		assertEquals(null, this.click(PauseMenu.Choice.CONTROLS));
+		// Nothing behind them is chosen
+		assertEquals(null, this.click(PauseMenu.Choice.QUIT));
+		assertFalse(this.menu.areControlsShown());
+		assertTrue(this.menu.isOpen());
+	}
+}

@@ -81,6 +81,12 @@ class Life {
 		return hp == 0;
 	}
 
+	// Asked by the player: nothing protects from it
+	void giveUp() {
+		LifeState old = this.state;
+		this.state = new LifeState(0, 0, this.config.respawnDelay.get(), 0, 0, old.spawnNumber, old.hitNumber, old.hitAngle);
+	}
+
 	// Does nothing for a dead player. maximum: with the bonuses
 	void heal(int nbHp, int maximum) {
 		if(!this.state.isDead()) {

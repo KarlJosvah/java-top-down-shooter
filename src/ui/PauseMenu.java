@@ -1,0 +1,230 @@
+package ui;
+
+import java.awt.Font;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+
+import java.awt.event.KeyEvent;
+
+import root.gamestate.MenuState;
+
+// Over the match, which goes on behind it. With the keyboard, or with the mouse.
+class PauseMenu {
+	enum Choice {
+		RESUME("Resume"),
+		RESPAWN("Respawn"),
+		CONTROLS("Controls"),
+		QUIT("Quit");
+
+		private final String title;
+
+		private Choice(String title) {
+			this.title = title;
+		}
+	}
+
+	private static final String[][] CONTROLS = {
+		{"WASD / Arrows", "Move"},
+		{"Mouse", "Look and aim"},
+		{"Left click", "Shoot, or throw"},
+		{"Space", "Dodge"},
+		{"R", "Reload"},
+		{"Scroll", "Switch gun"},
+		{"Ctrl + scroll", "Zoom, with a scope"},
+		{"F", "Pick up a gun"},
+		{"Right click", "Next gun to pick up"},
+		{"Ctrl + Q", "Drop what is selected"},
+		{"G", "Throwable 1"},
+		{"Middle click", "Throwable 2"},
+		{"1 - 6", "Stored bonus / malus"},
+		{"B", "Bag"},
+		{"Tab (hold)", "Scoreboard"},
+		{"L", "Game log"},
+		{"Esc", "This menu"}
+	};
+	private static final int CONTROLS_WIDTH = 610;
+	private static final int CONTROLS_KEY_WIDTH = 120;
+	private static final int CONTROLS_ROW_HEIGHT = 24;
+	private static final String CONTROLS_HELP_TEXT = "Esc or click: back";
+
+	private static final String TITLE = "Paused";
+	// The others do not wait
+	private static final String TITLE_HELP_TEXT = "The match goes on";
+	private static final String DEAD_TEXT = "You are already respawning.";
+	private static final Color SHADOW_COLOR = new Color(0, 0, 0, 200);
+	private static final Color UNAVAILABLE_COLOR = Color.GRAY;
+	private static final Font HELP_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 14);
+	private static final Font KEY_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 14);
+	private static final int OPTION_WIDTH = 300;
+	private static final int OPTION_HEIGHT = 44;
+	// Of everything: it fits in the smallest window
+	private static final int HEIGHT = 300;
+	private static final int TITLE_HEIGHT = 84;
+
+	private final Font menuFont;
+	private final String respawnText;
+	private final String quitText;
+	private boolean isOpen = false;
+	private boolean areControlsShown = false;
+	private boolean canRespawn = false;
+	private int selected = 0;
+	private int width = 0;
+	private int height = 0;
+
+	// respawnText and quitText: what these choices do
+	PauseMenu(Font menuFont, String respawnText, String quitText) {
+		this.menuFont = menuFont;
+		this.respawnText = respawnText;
+		this.quitText = quitText;
+	}
+
+// ======================================================================================================================================================
+
+	void setOpen(boolean isOpen) {
+		this.isOpen = isOpen;
+		this.areControlsShown = false;
+		this.selected = 0;
+	}
+
+	boolean isOpen() {
+		return this.isOpen;
+	}
+
+	// width and height: of the screen, canRespawn: false for a dead player
+	void update(int width, int height, boolean canRespawn) {
+		this.width = width;
+		this.height = height;
+		this.canRespawn = canRespawn;
+	}
+
+	// Returns what the player chose, or null
+	Choice press(int keyCode) {
+		if(this.areControlsShown) {
+			this.areControlsShown = keyCode != KeyEvent.VK_ESCAPE && keyCode != KeyEvent.VK_ENTER;
+			return null;
+		}
+		int nbChoices = Choice.values().length;
+		switch(keyCode) {
+			case KeyEvent.VK_UP:
+				this.selected = (this.selected + nbChoices - 1) % nbChoices;
+				return null;
+			case KeyEvent.VK_DOWN:
+				this.selected = (this.selected + 1) % nbChoices;
+				return null;
+			case KeyEvent.VK_ENTER:
+				return this.choose(Choice.values()[this.selected]);
+			case KeyEvent.VK_ESCAPE:
+				return Choice.RESUME;
+			default:
+				return null;
+		}
+	}
+
+	void moveCursor(int x, int y) {
+		Choice choice = this.areControlsShown ? null : this.getChoiceAt(x, y);
+		this.selected = choice == null ? this.selected : choice.ordinal();
+	}
+
+	// Same as with a key
+	Choice click(int x, int y) {
+		if(this.areControlsShown) {
+			this.areControlsShown = false;
+			return null;
+		}
+		Choice choice = this.getChoiceAt(x, y);
+		return choice == null ? null : this.choose(choice);
+	}
+
+	private Choice choose(Choice choice) {
+		if(choice == Choice.CONTROLS) {
+			this.areControlsShown = true;
+			return null;
+		}
+		return choice == Choice.RESPAWN && !this.canRespawn ? null : choice;
+	}
+
+	private Choice getChoiceAt(int x, int y) {
+		for(Choice choice: Choice.values()) {
+			if(this.getBounds(choice).contains(x, y)) {
+				return choice;
+			}
+		}
+		return null;
+	}
+
+	Rectangle getBounds(Choice choice) {
+		int top = (this.height - PauseMenu.HEIGHT) / 2 + PauseMenu.TITLE_HEIGHT;
+		return new Rectangle((this.width - PauseMenu.OPTION_WIDTH) / 2, top + choice.ordinal() * PauseMenu.OPTION_HEIGHT, PauseMenu.OPTION_WIDTH, PauseMenu.OPTION_HEIGHT);
+	}
+
+	boolean areControlsShown() {
+		return this.areControlsShown;
+	}
+
+// ======================================================================================================================================================
+
+	void render(Graphics2D g) {
+		Font oldFont = g.getFont();
+		g.setColor(PauseMenu.SHADOW_COLOR);
+		g.fillRect(0, 0, this.width, this.height);
+		if(this.areControlsShown) {
+			this.renderControls(g);
+		} else {
+			this.renderChoices(g);
+		}
+		g.setFont(oldFont);
+	}
+
+	private void renderChoices(Graphics2D g) {
+		int top = (this.height - PauseMenu.HEIGHT) / 2;
+		this.drawCentered(g, this.menuFont, Color.WHITE, PauseMenu.TITLE, top + 36);
+		this.drawCentered(g, PauseMenu.HELP_FONT, Color.LIGHT_GRAY, PauseMenu.TITLE_HELP_TEXT, top + 60);
+		for(Choice choice: Choice.values()) {
+			Rectangle bounds = this.getBounds(choice);
+			if(choice.ordinal() == this.selected) {
+				g.setColor(MenuState.SELECTED_OPTION_COLOR);
+				g.fill(bounds);
+			}
+			boolean isAvailable = choice != Choice.RESPAWN || this.canRespawn;
+			this.drawCentered(g, this.menuFont, isAvailable ? Color.WHITE : PauseMenu.UNAVAILABLE_COLOR, choice.title, bounds.y + 32);
+		}
+		this.drawCentered(g, PauseMenu.HELP_FONT, Color.LIGHT_GRAY, this.getHelpText(), top + PauseMenu.HEIGHT - 14);
+	}
+
+	// About the selected choice, can be empty
+	private String getHelpText() {
+		switch(Choice.values()[this.selected]) {
+			case RESPAWN:
+				return this.canRespawn ? this.respawnText : PauseMenu.DEAD_TEXT;
+			case QUIT:
+				return this.quitText;
+			default:
+				return "";
+		}
+	}
+
+	// In two columns, to fit in the smallest window
+	private void renderControls(Graphics2D g) {
+		int nbRows = (PauseMenu.CONTROLS.length + 1) / 2;
+		int top = (this.height - nbRows * PauseMenu.CONTROLS_ROW_HEIGHT) / 2;
+		this.drawCentered(g, this.menuFont, Color.WHITE, Choice.CONTROLS.title, top - 24);
+		for(int i = 0; i < PauseMenu.CONTROLS.length; i++) {
+			int x = (this.width - PauseMenu.CONTROLS_WIDTH) / 2 + i / nbRows * (PauseMenu.CONTROLS_WIDTH / 2 + 10);
+			int y = top + i % nbRows * PauseMenu.CONTROLS_ROW_HEIGHT + 17;
+			g.setFont(PauseMenu.KEY_FONT);
+			g.setColor(Color.WHITE);
+			g.drawString(PauseMenu.CONTROLS[i][0], x, y);
+			g.setFont(PauseMenu.HELP_FONT);
+			g.setColor(Color.LIGHT_GRAY);
+			g.drawString(PauseMenu.CONTROLS[i][1], x + PauseMenu.CONTROLS_KEY_WIDTH, y);
+		}
+		this.drawCentered(g, PauseMenu.HELP_FONT, Color.LIGHT_GRAY, PauseMenu.CONTROLS_HELP_TEXT, top + nbRows * PauseMenu.CONTROLS_ROW_HEIGHT + 28);
+	}
+
+	private void drawCentered(Graphics2D g, Font font, Color color, String text, int y) {
+		g.setFont(font);
+		g.setColor(color);
+		g.drawString(text, (this.width - g.getFontMetrics().stringWidth(text)) / 2, y);
+	}
+}
