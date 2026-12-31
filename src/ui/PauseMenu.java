@@ -7,6 +7,12 @@ import java.awt.Rectangle;
 
 import java.awt.event.KeyEvent;
 
+import java.util.List;
+import java.util.ArrayList;
+
+import config.Control;
+import config.Controls;
+
 import root.gamestate.MenuState;
 
 // Over the match, which goes on behind it. With the keyboard, or with the mouse.
@@ -24,25 +30,6 @@ class PauseMenu {
 		}
 	}
 
-	private static final String[][] CONTROLS = {
-		{"WASD / Arrows", "Move"},
-		{"Mouse", "Look and aim"},
-		{"Left click", "Shoot, or throw"},
-		{"Space", "Dodge"},
-		{"R", "Reload"},
-		{"Scroll", "Switch gun"},
-		{"Ctrl + scroll", "Zoom, with a scope"},
-		{"F", "Pick up a gun"},
-		{"Right click", "Next gun to pick up"},
-		{"Ctrl + Q", "Drop what is selected"},
-		{"G", "Throwable 1"},
-		{"Middle click", "Throwable 2"},
-		{"1 - 6", "Stored bonus / malus"},
-		{"B", "Bag"},
-		{"Tab (hold)", "Scoreboard"},
-		{"L", "Game log"},
-		{"Esc", "This menu"}
-	};
 	private static final int CONTROLS_WIDTH = 610;
 	private static final int CONTROLS_KEY_WIDTH = 120;
 	private static final int CONTROLS_ROW_HEIGHT = 24;
@@ -63,6 +50,8 @@ class PauseMenu {
 	private static final int TITLE_HEIGHT = 84;
 
 	private final Font menuFont;
+	// Each one: its keys, and what they do
+	private final String[][] controls;
 	private final String respawnText;
 	private final String quitText;
 	private boolean isOpen = false;
@@ -73,13 +62,40 @@ class PauseMenu {
 	private int height = 0;
 
 	// respawnText and quitText: what these choices do
-	PauseMenu(Font menuFont, String respawnText, String quitText) {
+	PauseMenu(Font menuFont, Controls controls, String respawnText, String quitText) {
+		this.controls = PauseMenu.createRows(controls);
 		this.menuFont = menuFont;
 		this.respawnText = respawnText;
 		this.quitText = quitText;
 	}
 
 // ======================================================================================================================================================
+
+	private static String[][] createRows(Controls controls) {
+		List<String[]> result = new ArrayList<String[]>();
+		for(Control control: Control.values()) {
+			boolean isStored = control.compareTo(Control.STORED_1) >= 0 && control.compareTo(Control.STORED_6) <= 0;
+			if(control == Control.STORED_1) {
+				// All of them on the same line
+				String keys = "";
+				for(int i = 0; i <= Control.STORED_6.ordinal() - Control.STORED_1.ordinal(); i++) {
+					keys += (i == 0 ? "" : " ") + controls.getShortTitle(Control.getStored(i));
+				}
+				result.add(new String[] {keys, "Stored bonus / malus"});
+			} else if(control == Control.ZOOM_IN) {
+				result.add(new String[] {controls.getTitle(Control.ZOOM_IN, Control.ZOOM_OUT), "Zoom, with a scope"});
+			} else if(!isStored && control != Control.ZOOM_OUT) {
+				result.add(new String[] {controls.getTitle(control), control.getTitle()});
+			}
+		}
+		result.add(new String[] {"Mouse", "Look and aim"});
+		result.add(new String[] {"Esc", "This menu"});
+		return result.toArray(new String[0][]);
+	}
+
+	String[][] getControls() {
+		return this.controls;
+	}
 
 	void setOpen(boolean isOpen) {
 		this.isOpen = isOpen;
@@ -206,18 +222,21 @@ class PauseMenu {
 
 	// In two columns, to fit in the smallest window
 	private void renderControls(Graphics2D g) {
-		int nbRows = (PauseMenu.CONTROLS.length + 1) / 2;
+		int nbRows = (this.controls.length + 1) / 2;
 		int top = (this.height - nbRows * PauseMenu.CONTROLS_ROW_HEIGHT) / 2;
 		this.drawCentered(g, this.menuFont, Color.WHITE, Choice.CONTROLS.title, top - 24);
-		for(int i = 0; i < PauseMenu.CONTROLS.length; i++) {
+		for(int i = 0; i < this.controls.length; i++) {
 			int x = (this.width - PauseMenu.CONTROLS_WIDTH) / 2 + i / nbRows * (PauseMenu.CONTROLS_WIDTH / 2 + 10);
 			int y = top + i % nbRows * PauseMenu.CONTROLS_ROW_HEIGHT + 17;
 			g.setFont(PauseMenu.KEY_FONT);
+			// Many keys for the same thing are written smaller
+			double keyWidth = g.getFontMetrics().stringWidth(this.controls[i][0]);
+			g.setFont(PauseMenu.KEY_FONT.deriveFont((float) (PauseMenu.KEY_FONT.getSize() * Math.min(1, (PauseMenu.CONTROLS_KEY_WIDTH - 8) / keyWidth))));
 			g.setColor(Color.WHITE);
-			g.drawString(PauseMenu.CONTROLS[i][0], x, y);
+			g.drawString(this.controls[i][0], x, y);
 			g.setFont(PauseMenu.HELP_FONT);
 			g.setColor(Color.LIGHT_GRAY);
-			g.drawString(PauseMenu.CONTROLS[i][1], x + PauseMenu.CONTROLS_KEY_WIDTH, y);
+			g.drawString(this.controls[i][1], x + PauseMenu.CONTROLS_KEY_WIDTH, y);
 		}
 		this.drawCentered(g, PauseMenu.HELP_FONT, Color.LIGHT_GRAY, PauseMenu.CONTROLS_HELP_TEXT, top + nbRows * PauseMenu.CONTROLS_ROW_HEIGHT + 28);
 	}

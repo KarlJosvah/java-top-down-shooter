@@ -174,6 +174,14 @@ A pentagon: essentially a square plus a triangular point showing the facing dire
 | L | Full game log |
 | Esc | Pause menu |
 
+**Custom keys:** this table gives the defaults. Each player can change them in the `controls` section of their own file (see 9.2). They are read when the game starts.
+- Each action has one or more keys, mouse buttons or wheel directions, separated by commas, alone or with Ctrl: `controls.dodge = SPACE, MOUSE_4`, `controls.drop = CTRL+Q`.
+- The wheel cannot be used for what is held: moving, shooting and the scoreboard.
+- Something without Ctrl also works while Ctrl is held, unless this combination does something else.
+- The same key cannot do two things: both actions then go back to their defaults, with a warning in the log. So does an action with an unknown key.
+- Esc, the keys of the menus, F1 to F3 and the left click inside the bag never change.
+- The prompts, the slots, the panels and the controls list show the keys of the player.
+
 ### 4.4 Selected Object and Aiming
 
 **Selected object:** only one thing is selected at a time.
@@ -561,7 +569,7 @@ The **host's config governs the match** and is sent to players when they join. O
 | Section | Settings |
 |---|---|
 | `profile` | Name, color |
-| `controls` | Key and mouse bindings |
+| `controls` (per action) | Keys, mouse buttons and wheel directions (see 4.3) |
 | `display` | Window mode (fullscreen, borderless or windowed), window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength, hit arrow duration, damage number duration (0.9 s) |
 | `sound` | Volume of the flashbang tone |
 | `debug` | Log level |

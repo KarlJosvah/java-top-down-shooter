@@ -21,7 +21,7 @@ class GameLog {
 	private static final int TEXT_X = 62;
 
 	private static final String TITLE = "Game log";
-	private static final String HELP_TEXT = "Scroll, L to close";
+	private static final String HELP_TEXT = "Scroll, %s to close";
 	private static final String EMPTY_TEXT = "Nothing yet";
 	private static final Color BACKGROUND_COLOR = new Color(16, 19, 26, 200);
 
@@ -38,6 +38,12 @@ class GameLog {
 	private final List<Line> lines = new ArrayList<Line>();
 	// Lines hidden under the last one that is shown
 	private int scrolled = 0;
+	private final String helpText;
+
+	// closeKey: its name
+	GameLog(String closeKey) {
+		this.helpText = String.format(GameLog.HELP_TEXT, closeKey);
+	}
 
 // ======================================================================================================================================================
 
@@ -91,7 +97,7 @@ class GameLog {
 		g.drawString(GameLog.TITLE, BagPanel.MARGIN, BagPanel.TOP + 20);
 		g.setFont(BagPanel.TEXT_FONT);
 		g.setColor(BagPanel.TEXT_COLOR);
-		g.drawString(GameLog.HELP_TEXT, width - BagPanel.MARGIN - g.getFontMetrics().stringWidth(GameLog.HELP_TEXT), BagPanel.TOP + 20);
+		g.drawString(this.helpText, width - BagPanel.MARGIN - g.getFontMetrics().stringWidth(this.helpText), BagPanel.TOP + 20);
 		int y = BagPanel.TOP + GameLog.TITLE_HEIGHT + 14;
 		if(this.lines.isEmpty()) {
 			g.drawString(GameLog.EMPTY_TEXT, BagPanel.MARGIN, y);

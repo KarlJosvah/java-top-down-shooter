@@ -20,6 +20,8 @@ import game.EquipmentItem;
 import game.ThrowableSlotsState;
 
 import config.GunType;
+import config.Control;
+import config.Controls;
 import config.EffectType;
 import config.MatchConfig;
 import config.AccessoryType;
@@ -53,10 +55,9 @@ class BagPanel {
 	static final double SHARED_WIDTH = 0.45;
 
 	private static final String TITLE = "Bag";
-	private static final String HELP_TEXT = "Drag out to drop, B to close";
+	private static final String HELP_TEXT = "Drag out to drop, %s to close";
 	private static final String DROP_TEXT = "Drop";
 	private static final String EMPTY_TEXT = "Empty";
-	private static final String[] THROWABLE_KEYS = {"G", "M"};
 	static final Font TITLE_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 16);
 	private static final Font NAME_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 13);
 	static final Font TEXT_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
@@ -93,6 +94,8 @@ class BagPanel {
 
 	private final MatchConfig config;
 	private final ItemTexts texts;
+	private final Controls controls;
+	private final String helpText;
 
 	private GunSlotsState guns = null;
 	private ThrowableSlotsState throwables = null;
@@ -107,7 +110,9 @@ class BagPanel {
 	// The one that is dragged from the equipment panel, or null
 	private EquipmentItem offered = null;
 
-	BagPanel(MatchConfig config) {
+	BagPanel(MatchConfig config, Controls controls) {
+		this.controls = controls;
+		this.helpText = String.format(BagPanel.HELP_TEXT, controls.getFirstTitle(Control.BAG));
 		this.config = config;
 		this.texts = new ItemTexts(config);
 	}
@@ -129,12 +134,12 @@ class BagPanel {
 		y = isLow ? BagPanel.TITLE_HEIGHT + BagPanel.MARGIN : y + BagPanel.GAP;
 		for(int i = 0; i < newThrowables.getNbSlots(); i++) {
 			BagAction item = newThrowables.getType(i) == null ? null : BagAction.drop(i, newThrowables.getType(i));
-			y = this.addItem(x, y, item, EquipmentItem.Kind.THROWABLE, i, BagPanel.THROWABLE_KEYS[i]);
+			y = this.addItem(x, y, item, EquipmentItem.Kind.THROWABLE, i, this.controls.getShortTitle(Control.getThrowable(i)));
 		}
 		y += BagPanel.GAP;
 		for(int i = 0; i < newThrowables.getNbEffectSlots(); i++) {
 			BagAction item = newThrowables.getEffect(i) == null ? null : BagAction.drop(i, newThrowables.getEffect(i));
-			y = this.addItem(x, y, item, EquipmentItem.Kind.EFFECT, i, String.valueOf(i + 1));
+			y = this.addItem(x, y, item, EquipmentItem.Kind.EFFECT, i, this.controls.getShortTitle(Control.getStored(i)));
 		}
 		this.width = BagPanel.COLUMN_WIDTH * (isLow ? 2 : 1);
 		this.height = Math.max(gunsBottom, y) + BagPanel.MARGIN - BagPanel.GAP;
@@ -281,7 +286,7 @@ class BagPanel {
 		g.drawString(BagPanel.TITLE, BagPanel.MARGIN, 24);
 		g.setFont(BagPanel.TEXT_FONT);
 		g.setColor(BagPanel.TEXT_COLOR);
-		g.drawString(BagPanel.HELP_TEXT, BagPanel.COLUMN_WIDTH - BagPanel.MARGIN - g.getFontMetrics().stringWidth(BagPanel.HELP_TEXT), 24);
+		g.drawString(this.helpText, BagPanel.COLUMN_WIDTH - BagPanel.MARGIN - g.getFontMetrics().stringWidth(this.helpText), 24);
 		Cell hovered = this.getCellUnderCursor();
 		for(Cell cell: this.cells) {
 			this.renderCell(g, cell, cell == hovered);

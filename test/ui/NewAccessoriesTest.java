@@ -20,7 +20,7 @@ public class NewAccessoriesTest {
 
 	private static void check(String expected, GunState oldGun, GunState newGun, GroundGun asked) {
 		GunState other = NewAccessoriesTest.gun(GunType.SNIPER, AccessoryType.AIMING_LINE);
-		assertEquals(expected, MatchState.getNewAccessories(new GunSlotsState(new GunState[] {oldGun, other}, 0, 0), new GunSlotsState(new GunState[] {newGun, other}, 0, 0), asked).toString());
+		assertEquals(expected, MatchState.getNewAccessories(new GunSlotsState(new GunState[] {oldGun, other}, 0, 0), new GunSlotsState(new GunState[] {newGun, other}, 0, 0), asked, "Ctrl + scroll").toString());
 	}
 
 // ======================================================================================================================================================

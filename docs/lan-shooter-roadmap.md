@@ -221,6 +221,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Notifications and full log (L)
 - [x] Pause menu: resume, respawn, controls, quit
 - [x] Menu respawn drops the usual loot, and counts as a death with a kill for the attacker only after a recent hit
+- [x] Custom key bindings in each player's own file, shown wherever a key is written
 
 Build a plain version of each element earlier if a phase needs it for testing.
 

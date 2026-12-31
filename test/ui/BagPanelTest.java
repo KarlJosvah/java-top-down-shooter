@@ -18,7 +18,9 @@ import game.ThrowableSlotsState;
 
 import config.GunType;
 import config.EffectType;
+import config.Controls;
 import config.MatchConfig;
+import config.PlayerConfig;
 import config.AccessoryType;
 import config.ThrowableType;
 
@@ -26,7 +28,7 @@ public class BagPanelTest {
 	private static final int[][] SCREENS = {{640, 360}, {1280, 720}, {1920, 1080}, {800, 1200}};
 
 	private final MatchConfig config = new MatchConfig();
-	private final BagPanel panel = new BagPanel(this.config);
+	private final BagPanel panel = new BagPanel(this.config, new Controls(new PlayerConfig()));
 	private final ThrowableSlotsState throwables = new ThrowableSlotsState(new ThrowableType[] {ThrowableType.MINE, null}, new int[] {2, 0}, new EffectType[] {EffectType.SPEED, null, EffectType.POISON, null, null, null}, -1, false);
 
 	private static GunSlotsState guns(GunType second, AccessoryType... accessories) {

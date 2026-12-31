@@ -91,6 +91,11 @@ public abstract class Config {
 		});
 	}
 
+	// The keys and buttons of the player
+	protected final Setting<Bindings> addBindings(Control control, String description) {
+		return this.add(control.getKey(), Bindings.parse(control.getDefaultBindings(), control.isHeld()), description, text -> Bindings.parse(text, control.isHeld()));
+	}
+
 	protected final Setting<String> addText(String key, String defaultValue, Predicate<String> isValid, String description) {
 		return this.add(key, defaultValue, description, text -> {
 			if(!isValid.test(text)) {

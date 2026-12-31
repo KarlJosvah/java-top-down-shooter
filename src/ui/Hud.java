@@ -25,6 +25,8 @@ import game.ThrowableSlotsState;
 import config.GunType;
 import config.EffectType;
 import config.MatchConfig;
+import config.Control;
+import config.Controls;
 import config.PlayerConfig;
 import config.AccessoryType;
 import config.ThrowableType;
@@ -55,7 +57,6 @@ class Hud {
 	private static final int RELOAD_HEIGHT = 4;
 	private static final int THROWABLE_SLOT_WIDTH = 54;
 	private static final double THROWABLE_SLOT_SCALE = 0.7;
-	private static final String[] THROWABLE_KEYS = {"G", "M"};
 	private static final Font THROWABLE_KEY_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 10);
 	private static final int STORED_SLOT_WIDTH = 52;
 	private static final int STORED_SLOT_HEIGHT = 32;
@@ -86,8 +87,10 @@ class Hud {
 	private final MatchConfig config;
 	private final double timerOpacity;
 	private final Minimap minimap;
+	private final Controls controls;
 
 	Hud(MatchView match, PlayerConfig playerConfig) {
+		this.controls = new Controls(playerConfig);
 		this.match = match;
 		this.config = match.getConfig();
 		this.timerOpacity = playerConfig.effectTimerOpacity.get();
@@ -289,7 +292,7 @@ class Hud {
 			int textY = y + height / 2 + 5;
 			g.setFont(Hud.THROWABLE_KEY_FONT);
 			g.setColor(Color.LIGHT_GRAY);
-			g.drawString(Hud.THROWABLE_KEYS[i], x + 4, textY - 1);
+			g.drawString(this.controls.getShortTitle(Control.getThrowable(i)), x + 4, textY - 1);
 			if(type == null) {
 				continue;
 			}
@@ -317,7 +320,7 @@ class Hud {
 			g.setColor(isSelected ? Hud.SLOT_COLOR : Hud.OTHER_SLOT_COLOR);
 			g.fillRect(Hud.SLOT_BOTTOM, y, Hud.STORED_SLOT_WIDTH, Hud.STORED_SLOT_HEIGHT);
 			g.setColor(isSelected ? Color.WHITE : Color.LIGHT_GRAY);
-			g.drawString(String.valueOf(i + 1), Hud.SLOT_BOTTOM + 5, y + Hud.STORED_SLOT_HEIGHT / 2 + 5);
+			g.drawString(this.controls.getShortTitle(Control.getStored(i)), Hud.SLOT_BOTTOM + 5, y + Hud.STORED_SLOT_HEIGHT / 2 + 5);
 			if(isSelected) {
 				g.drawRect(Hud.SLOT_BOTTOM, y, Hud.STORED_SLOT_WIDTH - 1, Hud.STORED_SLOT_HEIGHT - 1);
 			}

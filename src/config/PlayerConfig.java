@@ -2,6 +2,9 @@ package config;
 
 import java.nio.file.Path;
 
+import java.util.Map;
+import java.util.EnumMap;
+
 import tools.Log.LogLevel;
 
 // Preferences of the player on this computer. They never change the rules of a match.
@@ -22,6 +25,8 @@ public class PlayerConfig extends Config {
 	public final Setting<String> name = this.addText("profile.name", "", text -> text.isEmpty() || PlayerConfig.isValidName(text), "Your name, up to " + PlayerConfig.MAX_NAME_LENGTH + " characters. Asked at launch if empty.");
 	public final Setting<String> color = this.addText("profile.color", PlayerConfig.DEFAULT_COLOR, text -> text.matches("#[0-9a-fA-F]{6}"), "Your color, like " + PlayerConfig.DEFAULT_COLOR);
 
+	private final Map<Control, Setting<Bindings>> bindings = this.addControls();
+
 	public final Setting<WindowMode> windowMode = this.addChoice("display.window-mode", WindowMode.FULLSCREEN, "How the game is shown");
 	public final Setting<Integer> windowWidth = this.addInt("display.window-width", 1280, 640, 7680, "Width in pixels, in windowed mode");
 	public final Setting<Integer> windowHeight = this.addInt("display.window-height", 720, 360, 4320, "Height in pixels, in windowed mode");
@@ -39,6 +44,37 @@ public class PlayerConfig extends Config {
 
 	public PlayerConfig() {
 		super("Your own preferences. They only apply to you.");
+	}
+
+	private Map<Control, Setting<Bindings>> addControls() {
+		Map<Control, Setting<Bindings>> result = new EnumMap<Control, Setting<Bindings>>(Control.class);
+		for(Control control: Control.values()) {
+			// Only once for all of them
+			String help = control.ordinal() == 0 ? ". For each action: names separated by commas, like A, SPACE, F5, NUMPAD1, SHIFT, MOUSE_LEFT, MOUSE_MIDDLE, MOUSE_RIGHT, MOUSE_4, MOUSE_5, WHEEL_UP, WHEEL_DOWN, or with Ctrl like CTRL+Q" : "";
+			result.put(control, this.addBindings(control, control.getTitle() + help));
+		}
+		return result;
+	}
+
+	Setting<Bindings> getBindings(Control control) {
+		return this.bindings.get(control);
+	}
+
+	// The same key cannot do two things. The defaults have no such problem, so this always ends.
+	@Override
+	protected void validate() {
+		boolean hasChanged = true;
+		while(hasChanged) {
+			hasChanged = false;
+			for(Control first: Control.values()) {
+				for(Control second: Control.values()) {
+					if(first.compareTo(second) < 0 && this.getBindings(first).get().hasSame(this.getBindings(second).get())) {
+						this.resetBoth(this.getBindings(first), this.getBindings(second), "shares a key with");
+						hasChanged = true;
+					}
+				}
+			}
+		}
 	}
 
 	// Letters of any language, numbers, spaces and a few signs

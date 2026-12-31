@@ -7,7 +7,7 @@ import java.util.List;
 import org.junit.Test;
 
 public class GameLogTest {
-	private final GameLog log = new GameLog();
+	private final GameLog log = new GameLog("L");
 
 	private void add(int nbLines) {
 		for(int i = 1; i <= nbLines; i++) {

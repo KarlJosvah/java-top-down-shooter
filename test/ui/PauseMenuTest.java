@@ -12,8 +12,11 @@ import java.awt.event.KeyEvent;
 import org.junit.Before;
 import org.junit.Test;
 
+import config.Controls;
+import config.PlayerConfig;
+
 public class PauseMenuTest {
-	private final PauseMenu menu = new PauseMenu(new Font(Font.SANS_SERIF, Font.BOLD, 32), "", "");
+	private final PauseMenu menu = new PauseMenu(new Font(Font.SANS_SERIF, Font.BOLD, 32), new Controls(new PlayerConfig()), "", "");
 
 	@Before
 	public void open() {
@@ -36,6 +39,20 @@ public class PauseMenuTest {
 		assertEquals(PauseMenu.Choice.RESPAWN, this.menu.press(KeyEvent.VK_ENTER));
 		assertEquals(PauseMenu.Choice.RESUME, this.menu.press(KeyEvent.VK_ESCAPE));
 		assertEquals(null, this.menu.press(KeyEvent.VK_A));
+	}
+
+	@Test
+	public void controlsShowTheKeysOfThePlayer() {
+		String text = "";
+		for(String[] row: this.menu.getControls()) {
+			text += row[0] + "=" + row[1] + ";";
+		}
+		assertTrue(text, text.startsWith("W / Up=Move up;"));
+		for(String row: new String[] {"Scroll=Switch gun;", "Ctrl + scroll=Zoom, with a scope;", "Ctrl + Q=Drop what is selected;", "1 2 3 4 5 6=Stored bonus / malus;", "Esc=This menu;"}) {
+			assertTrue(row, text.contains(row));
+		}
+		// Two columns of 10 lines: more would not fit in the smallest window
+		assertEquals(20, this.menu.getControls().length);
 	}
 
 	@Test
