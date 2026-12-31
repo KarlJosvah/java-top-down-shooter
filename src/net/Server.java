@@ -29,6 +29,7 @@ import config.PlayerConfig;
 import game.Match;
 import game.GridMap;
 import game.Snapshot;
+import game.Explosion;
 import game.MatchEvent;
 import game.PlayerInput;
 import game.DestructibleState;
@@ -330,6 +331,14 @@ public class Server {
 				this.sendToAll(new PlayerRespawned(event.playerId));
 			}
 		}
+		Explosion explosion = null;
+		while((explosion = this.match.pollExplosion()) != null) {
+			for(RemotePlayer player: this.players) {
+				if(this.match.isTold(player.getId(), explosion)) {
+					player.getConnection().send(new ExplosionMessage(explosion));
+				}
+			}
+		}
 		DestructibleState destructible = null;
 		while((destructible = this.match.pollDestructibleChange()) != null) {
 			this.sendToAll(new DestructibleChange(destructible));
@@ -372,6 +381,7 @@ public class Server {
 				if(player.getPacketAddress() != null) {
 					Snapshot snapshot = this.match.createSnapshot(player.getId(), player.getInputs().getLastInput(), player.getInputs().getNewest());
 					this.packets.send(new SnapshotMessage(snapshot), player.getPacketAddress());
+					this.packets.send(new ProjectileList(snapshot.getTick(), snapshot.getProjectiles()), player.getPacketAddress());
 					player.sendGroundItems(snapshot.getGroundItems());
 				}
 			}

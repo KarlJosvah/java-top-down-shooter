@@ -69,9 +69,10 @@ public class MatchView {
 	private final ArrayDeque<Snapshot> snapshots = new ArrayDeque<Snapshot>();
 	private final Map<Integer, Player> others = new LinkedHashMap<Integer, Player>();
 	// The own bullets are not in the snapshots yet when they leave: they are calculated here, like the own player.
-	// The others follow the clock of the host. By shot: see getKey.
+	// The others follow the clock of the host. By shot: see Shot.getKey.
 	private final Map<Long, List<BulletView>> ownBullets = new LinkedHashMap<Long, List<BulletView>>();
 	private final Map<Long, List<BulletView>> otherBullets = new LinkedHashMap<Long, List<BulletView>>();
+	private final ProjectileViews projectiles = new ProjectileViews();
 	private List<GroundItem> groundItems = Collections.emptyList();
 	// Id of the near gun that the player chose, or 0 for the closest one
 	private int chosenGun = 0;
@@ -120,13 +121,13 @@ public class MatchView {
 
 	private void addBullets(Snapshot snapshot) {
 		for(Shot shot: snapshot.getShots()) {
-			long key = MatchView.getKey(shot.shooterId, shot.inputNumber);
+			long key = Shot.getKey(shot.shooterId, shot.inputNumber);
 			if(shot.shooterId != this.playerId && !this.otherBullets.containsKey(key)) {
 				this.otherBullets.put(key, this.createBullets(shot));
 			}
 		}
 		for(Hit hit: snapshot.getHits()) {
-			List<BulletView> views = (hit.shooterId == this.playerId ? this.ownBullets : this.otherBullets).get(MatchView.getKey(hit.shooterId, hit.inputNumber));
+			List<BulletView> views = (hit.shooterId == this.playerId ? this.ownBullets : this.otherBullets).get(Shot.getKey(hit.shooterId, hit.inputNumber));
 			if(views != null && hit.pellet < views.size()) {
 				views.get(hit.pellet).bullet.stopAt(hit.distance);
 			}
@@ -152,8 +153,13 @@ public class MatchView {
 		bullets.values().removeIf(views -> views.stream().allMatch(view -> view.stoppedTicks > MatchView.MEMORY_TICKS));
 	}
 
-	private static long getKey(int shooterId, int inputNumber) {
-		return (long) shooterId << 32 | inputNumber & 0xFFFFFFFFL;
+	// tick: of the host. All those that the player can see
+	public void addProjectiles(int tick, List<ProjectileState> states) {
+		this.projectiles.add(tick, states);
+	}
+
+	public void addExplosion(Explosion explosion) {
+		this.projectiles.addExplosion(explosion);
 	}
 
 	// Returns false if it cannot be there
@@ -169,6 +175,7 @@ public class MatchView {
 		this.tickPlayer(input);
 		this.tickOthers();
 		this.tickOtherBullets();
+		this.projectiles.tick(this.shownTick);
 		if(this.getGunsToPickUp().stream().noneMatch(gun -> gun.id == this.chosenGun)) {
 			this.chosenGun = 0;
 		}
@@ -192,11 +199,15 @@ public class MatchView {
 		if(this.pendingInputs.size() < MatchView.MAX_PENDING_INPUTS) {
 			this.pendingInputs.add(input);
 			// Only here: the inputs that are done again have already shot
+			int inputNumber = this.firstPendingInput + this.pendingInputs.size() - 1;
 			if(this.player.tick(Match.TICK_SECOND, input, this.map)) {
-				int inputNumber = this.firstPendingInput + this.pendingInputs.size() - 1;
 				List<BulletView> views = this.createBullets(this.player.createShot(this.playerId, inputNumber, 0));
 				views.forEach(view -> view.isStarted = true);
-				this.ownBullets.put(MatchView.getKey(this.playerId, inputNumber), views);
+				this.ownBullets.put(Shot.getKey(this.playerId, inputNumber), views);
+			}
+			Projectile projectile = this.player.createProjectile(this.config, this.map, this.playerId, inputNumber, input);
+			if(projectile != null) {
+				this.projectiles.addOwn(projectile);
 			}
 			this.player.tickEffects();
 		}
@@ -351,6 +362,15 @@ public class MatchView {
 		List<BulletView> result = MatchView.getAll(this.ownBullets);
 		result.addAll(MatchView.getAll(this.otherBullets));
 		return result;
+	}
+
+	public List<ProjectileView> getProjectiles() {
+		return this.projectiles.getAll();
+	}
+
+	// Only the last ones
+	public List<ExplosionView> getExplosions() {
+		return this.projectiles.getExplosions();
 	}
 
 	// All the inputs that the host may not have: they are sent again until it answers

@@ -95,6 +95,10 @@ public class Client {
 			this.match.addSnapshot(snapshot);
 			this.silentSecond = 0;
 		}
+		ProjectileList projectiles = null;
+		while((projectiles = this.packets.pollProjectiles()) != null) {
+			this.match.addProjectiles(projectiles.getTick(), projectiles.getProjectiles());
+		}
 		// A lost network does not close the connection
 		if(this.silentSecond > this.timeoutSecond) {
 			LOGGER.info("The host does not answer anymore");
@@ -141,6 +145,8 @@ public class Client {
 			return;
 		} else if(message instanceof GroundItemList && this.match != null) {
 			this.match.setGroundItems(((GroundItemList) message).getItems());
+		} else if(message instanceof ExplosionMessage && this.match != null) {
+			this.match.addExplosion(((ExplosionMessage) message).getExplosion());
 		} else if(message instanceof MatchEnd && this.match != null) {
 			this.endReason = ((MatchEnd) message).getReason();
 			this.stop(State.ENDED);

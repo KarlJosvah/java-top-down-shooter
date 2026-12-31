@@ -145,7 +145,7 @@ public class DestructiblesTest {
 		int ticks = 0;
 		// 5 to 15 seconds between two times, 1 to 4 each time, at most 4 % of 38 x 28
 		for(int i = 0; i < 100 * 600; i++) {
-			destructibles.tick(Match.TICK_SECOND, Collections.emptyList(), new GroundItems(this.config, new Random(1)));
+			destructibles.tick(Match.TICK_SECOND, Collections.emptyList(), new GroundItems(this.config, new Random(1)), new Projectiles());
 			ticks++;
 			int newNumber = this.map.getDestructibles().size();
 			if(newNumber > number) {
@@ -163,7 +163,7 @@ public class DestructiblesTest {
 		destructibles.damage(destroyed.x, destroyed.y, 1000);
 		assertEquals(42, this.map.getDestructibles().size());
 		for(int i = 0; i < 1501; i++) {
-			destructibles.tick(Match.TICK_SECOND, Collections.emptyList(), new GroundItems(this.config, new Random(1)));
+			destructibles.tick(Match.TICK_SECOND, Collections.emptyList(), new GroundItems(this.config, new Random(1)), new Projectiles());
 		}
 		assertEquals(43, this.map.getDestructibles().size());
 	}
@@ -178,7 +178,7 @@ public class DestructiblesTest {
 		Player player = Match.createPlayer(this.config, 800, 600);
 		Destructibles destructibles = new Destructibles(this.config, this.map, new Random(1));
 		for(int i = 0; i < 3000; i++) {
-			destructibles.tick(Match.TICK_SECOND, List.of(player), new GroundItems(this.config, new Random(1)));
+			destructibles.tick(Match.TICK_SECOND, List.of(player), new GroundItems(this.config, new Random(1)), new Projectiles());
 		}
 		assertTrue(this.map.getDestructibles().size() > 100);
 		for(DestructibleState state: this.map.getDestructibles()) {

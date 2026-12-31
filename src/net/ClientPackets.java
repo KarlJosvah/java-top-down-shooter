@@ -23,6 +23,7 @@ class ClientPackets {
 	private final DatagramSocket socket;
 	private final BlockingQueue<Snapshot> snapshots = new LinkedBlockingQueue<Snapshot>(ClientPackets.MAX_WAITING_SNAPSHOTS);
 
+	private final BlockingQueue<ProjectileList> projectiles = new LinkedBlockingQueue<ProjectileList>(ClientPackets.MAX_WAITING_SNAPSHOTS);
 	private final long key;
 
 	// key: the secret given by the host
@@ -41,6 +42,11 @@ class ClientPackets {
 	// Next received snapshot, or null
 	Snapshot poll() {
 		return this.snapshots.poll();
+	}
+
+	// Same
+	ProjectileList pollProjectiles() {
+		return this.projectiles.poll();
 	}
 
 	void send(Message message) {
@@ -71,6 +77,8 @@ class ClientPackets {
 					this.send(new Pong(this.key, ((Ping) message).getSentNano()));
 				} else if(message instanceof SnapshotMessage) {
 					this.snapshots.offer(((SnapshotMessage) message).getSnapshot());
+				} else if(message instanceof ProjectileList) {
+					this.projectiles.offer((ProjectileList) message);
 				}
 			} catch(IOException e) {
 				if(!this.socket.isClosed()) {

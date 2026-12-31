@@ -26,6 +26,10 @@ import game.GroundItem;
 import game.GroundPickup;
 import game.GroundEffect;
 import game.EffectsState;
+import game.Explosion;
+import game.GroundThrowable;
+import game.ProjectileState;
+import game.ThrowableSlotsState;
 import game.GroundAccessory;
 import game.PickupType;
 import game.GunSlotsState;
@@ -42,6 +46,7 @@ import config.GunType;
 import config.MatchConfig;
 import config.EffectType;
 import config.AccessoryType;
+import config.ThrowableType;
 
 public class ProtocolTest {
 	private static InputMessage createInputs() {
@@ -49,7 +54,7 @@ public class ProtocolTest {
 	}
 
 	private static SnapshotMessage createSnapshot() {
-		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0}, new GunSlotsState(new GunState[] {null, new GunState(GunType.SMG, 7, 50, 0.1, 0.2, 2.3, true, List.of(AccessoryType.STABILITY, AccessoryType.FAST_RELOAD))}, 1, 0.15), new LifeState(150, 12, 3.5, 1.5, 2.5, 4, 6, 0.75), 1.1, -2.2, new EffectsState(new int[] {0, 10, 0, 0, 0, 0, 60000, 0, 0, 0, 0, 0}));
+		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0}, new GunSlotsState(new GunState[] {null, new GunState(GunType.SMG, 7, 50, 0.1, 0.2, 2.3, true, List.of(AccessoryType.STABILITY, AccessoryType.FAST_RELOAD))}, 1, 0.15), new LifeState(150, 12, 3.5, 1.5, 2.5, 4, 6, 0.75), 1.1, -2.2, new EffectsState(new int[] {0, 10, 0, 0, 0, 0, 60000, 0, 0, 0, 0, 0}), new ThrowableSlotsState(new ThrowableType[] {null, ThrowableType.MINE}, new int[] {0, 3}, 1, true), 321);
 		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5, true, false, 5, EffectType.INVULNERABILITY, false), 4, new Snapshot.Position(10, 20, 0.5, false, true, 63, EffectType.HIGHLIGHT, true)), List.of(new Shot(3, 44, 6, GunType.SNIPER, 1.5, 2.5, 0.25, 4.5, false, true)), List.of(new Hit(3, 44, 2, 7, 12.5))));
 	}
 
@@ -72,6 +77,28 @@ public class ProtocolTest {
 		assertEquals(true, snapshot.getOthers().get(4).isHighlighted);
 		Shot shot = snapshot.getShots().get(0);
 		assertEquals("SNIPER false true", shot.gun + " " + shot.isPowerful + " " + shot.isFast);
+	}
+
+	@Test
+	public void throwablesAreTheSameAfterTheNetwork() throws Exception {
+		PlayerState own = ((SnapshotMessage) Protocol.decode(Protocol.encode(ProtocolTest.createSnapshot()))).getSnapshot().getOwnState();
+		assertEquals("null 0 MINE 3 1 true 321", own.throwables.getType(0) + " " + own.throwables.getCount(0) + " " + own.throwables.getType(1) + " " + own.throwables.getCount(1) + " " + own.throwables.selected + " " + own.throwables.isButtonUsed + " " + own.flashTicks);
+		List<PlayerInput> inputs = List.of(new PlayerInput(0, 0, 0, false, true, false, false, false, 0, 0, 432.4), new PlayerInput(0, 0, 0, false, false, false, false, false, 0, 2, 0), new PlayerInput(0, 0, 0, false, false, false, false, false, 0, 1, 1E9));
+		String text = "";
+		for(PlayerInput input: ((InputMessage) Protocol.decode(Protocol.encode(new InputMessage(1, 1, inputs)))).getInputs()) {
+			text += input.getThrowableSlot() + " " + input.getAimDistance() + ", ";
+		}
+		assertEquals("0 432, 2 0, 1 65535, ", text);
+		ProjectileList list = (ProjectileList) Protocol.decode(Protocol.encode(new ProjectileList(77, List.of(new ProjectileState(3, 90000, ThrowableType.RICOCHET, 1.5, 2.5, false), new ProjectileState(4, 5, ThrowableType.MINE, 3, 4, true)))));
+		text = list.getTick() + "";
+		for(ProjectileState state: list.getProjectiles()) {
+			text += ", " + state.throwerId + " " + state.inputNumber + " " + state.type + " " + state.x + " " + state.y + " " + state.isLanded;
+		}
+		assertEquals("77, 3 90000 RICOCHET 1.5 2.5 false, 4 5 MINE 3.0 4.0 true", text);
+		Explosion explosion = ((ExplosionMessage) Protocol.decode(Protocol.encode(new ExplosionMessage(new Explosion(3, 4, ThrowableType.FLASHBANG, 5, 6.5, 7))))).getExplosion();
+		assertEquals("3 4 FLASHBANG 5 6.5 7.0", explosion.throwerId + " " + explosion.inputNumber + " " + explosion.type + " " + explosion.tick + " " + explosion.x + " " + explosion.y);
+		GroundThrowable item = (GroundThrowable) ((GroundItemList) Protocol.decode(Protocol.encode(new GroundItemList(List.of(new GroundThrowable(9, ThrowableType.FLASHBANG, 1, 2)))))).getItems().get(0);
+		assertEquals("9 FLASHBANG 1.0 2.0", item.id + " " + item.type + " " + item.x + " " + item.y);
 	}
 
 	private static void checkRefused(byte[] bytes) {
@@ -184,13 +211,16 @@ public class ProtocolTest {
 	// The biggest ones that the game can send
 	@Test
 	public void messagesFitInTheirLimits() {
-		InputMessage inputs = new InputMessage(1, 1, Collections.nCopies(MatchView.MAX_PENDING_INPUTS, new PlayerInput(0, 0, 0, false, false, false, false, false, 5)));
+		InputMessage inputs = new InputMessage(1, 1, Collections.nCopies(MatchView.MAX_PENDING_INPUTS, new PlayerInput(0, 0, 0, false, true, false, false, false, 5, 1, 500)));
+		ProjectileList projectiles = new ProjectileList(1, Collections.nCopies(200, new ProjectileState(1, 1, ThrowableType.MINE, 1, 1, true)));
+		assertEquals(ProjectileList.MAX_PROJECTILES, projectiles.getProjectiles().size());
+		assertTrue(Protocol.encode(projectiles).length <= Protocol.MAX_PACKET_BYTES);
 		assertTrue(Protocol.encode(inputs).length <= Protocol.MAX_PACKET_BYTES);
 		Map<Integer, Snapshot.Position> others = new HashMap<Integer, Snapshot.Position>();
 		for(int i = 0; i < 9; i++) {
 			others.put(i, new Snapshot.Position(0, 0, 0));
 		}
-		SnapshotMessage snapshot = new SnapshotMessage(new Snapshot(1, 1, new PlayerState(0, 0, 0, 0, 0, new double[20], new GunSlotsState(Collections.nCopies(2, new GunState(GunType.SMG, 1, 1, 1, 1, 1, true)).toArray(new GunState[0]), 0, 1), new LifeState(1, 1, 1, 1, 1, 1, 1, 1), 1, 1, new EffectsState(ProtocolTest.createAllEffects())), others, Collections.nCopies(Match.MAX_SHOTS, new Shot(1, 1, 1, GunType.PISTOL, 1, 1, 1, 1)), Collections.nCopies(Match.MAX_HITS, new Hit(1, 1, 1, 1, 1))));
+		SnapshotMessage snapshot = new SnapshotMessage(new Snapshot(1, 1, new PlayerState(0, 0, 0, 0, 0, new double[20], new GunSlotsState(Collections.nCopies(2, new GunState(GunType.SMG, 1, 1, 1, 1, 1, true)).toArray(new GunState[0]), 0, 1), new LifeState(1, 1, 1, 1, 1, 1, 1, 1), 1, 1, new EffectsState(ProtocolTest.createAllEffects()), new ThrowableSlotsState(new ThrowableType[] {ThrowableType.GRENADE, ThrowableType.MINE}, new int[] {1, 1}, 0, true), 1), others, Collections.nCopies(Match.MAX_SHOTS, new Shot(1, 1, 1, GunType.PISTOL, 1, 1, 1, 1)), Collections.nCopies(Match.MAX_HITS, new Hit(1, 1, 1, 1, 1))));
 		assertTrue(Protocol.encode(snapshot).length <= Protocol.MAX_PACKET_BYTES);
 		MatchConfig config = new MatchConfig();
 		config.save(config.destructiblesMaximumDensity, 20.0);

@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 
 import config.GunType;
 import config.EffectType;
+import config.ThrowableType;
 
 import game.Hit;
 import game.Shot;
@@ -20,6 +21,7 @@ import game.Snapshot;
 import game.LifeState;
 import game.PlayerState;
 import game.EffectsState;
+import game.ThrowableSlotsState;
 
 // Sent by the host many times per second, on UDP. A lost one does not matter: the next one replaces it.
 class SnapshotMessage extends Message {
@@ -72,6 +74,8 @@ class SnapshotMessage extends Message {
 		output.writeDouble(own.pushX);
 		output.writeDouble(own.pushY);
 		SnapshotMessage.writeEffects(output, own.effects);
+		SnapshotMessage.writeThrowables(output, own.throwables);
+		output.writeShort(own.flashTicks);
 
 		output.writeByte(this.snapshot.getOthers().size());
 		for(Map.Entry<Integer, Snapshot.Position> entry: this.snapshot.getOthers().entrySet()) {
@@ -133,6 +137,33 @@ class SnapshotMessage extends Message {
 		return new EffectsState(ticksLeft);
 	}
 
+	private static void writeThrowables(DataOutputStream output, ThrowableSlotsState throwables) throws IOException {
+		output.writeByte(throwables.getNbSlots());
+		// Without a selection: 0
+		output.writeByte(throwables.selected + 1);
+		output.writeBoolean(throwables.isButtonUsed);
+		for(int i = 0; i < throwables.getNbSlots(); i++) {
+			output.writeByte(throwables.getCount(i));
+			output.writeByte(throwables.getType(i) == null ? 0 : throwables.getType(i).ordinal());
+		}
+	}
+
+	private static ThrowableSlotsState readThrowables(DataInputStream input) throws IOException {
+		ThrowableType[] types = new ThrowableType[input.readUnsignedByte()];
+		int[] counts = new int[types.length];
+		int selected = input.readUnsignedByte() - 1;
+		boolean isButtonUsed = input.readBoolean();
+		for(int i = 0; i < types.length; i++) {
+			counts[i] = input.readUnsignedByte();
+			ThrowableType type = Protocol.getThrowableType(input.readUnsignedByte());
+			types[i] = counts[i] == 0 ? null : type;
+		}
+		if(selected >= types.length || selected >= 0 && types[selected] == null) {
+			throw new IOException("throwable slot " + selected + " of " + types.length);
+		}
+		return new ThrowableSlotsState(types, counts, selected, isButtonUsed);
+	}
+
 	private static void writeGuns(DataOutputStream output, GunSlotsState guns) throws IOException {
 		output.writeByte(guns.selected);
 		output.writeDouble(guns.switchLeft);
@@ -185,6 +216,8 @@ class SnapshotMessage extends Message {
 		double pushX = Protocol.checkFinite(input.readDouble());
 		double pushY = Protocol.checkFinite(input.readDouble());
 		EffectsState effects = SnapshotMessage.readEffects(input);
+		ThrowableSlotsState throwables = SnapshotMessage.readThrowables(input);
+		int flashTicks = input.readUnsignedShort();
 
 		int nbOthers = input.readUnsignedByte();
 		Map<Integer, Snapshot.Position> others = new LinkedHashMap<Integer, Snapshot.Position>();
@@ -201,7 +234,7 @@ class SnapshotMessage extends Message {
 			}
 			others.put(id, new Snapshot.Position(x, y, angle, (spawn & 1) != 0, (spawn & 2) != 0, spawn >> 2, effect == 0 ? null : EffectType.values()[effect - 1], (bits & SnapshotMessage.HIGHLIGHT_BIT) != 0));
 		}
-		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, guns, life, pushX, pushY, effects), others, SnapshotMessage.readShots(input, tick), SnapshotMessage.readHits(input, tick)));
+		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, guns, life, pushX, pushY, effects, throwables, flashTicks), others, SnapshotMessage.readShots(input, tick), SnapshotMessage.readHits(input, tick)));
 	}
 
 	private static List<Shot> readShots(DataInputStream input, int tick) throws IOException {

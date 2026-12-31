@@ -44,7 +44,7 @@ Prompt the player only for:
   - Their guns, without accessories (config option to include them)
   - A set percentage of their ammo (default 50%), magazines included. It falls as one ammo batch, so the guns themselves are empty.
   - A set number of random stored bonuses / maluses (default 1, configurable from 1 to 6)
-- Throwables are not dropped.
+- Throwables are not dropped (config option to drop them).
 - The player respawns with a fresh pistol. Everything not dropped is lost.
 - Killing yourself counts as a death, and no one is credited with a kill.
 - Using **Respawn** from the pause menu drops the usual loot. It does not count as a death, unless another player hit you in the last 5 seconds: it then counts as a death, and the last player who hit you gets the kill.
@@ -106,14 +106,18 @@ A pentagon: essentially a square plus a triangular point showing the facing dire
 - The pistol is selected by default, and scrolling switches guns.
 - G, middle mouse or 1–6 selects that item instead.
 - The selected object is the one used for aiming and the one dropped with Ctrl + Q.
-- Switching guns has a short cooldown (0.3 s by default), during which the player cannot shoot. Dropping a gun or pressing F starts it too.
+- Switching has a short cooldown (0.3 s by default), during which the player cannot shoot or throw. Dropping something, pressing F or throwing starts it too.
+- With a throwable selected, pressing its key again or scrolling goes back to the gun. So does using the last one.
+- One click throws one item. The button must be released before the next throw, or before the gun shoots again.
+- A scope does not work while a throwable is selected.
+- A dropped throwable goes one at a time, and its player cannot take it again before moving away from it.
 - Scrolling skips an empty slot. Switching stops a reload, which starts again from the beginning.
 
 **Gun aim hint:** a very thin, faint white line that fades out from the player toward the mouse. It only hints at direction and is not a bullet guide.
 
 **Throw aim:** with a throwable or bonus / malus selected:
 - The white line becomes a solid red line from the player toward the cursor, capped at the item's maximum range.
-- A red circle at the end marks where the item may land.
+- A red circle at the end marks where the item may land. It is never behind a wall or a destructible.
 - The circle has a wave animation that moves back and forth (not a pulse).
 
 ### 4.5 Camera
@@ -241,9 +245,28 @@ Thrown toward the cursor, up to a maximum range that depends on the item:
 
 The flashbang range is set in the config, like all the others.
 
+**Blast:**
+- Weaker far from its center, and it pushes the players away.
+- Walls stop it. A destructible does not: it is damaged, and what is behind it too.
+- It also hurts its thrower, unless self-damage is off in the config.
+- A thrown item passes over the players, except the ricochet, which explodes near them.
+
+**Grenade:** explodes 1.5 s after the throw.
+
+**Flashbang:**
+- It blinds everyone near it who looks at it, the thrower included. Turning away or hiding behind a wall or a destructible protects. So does the spawn immunity, but not the invulnerability.
+- The closer it is, the longer it lasts. The white screen then fades out.
+- It does no damage. During the white screen, the host sends nothing about the other players.
+- Only the blinded players hear the tone. Its volume is in each player's own file.
+
+**Proximity mine:**
+- Everyone who looks at it can see it. It has a red light, unlike the one to pick up.
+- 1.5 s after the throw, it explodes when a player comes near, the thrower included, but not through a wall.
+- After 60 s, it disappears without exploding.
+
 **Ricochet projectile:**
 - **Aim line:** the solid red line runs from the player to the first wall in the aimed direction, then reflects **once only**. The reflected part fades out, and its length is configurable. There is no landing circle.
-- **Flight:** it bounces a configurable number of times before exploding.
+- **Flight:** it bounces a configurable number of times (4 by default) on the walls and the destructibles before exploding. It also explodes after 4 s.
 - **Proximity trigger:** it also explodes when a player is within a configurable distance.
 - **Arming delay:** for a short, configurable time after the throw, the proximity trigger is off, so it does not blow up on the sender immediately. After that it can damage anyone, including the sender.
 
@@ -379,12 +402,12 @@ The **host's config governs the match** and is sent to players when they join. O
 | `switching` | Gun switch cooldown (0.3 s), pickup distance (60 pixels) |
 | `accessories` (per accessory) | Strength, compatible gun categories, drop weight |
 | `ammo` | Categories per batch (2–3), auto-collect distance (40 pixels) |
-| `drops` | Items per destructible (1–2), weight for every item type and variant (the guns, accessories, bonuses and maluses have theirs in their own sections), dropped-item lifetime, heal amount (40 HP), unbreakable shield duration (5 s), collect distance of heals, shields, bonuses, maluses and accessories (40 pixels) |
+| `drops` | Items per destructible (1–2), weight for every item type and variant (the guns, accessories, bonuses, maluses and throwables have theirs in their own sections), dropped-item lifetime, heal amount (40 HP), unbreakable shield duration (5 s), collect distance of heals, shields, bonuses, maluses, accessories and throwables (40 pixels) |
 | `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (1–6, default 1), drop throwables (off), recent hit window that makes a menu respawn count as a death (5 s) |
 | `inventory` | Starting gun (pistol), gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6) |
-| `throwables` (per item) | Damage, blast radius, throw range, flight speed, fuse or lifetime, flash duration, tone pitch and length |
-| `mine` | Trigger distance, arming delay, lifetime |
-| `ricochet` | Bounce count, reflected aim line length, trigger distance, arming delay |
+| `throwables` (per item) | Damage, blast radius, proximity falloff, knockback, throw range, flight speed, duration (fuse or lifetime), drop weight |
+| `throwables` (mine and ricochet) | Trigger distance, arming delay. Ricochet: bounce count, reflected aim line length |
+| `throwables` (flashbang) | Flash duration, fade, tone pitch and length |
 | `effects` (per bonus / malus) | Strength, duration, area radius and duration, cleared on death (on), on-player visual (on, except 360° FOV), drop weight of the instant ones |
 | `network` | Port, tick rate, smoothing delay (how late the other players are shown, for smooth movement), connection timeout, only this computer (off, to test with several windows) |
 
@@ -395,4 +418,5 @@ The **host's config governs the match** and is sent to players when they join. O
 | `profile` | Name, color |
 | `controls` | Key and mouse bindings |
 | `display` | Window mode (fullscreen, borderless or windowed), window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength, hit arrow duration |
+| `sound` | Volume of the flashbang tone |
 | `debug` | Log level |

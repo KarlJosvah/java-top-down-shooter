@@ -234,7 +234,7 @@ public class GunSlotsTest {
 		}
 		Destructibles destructibles = new Destructibles(this.config, map, new Random(1));
 		for(int i = 0; i < 20000; i++) {
-			destructibles.tick(Match.TICK_SECOND, List.of(), guns);
+			destructibles.tick(Match.TICK_SECOND, List.of(), guns, new Projectiles());
 		}
 		assertTrue(map.getDestructibles().size() > 100);
 		for(DestructibleState box: map.getDestructibles()) {

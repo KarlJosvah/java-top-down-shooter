@@ -38,4 +38,9 @@ public class Shot {
 		this.isPowerful = isPowerful;
 		this.isFast = isFast;
 	}
+
+	// One number for a player and its input, also used for what is thrown
+	static long getKey(int playerId, int inputNumber) {
+		return (long) playerId << 32 | inputNumber & 0xFFFFFFFFL;
+	}
 }

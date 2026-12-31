@@ -13,6 +13,8 @@ import java.awt.geom.Point2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.AffineTransform;
 
+import java.util.List;
+
 import game.Player;
 
 // Shows where the player aims
@@ -21,8 +23,17 @@ public class AimRenderer {
 	private static final Color LINE_END_COLOR = new Color(255, 255, 255, 0);
 	private static final Stroke LINE_STROKE = new BasicStroke(1.5f);
 	private static final Color RED_LINE_COLOR = new Color(255, 40, 40, 210);
+	private static final Color RED_LINE_END_COLOR = new Color(255, 40, 40, 0);
 	private static final Stroke RED_LINE_STROKE = new BasicStroke(2);
 	private static final Stroke POINTER_STROKE = new BasicStroke(4);
+
+	// Circle where a throw lands
+	private static final double LANDING_RADIUS = 22;
+	private static final double WAVE_HEIGHT = 2.5;
+	private static final int NB_WAVES = 8;
+	// In radians, and in radians per second
+	private static final double WAVE_TURN = 0.6;
+	private static final double WAVE_SPEED = 2.5;
 
 	private static final Color RETICLE_COLOR = Color.WHITE;
 	private static final Stroke RETICLE_STROKE = new BasicStroke(2);
@@ -65,6 +76,48 @@ public class AimRenderer {
 		g.setColor(AimRenderer.RED_LINE_COLOR);
 		g.setStroke(AimRenderer.RED_LINE_STROKE);
 		g.draw(new Line2D.Double(x + Math.cos(angle) * start, y + Math.sin(angle) * start, x + Math.cos(angle) * length, y + Math.sin(angle) * length));
+		g.setStroke(oldStroke);
+	}
+
+	// In world pixels: from the player to where what it throws lands
+	public static void renderThrow(Graphics2D g, Player player, double angle, double distance, double tickProgress) {
+		AimRenderer.renderRedLine(g, player, angle, distance, tickProgress);
+		double centerX = player.getX(tickProgress) + Math.cos(angle) * distance;
+		double centerY = player.getY(tickProgress) + Math.sin(angle) * distance;
+		// Waves around the circle. They turn one way, then the other way.
+		double turn = Math.sin(System.nanoTime() / 1E9 * AimRenderer.WAVE_SPEED) * AimRenderer.WAVE_TURN;
+		Path2D shape = new Path2D.Double();
+		for(int degrees = 0; degrees < 360; degrees += 5) {
+			double direction = Math.toRadians(degrees);
+			double radius = AimRenderer.LANDING_RADIUS + AimRenderer.WAVE_HEIGHT * Math.sin((direction + turn) * AimRenderer.NB_WAVES);
+			if(degrees == 0) {
+				shape.moveTo(centerX + Math.cos(direction) * radius, centerY + Math.sin(direction) * radius);
+			} else {
+				shape.lineTo(centerX + Math.cos(direction) * radius, centerY + Math.sin(direction) * radius);
+			}
+		}
+		shape.closePath();
+		Stroke oldStroke = g.getStroke();
+		g.setColor(AimRenderer.RED_LINE_COLOR);
+		g.setStroke(AimRenderer.RED_LINE_STROKE);
+		g.draw(shape);
+		g.setStroke(oldStroke);
+	}
+
+	// In world pixels: up to the first wall, then the reflected part, which fades out. points: see Projectile.getAimPoints
+	public static void renderRicochet(Graphics2D g, Player player, List<Point2D> points, double tickProgress) {
+		Point2D start = points.get(0);
+		Point2D bounce = points.get(1);
+		AimRenderer.renderRedLine(g, player, Math.atan2(bounce.getY() - start.getY(), bounce.getX() - start.getX()), start.distance(bounce), tickProgress);
+		if(points.size() < 3 || bounce.distance(points.get(2)) == 0) {
+			return;
+		}
+		Paint oldPaint = g.getPaint();
+		Stroke oldStroke = g.getStroke();
+		g.setPaint(new GradientPaint(bounce, AimRenderer.RED_LINE_COLOR, points.get(2), AimRenderer.RED_LINE_END_COLOR));
+		g.setStroke(AimRenderer.RED_LINE_STROKE);
+		g.draw(new Line2D.Double(bounce, points.get(2)));
+		g.setPaint(oldPaint);
 		g.setStroke(oldStroke);
 	}
 

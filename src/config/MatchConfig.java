@@ -94,7 +94,20 @@ public class MatchConfig extends Config {
 	public final EffectSettings blindness = this.addEffect(new EffectSettings(this, EffectType.BLINDNESS, 75, 99, "how much less far the player sees, in percent", 6, true, 6));
 	public final EffectSettings highlight = this.addEffect(new EffectSettings(this, EffectType.HIGHLIGHT, 0, 0, null, 10, true, 6));
 
-	public final Setting<Double> switchCooldown = this.addDouble("switching.cooldown", 0.3, 0.05, 10, "Seconds before a player can shoot or switch again, after a switch, a drop or a pickup");
+	private final Map<ThrowableType, ThrowableSettings> throwables = new EnumMap<ThrowableType, ThrowableSettings>(ThrowableType.class);
+	// Damage, blast radius, falloff, knockback, flight speed, duration and what ends it, range, trigger distance, arming delay, drop weight
+	public final ThrowableSettings grenade = this.addThrowable(new ThrowableSettings(this, ThrowableType.GRENADE, 130, 150, 60, 80, 900, 1.5, "it explodes", 700, 0, 0, 12));
+	public final ThrowableSettings flashbang = this.addThrowable(new ThrowableSettings(this, ThrowableType.FLASHBANG, 0, 400, 60, 0, 900, 1.2, "it explodes", 600, 0, 0, 10));
+	public final ThrowableSettings ricochet = this.addThrowable(new ThrowableSettings(this, ThrowableType.RICOCHET, 90, 100, 50, 60, 700, 4, "it explodes, if it did not before", 0, 20, 0.3, 8));
+	public final ThrowableSettings mine = this.addThrowable(new ThrowableSettings(this, ThrowableType.MINE, 110, 120, 50, 70, 700, 60, "it disappears", 350, 45, 1.5, 10));
+	public final Setting<Double> flashDuration = this.addDouble("throwables.flashbang-flash-duration", 2.5, 0, 60, "Flashbang: seconds with a white screen, at the center of the blast");
+	public final Setting<Double> flashFade = this.addDouble("throwables.flashbang-fade", 1, 0, 60, "Flashbang: seconds before the player sees normally again, after the white screen");
+	public final Setting<Double> tonePitch = this.addDouble("throwables.flashbang-tone-pitch", 3500, 100, 15000, "Flashbang: pitch of its sound, in hertz");
+	public final Setting<Double> toneDuration = this.addDouble("throwables.flashbang-tone-duration", 2.5, 0, 60, "Flashbang: seconds that its sound lasts");
+	public final Setting<Integer> ricochetBounces = this.addInt("throwables.ricochet-bounces", 4, 0, 100, "Ricochet: how many times it bounces before it explodes");
+	public final Setting<Double> ricochetLineLength = this.addDouble("throwables.ricochet-line-length", 200, 0, 5000, "Ricochet: length of the reflected part of its aim line, in pixels");
+
+	public final Setting<Double> switchCooldown = this.addDouble("switching.cooldown", 0.3, 0.05, 10, "Seconds before a player can shoot or switch again, after a switch, a drop, a pickup or a throw");
 	public final Setting<Double> pickupDistance = this.addDouble("switching.pickup-distance", 60, 10, 500, "How far a gun can be picked up, in pixels");
 
 	public final Setting<Double> fovAngle = this.addDouble("view.fov-angle", 100, 10, 360, "Width of the field of view in degrees, 360 to see all around");
@@ -119,7 +132,7 @@ public class MatchConfig extends Config {
 	public final Setting<Double> dropsUnbreakableShieldWeight = this.addDouble("drops.unbreakable-shield-weight", 10, 0, 10000, "How often an unbreakable shield is found, compared to the other items");
 	public final Setting<Integer> healAmount = this.addInt("drops.heal-amount", 40, 1, 10000, "HP given by a heal, up to the maximum");
 	public final Setting<Double> unbreakableShieldDuration = this.addDouble("drops.unbreakable-shield-duration", 5, 0.1, 600, "Seconds that an unbreakable shield lasts");
-	public final Setting<Double> dropsCollectDistance = this.addDouble("drops.collect-distance", 40, 10, 500, "How close a player must be to collect a heal, a shield, a bonus, a malus or an accessory, in pixels");
+	public final Setting<Double> dropsCollectDistance = this.addDouble("drops.collect-distance", 40, 10, 500, "How close a player must be to collect a heal, a shield, a bonus, a malus, an accessory or a throwable, in pixels");
 	public final Setting<Double> dropsLifetime = this.addDouble("drops.lifetime", 60, 1, 3600, "Seconds before something on the ground disappears");
 
 	public final Setting<Boolean> deathDropGuns = this.addBoolean("death.drop-guns", true, "Drop guns on death");
@@ -166,6 +179,15 @@ public class MatchConfig extends Config {
 	private EffectSettings addEffect(EffectSettings effect) {
 		this.effects.put(effect.type, effect);
 		return effect;
+	}
+
+	private ThrowableSettings addThrowable(ThrowableSettings throwable) {
+		this.throwables.put(throwable.type, throwable);
+		return throwable;
+	}
+
+	public ThrowableSettings getThrowable(ThrowableType type) {
+		return this.throwables.get(type);
 	}
 
 	public EffectSettings getEffect(EffectType type) {

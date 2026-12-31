@@ -20,7 +20,10 @@ class InputMessage extends Message {
 	private static final int SWITCH_BIT = 128;
 	private static final int DROP_BIT = 256;
 	private static final int PICKUP_BIT = 512;
-	private static final int ALL_BITS = 1023;
+	private static final int FIRST_SLOT_BIT = 1024;
+	private static final int SECOND_SLOT_BIT = 2048;
+	private static final int DISTANCE_BIT = 4096;
+	private static final int ALL_BITS = 8191;
 
 	private final long key;
 	private final int firstNumber;
@@ -54,10 +57,18 @@ class InputMessage extends Message {
 			keys |= input.isSwitching() ? InputMessage.SWITCH_BIT : 0;
 			keys |= input.isDropping() ? InputMessage.DROP_BIT : 0;
 			keys |= input.getPickedGun() != 0 ? InputMessage.PICKUP_BIT : 0;
+			keys |= input.getThrowableSlot() == 1 ? InputMessage.FIRST_SLOT_BIT : 0;
+			keys |= input.getThrowableSlot() == 2 ? InputMessage.SECOND_SLOT_BIT : 0;
+			// Never with a gun to pick up: nothing is thrown at the same time, and it would not fit in the packet
+			boolean hasDistance = input.getAimDistance() != 0 && input.getPickedGun() == 0;
+			keys |= hasDistance ? InputMessage.DISTANCE_BIT : 0;
 			output.writeShort(keys);
 			output.writeFloat((float) input.getAimAngle());
 			if(input.getPickedGun() != 0) {
 				output.writeInt(input.getPickedGun());
+			}
+			if(hasDistance) {
+				output.writeShort(input.getAimDistance());
 			}
 		}
 	}
@@ -77,8 +88,10 @@ class InputMessage extends Message {
 				throw new IOException("unknown input " + keys);
 			}
 			double angle = Protocol.checkFinite(input.readFloat());
+			int throwableSlot = (keys & InputMessage.FIRST_SLOT_BIT) != 0 ? 1 : (keys & InputMessage.SECOND_SLOT_BIT) != 0 ? 2 : 0;
 			int pickedGun = (keys & InputMessage.PICKUP_BIT) != 0 ? input.readInt() : 0;
-			inputs.add(new PlayerInput(direction / 3 - 1, direction % 3 - 1, angle, (keys & InputMessage.DODGE_BIT) != 0, (keys & InputMessage.FIRE_BIT) != 0, (keys & InputMessage.RELOAD_BIT) != 0, (keys & InputMessage.SWITCH_BIT) != 0, (keys & InputMessage.DROP_BIT) != 0, pickedGun));
+			int aimDistance = (keys & InputMessage.DISTANCE_BIT) != 0 ? input.readUnsignedShort() : 0;
+			inputs.add(new PlayerInput(direction / 3 - 1, direction % 3 - 1, angle, (keys & InputMessage.DODGE_BIT) != 0, (keys & InputMessage.FIRE_BIT) != 0, (keys & InputMessage.RELOAD_BIT) != 0, (keys & InputMessage.SWITCH_BIT) != 0, (keys & InputMessage.DROP_BIT) != 0, pickedGun, throwableSlot, aimDistance));
 		}
 		return new InputMessage(key, firstNumber, inputs);
 	}

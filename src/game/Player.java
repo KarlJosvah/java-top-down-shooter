@@ -2,6 +2,8 @@ package game;
 
 import config.GunType;
 import config.EffectType;
+import config.MatchConfig;
+import config.ThrowableType;
 import config.GunSettings;
 import config.AccessoryType;
 
@@ -18,6 +20,8 @@ public class Player {
 	private final Life life;
 	private final Push push;
 	private final Effects effects;
+	private final ThrowableSlots throwables;
+	private final Flash flash;
 	// Part of a HP that the regeneration has already given
 	private double regenerated = 0;
 	// Same for the poison
@@ -33,7 +37,7 @@ public class Player {
 	private double angle = 0;
 
 	// collisionSize: diameter in pixels, speed: pixels per second
-	Player(double x, double y, double collisionSize, double speed, Dodge dodge, GunSlots guns, Life life, Push push, Effects effects) {
+	Player(double x, double y, double collisionSize, double speed, Dodge dodge, GunSlots guns, Life life, Push push, Effects effects, ThrowableSlots throwables, Flash flash) {
 		this.x = x;
 		this.y = y;
 		this.oldX = x;
@@ -45,6 +49,8 @@ public class Player {
 		this.life = life;
 		this.push = push;
 		this.effects = effects;
+		this.throwables = throwables;
+		this.flash = flash;
 	}
 
 // ======================================================================================================================================================
@@ -54,15 +60,23 @@ public class Player {
 		if(this.life.getState().isDead()) {
 			this.oldX = this.x;
 			this.oldY = this.y;
+			this.throwables.forgetLastTick();
 			return false;
 		}
 		this.tick(elapsedSecond, input.getDirectionX(), input.getDirectionY(), input.getAimAngle(), input.isDodging(), map);
-		return this.guns.tick(elapsedSecond, input, !this.effects.isActive(EffectType.INVULNERABILITY));
+		boolean canAttack = !this.effects.isActive(EffectType.INVULNERABILITY);
+		boolean isGunUsed = this.throwables.tick(input, this.guns, canAttack);
+		return this.guns.tick(elapsedSecond, input, canAttack && !this.throwables.isButtonUsed(), isGunUsed);
 	}
 
 	// Called when tick returns true
 	Shot createShot(int id, int inputNumber, int hostTick) {
 		return new Shot(id, inputNumber, hostTick, this.guns.getSelected().getSettings().type, this.x, this.y, this.angle, this.guns.getSelected().getLastSpread(), this.effects.isActive(EffectType.POWER_UP), this.effects.isActive(EffectType.BULLET_SPEED));
+	}
+
+	// What the last tick threw, or null
+	Projectile createProjectile(MatchConfig config, GridMap map, int id, int inputNumber, PlayerInput input) {
+		return this.throwables.getThrown() == null ? null : new Projectile(config, map, id, inputNumber, this.throwables.getThrown(), this.x, this.y, this.angle, input.getAimDistance());
 	}
 
 	// directionX and directionY: -1, 0 or 1. Diagonals are not faster.
@@ -150,7 +164,7 @@ public class Player {
 // ======================================================================================================================================================
 
 	PlayerState getState() {
-		return this.dodge.createState(this.x, this.y, this.guns.getState(), this.life.getState(), this.push, this.effects.getState());
+		return this.dodge.createState(this.x, this.y, this.guns.getState(), this.life.getState(), this.push, this.effects.getState(), this.throwables.getState(), this.flash.getTicksLeft());
 	}
 
 	void setState(PlayerState state) {
@@ -161,15 +175,18 @@ public class Player {
 		this.life.setState(state.life);
 		this.push.set(state.pushX, state.pushY);
 		this.effects.setState(state.effects);
+		this.throwables.setState(state.throwables);
+		this.flash.setTicksLeft(state.flashTicks);
 	}
 
 	// The host does it at each of its ticks, even without an input: a player who sends nothing does not keep them longer.
 	// The own player does it after each input, to guess the same time.
 	void tickEffects() {
 		this.effects.tick();
+		this.flash.tick();
 	}
 
-	// Only the host calls the ten next ones
+	// Only the host calls the thirteen next ones
 	// See GunSlots
 	GunState pickUp(GunState found) {
 		return this.guns.pickUp(found);
@@ -188,6 +205,23 @@ public class Player {
 	// See GunSlots
 	AccessoryType addAccessory(AccessoryType type) {
 		return this.guns.addAccessory(type);
+	}
+
+	// By the last tick, or null
+	ThrowableType getDroppedThrowable() {
+		return this.throwables.getDropped();
+	}
+
+	// See ThrowableSlots
+	boolean addThrowable(ThrowableType type) {
+		return this.throwables.add(type);
+	}
+
+	// A white screen. Not just after a spawn.
+	void startFlash(double seconds) {
+		if(this.life.canBeHurt()) {
+			this.flash.start(seconds);
+		}
 	}
 
 	// See Life
@@ -314,12 +348,36 @@ public class Player {
 
 	// 1 without a scope on the selected gun, 2 to show and see twice as far
 	public double getMaximumZoom() {
-		return this.guns.getSelected() == null ? 1 : this.guns.getSelected().getMaximumZoom();
+		return this.guns.getSelected() == null || this.getSelectedThrowable() != null ? 1 : this.guns.getSelected().getMaximumZoom();
+	}
+
+	public ThrowableSlotsState getThrowables() {
+		return this.throwables.getState();
+	}
+
+	// The one that is used instead of the gun, or null
+	public ThrowableType getSelectedThrowable() {
+		return this.throwables.getSelected();
+	}
+
+	// From 0 to 1 for a completely white screen
+	public double getFlashOpacity() {
+		return this.flash.getOpacity();
+	}
+
+	// Grows when a flashbang starts
+	public int getFlashTicks() {
+		return this.flash.getTicksLeft();
+	}
+
+	// Dead, or in front of a white screen: the host tells it nothing about the others
+	boolean isBlind() {
+		return this.life.getState().isDead() || this.flash.isBlinding();
 	}
 
 	// In degrees, if it shoots now
 	public double getSpread() {
-		return this.guns.getSelected() == null ? 0 : this.guns.getSelected().getSpread();
+		return this.guns.getSelected() == null || this.getSelectedThrowable() != null ? 0 : this.guns.getSelected().getSpread();
 	}
 
 	public EffectsState getEffects() {

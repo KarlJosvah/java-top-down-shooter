@@ -36,13 +36,13 @@ class GunSlots {
 
 // ======================================================================================================================================================
 
-	// Returns true if the selected gun shoots. canShoot: false to only do the rest
-	boolean tick(double elapsedSecond, PlayerInput input, boolean canShoot) {
+	// Returns true if the selected gun shoots. canShoot: false to only do the rest. isUsed: false when a throwable is selected instead
+	boolean tick(double elapsedSecond, PlayerInput input, boolean canShoot, boolean isUsed) {
 		this.switchLeft = Timer.countDown(this.switchLeft, elapsedSecond);
 		this.droppedGun = null;
-		if(input.isDropping()) {
+		if(isUsed && input.isDropping()) {
 			this.dropSelected();
-		} else if(input.isSwitching() && this.switchLeft == 0) {
+		} else if(isUsed && input.isSwitching() && this.switchLeft == 0) {
 			this.selectNext();
 		}
 		if(input.getPickedGun() != 0) {
@@ -54,7 +54,7 @@ class GunSlots {
 			if(this.guns[i] == null) {
 				continue;
 			}
-			if(i == this.selected) {
+			if(isUsed && i == this.selected) {
 				isShooting = this.guns[i].tick(elapsedSecond, input.isFiring() && canShoot && this.switchLeft == 0, input.isReloading());
 			} else {
 				this.guns[i].rest(elapsedSecond);
@@ -74,16 +74,26 @@ class GunSlots {
 		}
 	}
 
+	// False during the cooldown
+	boolean isReady() {
+		return this.switchLeft == 0;
+	}
+
+	// Also for the throwables: they have the same cooldown
+	void startSwitch() {
+		if(this.guns[this.selected] != null) {
+			this.guns[this.selected].stopReload();
+		}
+		this.switchLeft = this.config.switchCooldown.get();
+	}
+
 	// The empty slots are skipped
 	private void selectNext() {
 		for(int i = 1; i < this.guns.length; i++) {
 			int next = (this.selected + i) % this.guns.length;
 			if(this.guns[next] != null) {
-				if(this.guns[this.selected] != null) {
-					this.guns[this.selected].stopReload();
-				}
+				this.startSwitch();
 				this.selected = next;
-				this.switchLeft = this.config.switchCooldown.get();
 				return;
 			}
 		}

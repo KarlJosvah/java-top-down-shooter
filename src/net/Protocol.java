@@ -14,12 +14,13 @@ import game.PickupType;
 import config.GunType;
 import config.EffectType;
 import config.AccessoryType;
+import config.ThrowableType;
 
 // Messages as bytes: the type on one byte, then the content.
 // On TCP, their length comes first, on 4 bytes.
 public class Protocol {
 	// To increase at each change of the messages. Only players with the same version can play together.
-	public static final int VERSION = 20;
+	public static final int VERSION = 21;
 
 	// "LANS": tells that the other side is this game, and not another program
 	static final int MARK = 0x4C414E53;
@@ -111,6 +112,13 @@ public class Protocol {
 			throw new IOException("unknown effect " + number);
 		}
 		return EffectType.values()[number];
+	}
+
+	static ThrowableType getThrowableType(int number) throws IOException {
+		if(number >= ThrowableType.values().length) {
+			throw new IOException("unknown throwable " + number);
+		}
+		return ThrowableType.values()[number];
 	}
 
 	static PickupType readPickupType(DataInputStream input) throws IOException {

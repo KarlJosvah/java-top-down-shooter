@@ -132,28 +132,32 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 ## Phase 6: Throwables and Effects
 
-- [ ] Two throwable slots (G, middle mouse), 5 in total
-- [ ] Single selected object: a gun, a throwable or a stored bonus / malus
-- [ ] Ctrl + Q also drops the selected throwable or bonus / malus
-- [ ] Select with G, middle mouse or 1–6; throw with left mouse
-- [ ] Red throw line, maximum range per item, landing circle with wave animation
-- [ ] Ricochet: aim line with one fading reflection, bounce limit, proximity trigger and arming delay
+- [x] Two throwable slots (G, middle mouse), 5 in total
+- [x] Single selected object: a gun or a throwable
+- [x] Ctrl + Q also drops the selected throwable
+- [x] Select with G or middle mouse; throw with left mouse
+- [ ] The same for a stored bonus / malus, selected with 1–6
+- [x] Red throw line, maximum range per item, landing circle with wave animation
+- [x] Ricochet: aim line with one fading reflection, bounce limit, proximity trigger and arming delay
 - [x] Add the instant bonuses and maluses to the drop tables
-- [ ] Add the throwables, and the throwable bonuses and maluses to the drop tables
-- [ ] Visuals: diamonds, icons (circled for throwable bonuses / maluses), balls in flight and area circles
-- [ ] Grenade, flashbang with tone, ricochet projectile, proximity mine
+- [x] Add the throwables to the drop tables
+- [ ] Add the throwable bonuses and maluses to the drop tables
+- [x] Visuals of the throwables: diamonds, balls in flight and explosions
+- [ ] Visuals of the throwable bonuses / maluses: circled icons, balls in flight and area circles
+- [x] Grenade, flashbang with tone, ricochet projectile, proximity mine
 - [x] One shared system for timed effects
 - [x] Instant bonuses and maluses
 - [ ] Throwable bonuses and maluses with areas of effect
 - [x] Bullet speed bonus (percentage from config, pink double up-arrow)
 - [x] Invulnerability: no damage, no guns, white hexagon, translucent player with white outline
-- [ ] No throwing during the invulnerability
+- [x] No throwing during the invulnerability
 - [ ] Six inventory slots (keys 1–6)
-- [ ] Full-slot rule: items stay on the map
+- [x] Full-slot rule for the throwables: they stay on the map
+- [ ] Full-slot rule for the bonuses / maluses
 - [ ] Add the configured number of random bonuses / maluses to death drops
 - [x] Effect rules: refresh duration on repeat, expiry (including HP capped when Health boost ends) and clearing on death
 - [x] Player outlines (most recent effect wins)
-- [ ] Self-damage
+- [x] Self-damage
 - [x] Per-effect config option for the on-player visual (off by default for 360° FOV)
 
 **Done when:** every item in the spec works and expires correctly for all players.

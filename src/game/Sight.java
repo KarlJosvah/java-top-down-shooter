@@ -17,7 +17,7 @@ class Sight {
 	// angle: where the player looks
 	Sight(MatchConfig config, GridMap map, Player player, double angle) {
 		this.isHiding = config.hideOutsideFov.get();
-		this.isBlind = player.getLife().isDead();
+		this.isBlind = player.isBlind();
 		if(!this.isHiding || this.isBlind) {
 			this.view = null;
 			this.nextView = null;

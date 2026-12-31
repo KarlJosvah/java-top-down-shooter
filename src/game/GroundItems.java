@@ -14,6 +14,7 @@ import config.GunType;
 import config.EffectType;
 import config.MatchConfig;
 import config.AccessoryType;
+import config.ThrowableType;
 
 // Host side: everything that lies on the map
 class GroundItems {
@@ -26,6 +27,8 @@ class GroundItems {
 		private GunState gun = null;
 		// Only for a batch: number of bullets of each category
 		private Map<GunType, Integer> ammo = null;
+		// The player who dropped it, until it goes away: it must not take it again at once. Else null.
+		private Player dropper = null;
 		private double secondsLeft;
 
 		private Entry(GroundItem item, double secondsLeft) {
@@ -71,12 +74,18 @@ class GroundItems {
 		double distance = (entry.ammo != null ? this.config.ammoCollectDistance : this.config.dropsCollectDistance).get();
 		List<Player> near = new ArrayList<Player>(players);
 		near.removeIf(player -> player.getLife().isDead() || GroundItems.getDistance(entry.item, player) > distance);
+		if(entry.dropper != null && !near.remove(entry.dropper)) {
+			entry.dropper = null;
+		}
 		near.sort(Comparator.comparingDouble(player -> GroundItems.getDistance(entry.item, player)));
 		if(entry.item instanceof GroundAccessory) {
 			return this.collectAccessory(entry, near);
 		}
 		if(entry.item instanceof GroundEffect) {
 			return near.stream().anyMatch(player -> player.start(((GroundEffect) entry.item).type));
+		}
+		if(entry.item instanceof GroundThrowable) {
+			return near.stream().anyMatch(player -> player.addThrowable(((GroundThrowable) entry.item).type));
 		}
 		if(entry.ammo == null) {
 			return near.stream().anyMatch(player -> player.use(((GroundPickup) entry.item).type));
@@ -136,8 +145,13 @@ class GroundItems {
 		this.add(new GroundEffect(++this.lastId, type, x, y));
 	}
 
+	// dropper: null if it does not come from a player
+	void addThrowable(ThrowableType type, double x, double y, Player dropper) {
+		this.add(new GroundThrowable(++this.lastId, type, x, y)).dropper = dropper;
+	}
+
 	// What a dead player leaves: its guns, empty, and a part of all its ammo together
-	// TODO Phase 6: also the stored bonuses and maluses, and the throwables if death.drop-throwables is on
+	// TODO Phase 6: also the stored bonuses and maluses
 	void addLoot(Player player) {
 		List<GunState> guns = new ArrayList<GunState>();
 		Map<GunType, Integer> ammo = new EnumMap<GunType, Integer>(GunType.class);
@@ -165,6 +179,24 @@ class GroundItems {
 		}
 		if(!ammo.isEmpty()) {
 			this.addAmmo(ammo, player.getX(), y);
+		}
+		if(this.config.deathDropThrowables.get()) {
+			this.addThrowables(player);
+		}
+	}
+
+	// Side by side
+	private void addThrowables(Player player) {
+		List<ThrowableType> types = new ArrayList<ThrowableType>();
+		ThrowableSlotsState slots = player.getThrowables();
+		for(int i = 0; i < slots.getNbSlots(); i++) {
+			types.addAll(Collections.nCopies(slots.getCount(i), slots.getType(i)));
+		}
+		double space = player.getRadius() * 1.6 / Math.max(2, types.size());
+		double x = player.getX() - space * (types.size() - 1) / 2;
+		for(ThrowableType type: types) {
+			this.addThrowable(type, x, player.getY(), null);
+			x += space;
 		}
 	}
 
@@ -196,6 +228,9 @@ class GroundItems {
 		}
 		for(EffectType type: EffectType.values()) {
 			drops.add(new Drop(this.config.getEffect(type).instantDropWeight.get(), () -> this.addEffect(type, x, y)));
+		}
+		for(ThrowableType type: ThrowableType.values()) {
+			drops.add(new Drop(this.config.getThrowable(type).dropWeight.get(), () -> this.addThrowable(type, x, y, null)));
 		}
 		drops.add(new Drop(this.config.dropsHealWeight.get(), () -> this.addPickup(PickupType.HEAL, x, y)));
 		drops.add(new Drop(this.config.dropsShieldWeight.get(), () -> this.addPickup(PickupType.SHIELD, x, y)));

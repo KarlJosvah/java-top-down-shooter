@@ -57,15 +57,16 @@ public class Snapshot {
 	private final List<Shot> shots;
 	private final List<Hit> hits;
 	private final List<GroundItem> groundItems;
+	private final List<ProjectileState> projectiles;
 
 	// lastInput: number of the last input of the player that is included, others: by player id, without the player and the dead ones,
 	// shots and hits: the last ones, each is in several snapshots in case one is lost
 	public Snapshot(int tick, int lastInput, PlayerState ownState, Map<Integer, Position> others, List<Shot> shots, List<Hit> hits) {
-		this(tick, lastInput, ownState, others, shots, hits, Collections.emptyList());
+		this(tick, lastInput, ownState, others, shots, hits, Collections.emptyList(), Collections.emptyList());
 	}
 
-	// groundItems: they change less often, so they are sent apart
-	Snapshot(int tick, int lastInput, PlayerState ownState, Map<Integer, Position> others, List<Shot> shots, List<Hit> hits, List<GroundItem> groundItems) {
+	// groundItems and projectiles: they are sent apart
+	Snapshot(int tick, int lastInput, PlayerState ownState, Map<Integer, Position> others, List<Shot> shots, List<Hit> hits, List<GroundItem> groundItems, List<ProjectileState> projectiles) {
 		this.tick = tick;
 		this.lastInput = lastInput;
 		this.ownState = ownState;
@@ -73,6 +74,7 @@ public class Snapshot {
 		this.shots = shots;
 		this.hits = hits;
 		this.groundItems = groundItems;
+		this.projectiles = projectiles;
 	}
 
 // ======================================================================================================================================================
@@ -80,6 +82,11 @@ public class Snapshot {
 	// Only known by the host: a snapshot that comes from the network has none
 	public List<GroundItem> getGroundItems() {
 		return this.groundItems;
+	}
+
+	// Same
+	public List<ProjectileState> getProjectiles() {
+		return this.projectiles;
 	}
 
 	public int getTick() {

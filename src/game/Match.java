@@ -11,6 +11,8 @@ import java.util.LinkedHashMap;
 
 import config.GunSettings;
 import config.MatchConfig;
+import config.ThrowableType;
+import config.ThrowableSettings;
 
 // Everything that happens in a match, without drawing it. Only the host has one: the players see it through a MatchView.
 public class Match {
@@ -35,11 +37,13 @@ public class Match {
 	// By player id
 	private final Map<Integer, Player> players = new LinkedHashMap<Integer, Player>();
 	private final List<Bullet> bullets = new ArrayList<Bullet>();
+	private final Projectiles projectiles = new Projectiles();
 	private int tick = 0;
 
 	private final Map<Integer, Score> scores = new LinkedHashMap<Integer, Score>();
 	private boolean hasScoreChanged = false;
 	private final ArrayDeque<MatchEvent> events = new ArrayDeque<MatchEvent>();
+	private final ArrayDeque<Explosion> explosions = new ArrayDeque<Explosion>();
 
 	// To send, from the oldest to the newest
 	private final ArrayDeque<Bullet> lastBullets = new ArrayDeque<Bullet>();
@@ -55,7 +59,7 @@ public class Match {
 	}
 
 	static Player createPlayer(MatchConfig config, double x, double y) {
-		return new Player(x, y, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config), new GunSlots(config), new Life(config), new Push(config), new Effects(config));
+		return new Player(x, y, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config), new GunSlots(config), new Life(config), new Push(config), new Effects(config), new ThrowableSlots(config), new Flash(config));
 	}
 
 // ======================================================================================================================================================
@@ -98,6 +102,13 @@ public class Match {
 		if(player.getDroppedGun() != null) {
 			this.groundItems.addGun(player.getDroppedGun(), player.getX(), player.getY());
 		}
+		Projectile projectile = player.createProjectile(this.config, this.map, id, inputNumber, input);
+		if(projectile != null) {
+			this.projectiles.add(projectile);
+		}
+		if(player.getDroppedThrowable() != null) {
+			this.groundItems.addThrowable(player.getDroppedThrowable(), player.getX(), player.getY(), player);
+		}
 		if(input.getPickedGun() != 0) {
 			this.groundItems.pickUp(input.getPickedGun(), player);
 		}
@@ -111,8 +122,9 @@ public class Match {
 			this.checkHit(bullet);
 		}
 		this.bullets.removeIf(Bullet::isStopped);
+		this.projectiles.tick(Match.TICK_SECOND, this.players.values()).forEach(this::explode);
 		this.groundItems.tick(Match.TICK_SECOND, this.players.values());
-		this.destructibles.tick(Match.TICK_SECOND, this.players.values(), this.groundItems);
+		this.destructibles.tick(Match.TICK_SECOND, this.players.values(), this.groundItems, this.projectiles);
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
 			Player player = entry.getValue();
 			if(player.tickPoison(Match.TICK_SECOND)) {
@@ -154,13 +166,68 @@ public class Match {
 		GridMap.Ray obstacle = this.config.destructiblesBlockBullets.get() ? bullet.findDestructible(this.map) : null;
 		if(obstacle != null && bullet.getDistance(0) + obstacle.distance < hitDistance) {
 			this.stop(bullet, bullet.getDistance(0) + obstacle.distance);
-			if(this.destructibles.damage(obstacle.tileX, obstacle.tileY, bullet.getDamage())) {
-				this.groundItems.addDrops((obstacle.tileX + 0.5) * this.map.getTileSize(), (obstacle.tileY + 0.5) * this.map.getTileSize());
-			}
+			this.damageDestructible(obstacle.tileX, obstacle.tileY, bullet.getDamage());
 		} else if(hitDistance < Double.POSITIVE_INFINITY) {
 			this.stop(bullet, hitDistance);
 			this.hit(targetId, shot.shooterId, bullet.getDamage(), Match.getKnockback(bullet.getGun(), hitDistance), bullet.getAngle());
 		}
+	}
+
+	private void damageDestructible(int tileX, int tileY, int damage) {
+		if(this.destructibles.damage(tileX, tileY, damage)) {
+			this.groundItems.addDrops((tileX + 0.5) * this.map.getTileSize(), (tileY + 0.5) * this.map.getTileSize());
+		}
+	}
+
+	// Everyone and everything around it, but not behind a wall. The thrower too.
+	private void explode(Projectile projectile) {
+		this.explosions.add(projectile.createExplosion(this.tick));
+		ThrowableSettings settings = projectile.getSettings();
+		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
+			Player target = entry.getValue();
+			double strength = Match.getBlastStrength(settings, projectile.getDistance(target));
+			if(target.getLife().isDead() || strength == 0 || !projectile.reaches(target.getX(), target.getY())) {
+				continue;
+			}
+			if(settings.type == ThrowableType.FLASHBANG && this.isLookingAt(target, projectile)) {
+				target.startFlash(this.config.flashDuration.get() * strength);
+			}
+			int damage = (int) Math.round(settings.damage.get() * strength);
+			double knockback = settings.knockback.get() * strength;
+			boolean isAllowed = entry.getKey() != projectile.getThrowerId() || this.config.selfDamage.get();
+			if(isAllowed && (damage > 0 || knockback > 0)) {
+				this.hit(entry.getKey(), projectile.getThrowerId(), damage, knockback, Math.atan2(target.getY() - projectile.getY(), target.getX() - projectile.getX()));
+			}
+		}
+		int size = this.map.getTileSize();
+		for(DestructibleState destructible: this.map.getDestructibles()) {
+			// The closest point of its tile
+			double x = Math.max(destructible.x * size, Math.min(projectile.getX(), (destructible.x + 1) * size));
+			double y = Math.max(destructible.y * size, Math.min(projectile.getY(), (destructible.y + 1) * size));
+			int damage = (int) Math.round(settings.damage.get() * Match.getBlastStrength(settings, Math.hypot(x - projectile.getX(), y - projectile.getY())));
+			if(damage > 0 && projectile.reaches(x, y)) {
+				this.damageDestructible(destructible.x, destructible.y, damage);
+			}
+		}
+	}
+
+	// From 1 at the center, 0 outside of the blast
+	private static double getBlastStrength(ThrowableSettings settings, double distance) {
+		double radius = settings.blastRadius.get();
+		return distance > radius ? 0 : 1 - settings.falloff.get() / 100 * distance / radius;
+	}
+
+	// Turning away or hiding protects from a flashbang, but not when it is under the player
+	private boolean isLookingAt(Player player, Projectile projectile) {
+		double toX = projectile.getX() - player.getX();
+		double toY = projectile.getY() - player.getY();
+		double distance = Math.hypot(toX, toY);
+		if(distance <= player.getRadius()) {
+			return true;
+		}
+		double turn = Math.abs(Math.IEEEremainder(Math.atan2(toY, toX) - player.getAngle(), Math.PI * 2));
+		boolean isHidden = this.config.destructiblesBlockVision.get() && this.map.getFreeDistance(player.getX(), player.getY(), toX / distance, toY / distance, distance) < distance;
+		return Math.toDegrees(turn) <= player.getFovAngle() / 2 && !isHidden;
 	}
 
 	private void stop(Bullet bullet, double distance) {
@@ -215,7 +282,7 @@ public class Match {
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
 			Player other = entry.getValue();
 			LifeState life = other.getLife();
-			if(entry.getKey() != id && !life.isDead() && (sight.sees(other) || other.isHighlighted() && !viewer.getLife().isDead())) {
+			if(entry.getKey() != id && !life.isDead() && (sight.sees(other) || other.isHighlighted() && !viewer.isBlind())) {
 				others.put(entry.getKey(), new Snapshot.Position(other.getX(), other.getY(), other.getAngle(), other.isShownInvulnerable(), life.isUnbreakable(), life.spawnNumber, other.getShownEffect(), other.isHighlighted()));
 			}
 		}
@@ -236,7 +303,9 @@ public class Match {
 		}
 		List<GroundItem> items = this.groundItems.getAll();
 		items.removeIf(item -> viewer.getLife().isDead() || !this.canPickUp(viewer, item) && !sight.sees(item.x, item.y, GroundItems.RADIUS * 2));
-		return new Snapshot(this.tick, lastInput, viewer.getState(), others, Match.getLast(shots, Match.MAX_SHOTS), Match.getLast(hits, Match.MAX_HITS), items);
+		List<ProjectileState> projectiles = this.projectiles.getAll();
+		projectiles.removeIf(projectile -> projectile.throwerId != id && !sight.sees(projectile.x, projectile.y, Projectile.RADIUS * 4));
+		return new Snapshot(this.tick, lastInput, viewer.getState(), others, Match.getLast(shots, Match.MAX_SHOTS), Match.getLast(hits, Match.MAX_HITS), items, projectiles);
 	}
 
 	// The near guns are in the list even without looking at them. A bit farther, because the player moves before this arrives.
@@ -276,6 +345,17 @@ public class Match {
 		return this.events.poll();
 	}
 
+	// Next explosion that was not told yet, or null
+	public Explosion pollExplosion() {
+		return this.explosions.poll();
+	}
+
+	// True if this player must be told. The thrower always is: it already calculates what it threw.
+	public boolean isTold(int id, Explosion explosion) {
+		Player viewer = this.players.get(id);
+		return id == explosion.throwerId || new Sight(this.config, this.map, viewer, viewer.getAngle()).sees(explosion.x, explosion.y, this.config.getThrowable(explosion.type).blastRadius.get() * 2);
+	}
+
 	// Next destructible that has changed, or null
 	public DestructibleState pollDestructibleChange() {
 		return this.destructibles.pollChange();
@@ -284,6 +364,10 @@ public class Match {
 	// Everywhere on the map
 	GroundItems getGroundItems() {
 		return this.groundItems;
+	}
+
+	Projectiles getProjectiles() {
+		return this.projectiles;
 	}
 
 	public Player getPlayer(int id) {

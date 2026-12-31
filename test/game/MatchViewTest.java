@@ -21,6 +21,7 @@ import config.GunType;
 import config.MatchConfig;
 import config.EffectType;
 import config.AccessoryType;
+import config.ThrowableType;
 
 // A host and its players, with a simulated network between them
 public class MatchViewTest {
@@ -41,6 +42,7 @@ public class MatchViewTest {
 	private final Match match = new Match(this.config, MapSize.SMALL, 3);
 	private final List<Link> links = new ArrayList<Link>();
 	private int hostTick = 0;
+	private int nbExplosions = 0;
 	// Every shot and hit that the host decided
 	private final Set<String> shots = new HashSet<String>();
 	private final Set<String> hits = new HashSet<String>();
@@ -49,9 +51,12 @@ public class MatchViewTest {
 	private class Link {
 		private final int id;
 		private final Random random;
+		// Apart: the other messages keep the same delays with or without the throwables
+		private final Random projectileRandom;
 		private final MatchView view;
 		private final InputQueue queue = new InputQueue();
 		private final TreeMap<Integer, List<Runnable>> network = new TreeMap<Integer, List<Runnable>>();
+		private final TreeMap<Integer, List<Runnable>> projectileNetwork = new TreeMap<Integer, List<Runnable>>();
 		private int minDelay = 0;
 		private int maxDelay = 0;
 		private double loss = 0;
@@ -62,14 +67,19 @@ public class MatchViewTest {
 			this.id = id;
 			this.view = new MatchView(id, MatchViewTest.this.config, MatchViewTest.this.match.getMap());
 			this.random = new Random(id);
+			this.projectileRandom = new Random(id + 1000);
 			MatchViewTest.this.match.addPlayer(id);
 			MatchViewTest.this.links.add(this);
 		}
 
 		private void send(Runnable arrival) {
-			if(!this.isCut && this.random.nextDouble() >= this.loss) {
-				int time = this.now + this.minDelay + this.random.nextInt(this.maxDelay - this.minDelay + 1);
-				this.network.computeIfAbsent(time, key -> new ArrayList<Runnable>()).add(arrival);
+			this.send(arrival, this.random, this.network);
+		}
+
+		private void send(Runnable arrival, Random luck, TreeMap<Integer, List<Runnable>> arrivals) {
+			if(!this.isCut && luck.nextDouble() >= this.loss) {
+				int time = this.now + this.minDelay + luck.nextInt(this.maxDelay - this.minDelay + 1);
+				arrivals.computeIfAbsent(time, key -> new ArrayList<Runnable>()).add(arrival);
 			}
 		}
 
@@ -78,6 +88,9 @@ public class MatchViewTest {
 				List<Runnable> arrivals = this.network.pollFirstEntry().getValue();
 				Collections.shuffle(arrivals, this.random);
 				arrivals.forEach(Runnable::run);
+			}
+			while(!this.projectileNetwork.isEmpty() && this.projectileNetwork.firstKey() <= this.now) {
+				this.projectileNetwork.pollFirstEntry().getValue().forEach(Runnable::run);
 			}
 			this.now++;
 		}
@@ -114,6 +127,15 @@ public class MatchViewTest {
 		}
 		this.match.tick();
 		this.hostTick++;
+		Explosion explosion = null;
+		while((explosion = this.match.pollExplosion()) != null) {
+			// Always arrives, like on TCP
+			for(Link link: this.links) {
+				Explosion told = explosion;
+				link.projectileNetwork.computeIfAbsent(link.now + link.maxDelay, key -> new ArrayList<Runnable>()).add(() -> link.view.addExplosion(told));
+			}
+			this.nbExplosions++;
+		}
 		for(Link link: this.links) {
 			Snapshot snapshot = this.match.createSnapshot(link.id, 0, null);
 			snapshot.getShots().forEach(shot -> this.shots.add(shot.shooterId + " " + shot.inputNumber));
@@ -123,6 +145,7 @@ public class MatchViewTest {
 			for(Link link: this.links) {
 				Snapshot snapshot = this.match.createSnapshot(link.id, link.queue.getLastInput(), link.queue.getNewest());
 				link.send(() -> link.view.addSnapshot(snapshot));
+				link.send(() -> link.view.addProjectiles(snapshot.getTick(), snapshot.getProjectiles()), link.projectileRandom, link.projectileNetwork);
 			}
 		}
 	}
@@ -715,5 +738,82 @@ public class MatchViewTest {
 		assertEquals(normal.getSpeed() * 1.5, fast.getSpeed(), MatchViewTest.DELTA);
 		assertEquals(normal.getAngle(), fast.getAngle(), 0);
 		assertEquals(normal.getDistanceAt(10000), fast.getDistanceAt(10000), 0);
+	}
+
+	@Test
+	public void throwablesStayTheSameForTheHostOnABadNetwork() {
+		this.config.save(this.config.playerHp, 10000);
+		this.config.save(this.config.throwableTotal, 100);
+		Link link = new Link(1);
+		Link watcher = new Link(2);
+		for(Link any: this.links) {
+			any.minDelay = 2;
+			any.maxDelay = 8;
+			any.loss = 0.15;
+		}
+		this.playStill(60);
+		Set<Explosion> ownExplosions = new HashSet<Explosion>();
+		Set<Explosion> otherExplosions = new HashSet<Explosion>();
+		int nbThrown = 0;
+		int nbSeen = 0;
+		for(int i = 0; i < 4000; i++) {
+			boolean isPlaying = i < 3000;
+			if(isPlaying && i % 100 == 0) {
+				ThrowableType type = i % 200 == 0 ? ThrowableType.GRENADE : ThrowableType.RICOCHET;
+				this.match.getGroundItems().addThrowable(type, link.getHostPlayer().getX(), link.getHostPlayer().getY(), null);
+			}
+			this.tickHost();
+			watcher.play(MatchViewTest.still());
+			PlayerInput move = isPlaying ? link.randomInput() : MatchViewTest.still();
+			ThrowableSlotsState before = link.view.getPlayer().getThrowables();
+			int nbViews = link.view.getProjectiles().size();
+			link.play(new PlayerInput(move.getDirectionX(), move.getDirectionY(), move.getAimAngle(), false, isPlaying && i % 60 < 3, false, false, i % 700 == 650, 0, isPlaying && i % 60 == 20 ? 1 + i / 60 % 2 : 0, 300));
+			if(before.isButtonUsed != link.view.getPlayer().getThrowables().isButtonUsed && link.view.getProjectiles().size() > nbViews) {
+				nbThrown++;
+			}
+			nbSeen += watcher.view.getProjectiles().isEmpty() ? 0 : 1;
+			link.view.getExplosions().forEach(view -> ownExplosions.add(view.getExplosion()));
+			watcher.view.getExplosions().forEach(view -> otherExplosions.add(view.getExplosion()));
+		}
+		assertTrue("" + this.nbExplosions, this.nbExplosions > 12);
+		assertTrue(nbThrown + " " + this.nbExplosions, nbThrown > this.nbExplosions * 0.8 && nbThrown <= this.nbExplosions);
+		assertTrue("" + nbSeen, nbSeen > 1000);
+		assertEquals(this.nbExplosions, ownExplosions.size());
+		assertEquals(this.nbExplosions, otherExplosions.size());
+		assertTrue(link.view.getProjectiles().isEmpty());
+		assertTrue(watcher.view.getProjectiles().isEmpty());
+		ThrowableSlotsState own = link.view.getPlayer().getThrowables();
+		ThrowableSlotsState host = link.getHostPlayer().getThrowables();
+		for(int i = 0; i < 2; i++) {
+			assertEquals(host.getType(i) + " " + host.getCount(i), own.getType(i) + " " + own.getCount(i));
+		}
+		assertEquals(host.selected, own.selected);
+		assertEquals(0, link.getError(), MatchViewTest.DELTA);
+	}
+
+	@Test
+	public void ownThrowLeavesAtOnceAndNeverJumps() {
+		Link link = new Link(1);
+		link.minDelay = 3;
+		link.maxDelay = 6;
+		link.loss = 0.1;
+		this.playStill(60);
+		this.match.getGroundItems().addThrowable(ThrowableType.MINE, link.getHostPlayer().getX(), link.getHostPlayer().getY(), null);
+		this.playStill(30);
+		link.play(new PlayerInput(0, 0, 0, false, false, false, false, false, 0, 1, 0));
+		this.playStill(40);
+		double angle = Math.atan2(600 - link.view.getPlayer().getY(), 800 - link.view.getPlayer().getX());
+		this.tickHost();
+		link.play(new PlayerInput(0, 0, angle, false, true, false, false, false, 0, 0, 200));
+		ProjectileView last = link.view.getProjectiles().get(0);
+		for(int i = 0; i < 400; i++) {
+			this.playStill(1);
+			assertEquals(1, link.view.getProjectiles().size());
+			ProjectileView view = link.view.getProjectiles().get(0);
+			assertEquals(last.getX(1), view.getX(0), 0.01);
+			assertTrue(Math.hypot(view.getX(1) - view.getX(0), view.getY(1) - view.getY(0)) < 7.01);
+			last = view;
+		}
+		assertTrue(last.isLanded());
 	}
 }

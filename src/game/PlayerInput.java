@@ -2,6 +2,8 @@ package game;
 
 // What a player does during one tick
 public class PlayerInput {
+	private static final int MAX_AIM_DISTANCE = 65535;
+
 	private final int directionX;
 	private final int directionY;
 	private final double aimAngle;
@@ -11,6 +13,8 @@ public class PlayerInput {
 	private final boolean isSwitching;
 	private final boolean isDropping;
 	private final int pickedGun;
+	private final int throwableSlot;
+	private final int aimDistance;
 
 	// Without the gun
 	public PlayerInput(int directionX, int directionY, double aimAngle, boolean isDodging) {
@@ -22,10 +26,16 @@ public class PlayerInput {
 		this(directionX, directionY, aimAngle, isDodging, isFiring, isReloading, false, false, 0);
 	}
 
+	// Without the throwables
+	public PlayerInput(int directionX, int directionY, double aimAngle, boolean isDodging, boolean isFiring, boolean isReloading, boolean isSwitching, boolean isDropping, int pickedGun) {
+		this(directionX, directionY, aimAngle, isDodging, isFiring, isReloading, isSwitching, isDropping, pickedGun, 0, 0);
+	}
+
 	// directionX and directionY: -1, 0 or 1, aimAngle: in radians, isDodging: true to start a dodge,
 	// isFiring: true while the button is held, isReloading: true to start a reload,
-	// isSwitching: true to select the other gun, isDropping: true to drop the selected one, pickedGun: id of the one to pick up, or 0
-	public PlayerInput(int directionX, int directionY, double aimAngle, boolean isDodging, boolean isFiring, boolean isReloading, boolean isSwitching, boolean isDropping, int pickedGun) {
+	// isSwitching: true to select the other gun, isDropping: true to drop what is selected, pickedGun: id of the one to pick up, or 0,
+	// throwableSlot: 1 or 2 to select it, or 0, aimDistance: only for a throw, pixels between the player and the cursor
+	public PlayerInput(int directionX, int directionY, double aimAngle, boolean isDodging, boolean isFiring, boolean isReloading, boolean isSwitching, boolean isDropping, int pickedGun, int throwableSlot, double aimDistance) {
 		this.directionX = directionX;
 		this.directionY = directionY;
 		// As it is sent: the player and the host must shoot in the same direction
@@ -36,6 +46,8 @@ public class PlayerInput {
 		this.isSwitching = isSwitching;
 		this.isDropping = isDropping;
 		this.pickedGun = pickedGun;
+		this.throwableSlot = throwableSlot;
+		this.aimDistance = (int) Math.max(0, Math.min(PlayerInput.MAX_AIM_DISTANCE, Math.round(aimDistance)));
 	}
 
 // ======================================================================================================================================================
@@ -75,5 +87,14 @@ public class PlayerInput {
 	// 0 for none
 	public int getPickedGun() {
 		return this.pickedGun;
+	}
+
+	// 0 for none, else from 1
+	public int getThrowableSlot() {
+		return this.throwableSlot;
+	}
+
+	public int getAimDistance() {
+		return this.aimDistance;
 	}
 }
