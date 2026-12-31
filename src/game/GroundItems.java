@@ -139,7 +139,12 @@ class GroundItems {
 	}
 
 	void addAccessory(AccessoryType type, double x, double y) {
-		this.add(new GroundAccessory(++this.lastId, type, x, y));
+		this.addAccessory(type, x, y, null);
+	}
+
+	// dropper: null if it does not come from a player
+	void addAccessory(AccessoryType type, double x, double y, Player dropper) {
+		this.add(new GroundAccessory(++this.lastId, type, x, y)).dropper = dropper;
 	}
 
 	void addEffect(EffectType type, double x, double y) {

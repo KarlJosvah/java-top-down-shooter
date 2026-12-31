@@ -483,6 +483,7 @@ A panel on the left side of the screen, available in every kind of game: match, 
 - The game does not stop. The player can still walk, dodge and be hit.
 - The mouse only controls the bag: the player keeps looking in the same direction, and cannot shoot or throw. The reticle becomes a normal cursor.
 - The panel covers the left part of the screen, so the bonus / malus slots of the HUD are hidden meanwhile.
+- In a low window (less than 560 pixels), the throwables and stored bonuses / maluses are beside the guns instead of under them, to keep the text readable.
 
 **Content:** every equipment slot, also the empty ones, each with its icon, name and details as text:
 
@@ -499,10 +500,10 @@ A panel on the left side of the screen, available in every kind of game: match, 
 - Ammo is not dragged: it follows its gun.
 
 **Accessories:**
-- Dragged on the other gun, an accessory moves to it. If this gun already has one of the same kind (or a scope, for a scope), the two are swapped.
+- Dragged on the other gun, an accessory moves to it. If this gun already has one of the same kind (or a scope, for a scope), the two are swapped. Two identical accessories stay where they are: a swap would change nothing.
 - During the drag, the places that can take it are highlighted. A swap is only possible if both guns can have what they receive.
 - Bullets that no longer fit in a smaller magazine go back to the reserve of this gun.
-- Moving an accessory stops the reload of both guns.
+- Moving an accessory stops the reload of both guns, and has the same cooldown as switching guns. Dropping one also stops the reload of its gun.
 
 Released anywhere else in the panel, an item goes back to its place. The host checks every action: if the item is no longer there, nothing happens.
 

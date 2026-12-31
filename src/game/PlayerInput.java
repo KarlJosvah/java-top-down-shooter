@@ -15,6 +15,7 @@ public class PlayerInput {
 	private final int pickedGun;
 	private final int throwableSlot;
 	private final int aimDistance;
+	private final BagAction bagAction;
 
 	// Without the gun
 	public PlayerInput(int directionX, int directionY, double aimAngle, boolean isDodging) {
@@ -31,11 +32,17 @@ public class PlayerInput {
 		this(directionX, directionY, aimAngle, isDodging, isFiring, isReloading, isSwitching, isDropping, pickedGun, 0, 0);
 	}
 
+	// Without the bag
+	public PlayerInput(int directionX, int directionY, double aimAngle, boolean isDodging, boolean isFiring, boolean isReloading, boolean isSwitching, boolean isDropping, int pickedGun, int throwableSlot, double aimDistance) {
+		this(directionX, directionY, aimAngle, isDodging, isFiring, isReloading, isSwitching, isDropping, pickedGun, throwableSlot, aimDistance, null);
+	}
+
 	// directionX and directionY: -1, 0 or 1, aimAngle: in radians, isDodging: true to start a dodge,
 	// isFiring: true while the button is held, isReloading: true to start a reload,
 	// isSwitching: true to select the other gun, isDropping: true to drop what is selected, pickedGun: id of the one to pick up, or 0,
-	// throwableSlot: to select what to throw, or 0. 1 or 2 for a throwable, 3 to 8 for a stored bonus / malus, aimDistance: only for a throw, pixels between the player and the cursor
-	public PlayerInput(int directionX, int directionY, double aimAngle, boolean isDodging, boolean isFiring, boolean isReloading, boolean isSwitching, boolean isDropping, int pickedGun, int throwableSlot, double aimDistance) {
+	// throwableSlot: to select what to throw, or 0. 1 or 2 for a throwable, 3 to 8 for a stored bonus / malus, aimDistance: only for a throw, pixels between the player and the cursor,
+	// bagAction: or null. Not used in the same tick as a gun to pick up or to drop
+	public PlayerInput(int directionX, int directionY, double aimAngle, boolean isDodging, boolean isFiring, boolean isReloading, boolean isSwitching, boolean isDropping, int pickedGun, int throwableSlot, double aimDistance, BagAction bagAction) {
 		this.directionX = directionX;
 		this.directionY = directionY;
 		// As it is sent: the player and the host must shoot in the same direction
@@ -48,6 +55,7 @@ public class PlayerInput {
 		this.pickedGun = pickedGun;
 		this.throwableSlot = throwableSlot;
 		this.aimDistance = (int) Math.max(0, Math.min(PlayerInput.MAX_AIM_DISTANCE, Math.round(aimDistance)));
+		this.bagAction = pickedGun != 0 || isDropping ? null : bagAction;
 	}
 
 // ======================================================================================================================================================
@@ -92,6 +100,11 @@ public class PlayerInput {
 	// 0 for none, else from 1
 	public int getThrowableSlot() {
 		return this.throwableSlot;
+	}
+
+	// Null for none
+	public BagAction getBagAction() {
+		return this.bagAction;
 	}
 
 	public int getAimDistance() {

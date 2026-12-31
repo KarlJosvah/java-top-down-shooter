@@ -176,14 +176,14 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 **Bag** (before the training ground, because the equipment area uses it):
 
-- [ ] Open and close the bag with B, in a match and in the training ground, without pausing the game
-- [ ] Left side panel with every equipment slot: guns and their accessories, ammo, throwables, stored bonuses / maluses
-- [ ] Text details of every item, from the values of the config
-- [ ] While it is open, the mouse only controls the bag: no aiming, shooting or throwing
-- [ ] Drag anything out of the panel to drop it on the ground
-- [ ] Drag an accessory to the other gun, or swap it with the one of the same kind
-- [ ] Show which slots can take the dragged accessory, using the compatibility rules of the config
-- [ ] Have the host check and apply every bag action, and test it with delay and packet loss
+- [x] Open and close the bag with B, in a match, without pausing the game
+- [x] Left side panel with every equipment slot: guns and their accessories, ammo, throwables, stored bonuses / maluses
+- [x] Text details of every item, from the values of the config
+- [x] While it is open, the mouse only controls the bag: no aiming, shooting or throwing
+- [x] Drag anything out of the panel to drop it on the ground
+- [x] Drag an accessory to the other gun, or swap it with the one of the same kind
+- [x] Show which slots can take the dragged accessory, using the compatibility rules of the config
+- [x] Have the host check and apply every bag action, and test it with delay and packet loss
 
 **Damage numbers** (before the training ground, because the targets use them):
 
@@ -199,6 +199,7 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] "Training ground" in the lobby menu, which starts a solo game without opening a server on the network
 - [ ] No time limit and no scoreboard at the end: leaving goes back to the lobby
 - [ ] Equipment area: visible on the ground, with its prompt
+- [ ] The bag also works in the training ground
 - [ ] Equipment panel on the right side of the bag, with every item of the game, to drag into the slots
 - [ ] Targets placed by the map file, with one color per behavior: still, defined movement, random movement, show / hide
 - [ ] HP bar of the targets, which break and come back after a delay

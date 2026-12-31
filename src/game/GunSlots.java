@@ -17,6 +17,7 @@ class GunSlots {
 	private double switchLeft = 0;
 	// By the last tick, or null
 	private GunState droppedGun = null;
+	private AccessoryType droppedAccessory = null;
 
 	GunSlots(MatchConfig config) {
 		this.config = config;
@@ -40,6 +41,7 @@ class GunSlots {
 	boolean tick(double elapsedSecond, PlayerInput input, boolean canShoot, boolean isUsed) {
 		this.switchLeft = Timer.countDown(this.switchLeft, elapsedSecond);
 		this.droppedGun = null;
+		this.droppedAccessory = null;
 		if(isUsed && input.isDropping()) {
 			this.dropSelected();
 		} else if(isUsed && input.isSwitching() && this.switchLeft == 0) {
@@ -67,10 +69,55 @@ class GunSlots {
 
 	private void dropSelected() {
 		if(this.guns[this.selected] != null) {
-			this.droppedGun = this.guns[this.selected].createDroppedState();
-			this.guns[this.selected] = null;
-			this.switchLeft = this.config.switchCooldown.get();
+			this.drop(this.selected);
+		}
+	}
+
+	private void drop(int slot) {
+		this.droppedGun = this.guns[slot].createDroppedState();
+		this.guns[slot] = null;
+		this.switchLeft = this.config.switchCooldown.get();
+		if(slot == this.selected) {
 			this.selectNext();
+		}
+	}
+
+	// False if the host does not allow it
+	boolean hasBag() {
+		return this.config.bag.get();
+	}
+
+	// Called after tick, only if it did not shoot. Does nothing if this action is not possible anymore.
+	void use(BagAction action) {
+		Gun gun = action.slot < this.guns.length ? this.guns[action.slot] : null;
+		if(gun == null) {
+			return;
+		}
+		switch(action.kind) {
+			case DROP_GUN:
+				if(action.isFor(gun.getSettings().type)) {
+					this.drop(action.slot);
+				}
+				break;
+			case DROP_ACCESSORY:
+				if(gun.getState().accessories.contains(action.getAccessory())) {
+					this.droppedAccessory = action.getAccessory();
+					gun.changeAccessory(action.getAccessory(), null);
+					this.switchLeft = this.config.switchCooldown.get();
+				}
+				break;
+			case MOVE_ACCESSORY:
+				GunSlotsState state = this.getState();
+				if(state.canMove(this.config, action.slot, action.getAccessory())) {
+					Gun other = this.guns[state.getOtherGun(action.slot)];
+					AccessoryType exchanged = GunSlotsState.getExchanged(other.getState(), action.getAccessory());
+					gun.changeAccessory(action.getAccessory(), exchanged);
+					other.changeAccessory(exchanged, action.getAccessory());
+					this.switchLeft = this.config.switchCooldown.get();
+				}
+				break;
+			default:
+				// Not about the guns: see ThrowableSlots
 		}
 	}
 
@@ -197,6 +244,11 @@ class GunSlots {
 	// Null if the player is unarmed
 	Gun getSelected() {
 		return this.guns[this.selected];
+	}
+
+	// By the last tick, or null
+	AccessoryType getDroppedAccessory() {
+		return this.droppedAccessory;
 	}
 
 	// Null if nothing was dropped by the last tick

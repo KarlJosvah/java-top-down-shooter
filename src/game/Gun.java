@@ -53,7 +53,7 @@ class Gun {
 			// The first bullet does not have its own recoil
 			this.lastSpread = this.getSpread();
 			double kept = 1 - this.getStrength(AccessoryType.STABILITY);
-			this.recoil = Math.min(this.settings.maximumRecoil.get() * kept, this.recoil + this.settings.recoil.get() * kept);
+			this.recoil = Math.min(this.settings.maximumRecoil.get() * kept, this.recoil + this.getRecoil());
 		}
 		if(isReloadAsked || this.config.autoReload.get() && this.magazine == 0) {
 			this.startReload();
@@ -98,6 +98,20 @@ class Gun {
 	// The bullets that do not fit in the magazine anymore are not lost
 	void removeAccessories() {
 		this.accessories.clear();
+		this.emptyExcess();
+	}
+
+	// For the bag. old and added: null for nothing. The reload stops: it may not be as long anymore.
+	void changeAccessory(AccessoryType old, AccessoryType added) {
+		this.accessories.remove(old);
+		if(added != null) {
+			this.accessories.add(added);
+		}
+		this.stopReload();
+		this.emptyExcess();
+	}
+
+	private void emptyExcess() {
 		int excess = Math.max(0, this.magazine - this.getMagazineSize());
 		this.magazine -= excess;
 		this.ammo += excess;
@@ -107,7 +121,7 @@ class Gun {
 		if(this.reloadLeft > 0 || this.ammo == 0 || this.magazine >= this.getMagazineSize()) {
 			return;
 		}
-		this.reloadLeft = this.settings.reloadTime.get() * (1 - this.getStrength(AccessoryType.FAST_RELOAD));
+		this.reloadLeft = this.getReloadTime();
 		if(this.reloadLeft == 0) {
 			this.fillMagazine();
 		}
@@ -163,7 +177,17 @@ class Gun {
 		return scope == null ? 1 : 1 + this.getStrength(scope);
 	}
 
-	private int getMagazineSize() {
+	// In seconds
+	double getReloadTime() {
+		return this.settings.reloadTime.get() * (1 - this.getStrength(AccessoryType.FAST_RELOAD));
+	}
+
+	// Degrees added by each shot
+	double getRecoil() {
+		return this.settings.recoil.get() * (1 - this.getStrength(AccessoryType.STABILITY));
+	}
+
+	int getMagazineSize() {
 		return (int) Math.ceil(this.settings.magazine.get() * (1 + this.getStrength(AccessoryType.BIG_MAGAZINE)));
 	}
 

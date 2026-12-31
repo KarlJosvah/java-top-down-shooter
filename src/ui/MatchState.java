@@ -23,6 +23,7 @@ import game.Score;
 import game.Player;
 import game.Bullet;
 import game.GunState;
+import game.BagAction;
 import game.GroundGun;
 import game.GroundAmmo;
 import game.GroundItem;
@@ -70,7 +71,7 @@ import root.gamestate.GameState;
 import root.gamestate.GameStateHandler;
 
 public class MatchState extends GameState {
-	private static final String HELP_TEXT = "Scroll: switch gun, G / Middle click / 1-6: throw, F: pick up, Ctrl+Q: drop, R: reload, Esc: leave, Space: dodge ";
+	private static final String HELP_TEXT = "Scroll: switch gun, G / Middle click / 1-6: throw, B: bag, F: pick up, Ctrl+Q: drop, R: reload, Esc: leave, Space: dodge ";
 	private static final String LOADING_TEXT = "Entering the match...";
 	private static final int HELP_HEIGHT = 24;
 	private static final double MIN_AIM_DISTANCE = 2;
@@ -135,6 +136,11 @@ public class MatchState extends GameState {
 	private Camera camera = null;
 	private Notifications notifications = null;
 	private HitFeedback hitFeedback = null;
+	private BagPanel bag = null;
+	private boolean isBagOpen = false;
+	private BagAction askedBagAction = null;
+	// The button that was held in the bag must be released before the player shoots
+	private boolean isButtonIgnored = false;
 	// To tell what the player found
 	private GunSlotsState lastGuns = null;
 	private GroundGun lastAskedGun = null;
@@ -148,6 +154,9 @@ public class MatchState extends GameState {
 	private boolean hasCursor = false;
 	private int cursorX = 0;
 	private int cursorY = 0;
+	// The last one outside of the bag: the camera and the player do not follow the cursor in the bag
+	private int aimCursorX = 0;
+	private int aimCursorY = 0;
 	private double aimAngle = 0;
 	// Windows repeats a held key: only the first time counts
 	private final Set<Integer> heldKeys = new HashSet<Integer>();
@@ -177,6 +186,7 @@ public class MatchState extends GameState {
 		// The rules of the host, not the ones of this computer
 		this.camera = new Camera(this.match.getConfig());
 		this.notifications = new Notifications(stateHandler.getPlayerConfig().notificationDuration.get());
+		this.bag = new BagPanel(this.match.getConfig());
 		this.hitFeedback = new HitFeedback(stateHandler.getPlayerConfig());
 		stateHandler.setCursorVisible(false);
 	}
@@ -193,12 +203,14 @@ public class MatchState extends GameState {
 		int directionX = this.keyDirection(KeyEvent.VK_D, KeyEvent.VK_RIGHT) - this.keyDirection(KeyEvent.VK_A, KeyEvent.VK_LEFT);
 		int directionY = this.keyDirection(KeyEvent.VK_S, KeyEvent.VK_DOWN) - this.keyDirection(KeyEvent.VK_W, KeyEvent.VK_UP);
 		boolean canAim = this.match.getPlayer() != null && this.hasCursor && this.screenWidth > 0 && this.screenHeight > 0;
-		if(canAim) {
+		boolean isButtonDown = this.stateHandler.isButtonDown(MouseEvent.BUTTON1);
+		this.tickBag(isButtonDown);
+		if(canAim && !this.isBagOpen) {
 			this.updateAimAngle();
 		}
 		boolean isThrowing = canAim && !this.match.getPlayer().isGunUsed();
-		boolean isFiring = this.isFireAsked || this.stateHandler.isButtonDown(MouseEvent.BUTTON1);
-		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked, this.isSwitchAsked, this.isDropAsked, this.askedGun, this.askedThrowableSlot, isFiring && isThrowing ? this.getCursorDistance(1) : 0));
+		boolean isFiring = !this.isBagOpen && (this.isFireAsked || isButtonDown && !this.isButtonIgnored);
+		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked, this.isSwitchAsked, this.isDropAsked, this.askedGun, this.askedThrowableSlot, isFiring && isThrowing ? this.getCursorDistance(1) : 0, this.askedBagAction));
 		if(this.match.getPlayer() != null) {
 			this.hitFeedback.tick(elapsedSecond, this.match.getPlayer().getLife());
 			this.tellNewAccessories(this.match.getPlayer().getGunSlots());
@@ -213,10 +225,42 @@ public class MatchState extends GameState {
 		this.isDropAsked = false;
 		this.askedGun = 0;
 		this.askedThrowableSlot = 0;
+		this.askedBagAction = null;
 		this.heldKeys.removeIf(keyCode -> !this.isKeyDown(keyCode));
 		if(canAim) {
-			this.camera.tick(elapsedSecond, this.cursorX, this.cursorY, this.screenWidth, this.screenHeight, this.getSelectedRange(), this.getZoom());
+			this.camera.tick(elapsedSecond, this.aimCursorX, this.aimCursorY, this.screenWidth, this.screenHeight, this.getSelectedRange(), this.getZoom());
 		}
+	}
+
+	private void tickBag(boolean isButtonDown) {
+		this.isButtonIgnored &= isButtonDown;
+		Player player = this.match.getPlayer();
+		if(this.isBagOpen && (player == null || player.getLife().isDead())) {
+			this.setBagOpen(false);
+		}
+		if(this.isBagOpen && !isButtonDown) {
+			// Released outside of the window
+			this.bag.cancelDrag();
+		}
+	}
+
+	private void setBagOpen(boolean isOpen) {
+		this.isBagOpen = isOpen;
+		this.bag.cancelDrag();
+		this.isFireAsked = false;
+		this.isButtonIgnored = true;
+		this.stateHandler.setCursorVisible(isOpen);
+		if(!isOpen) {
+			this.aimCursorX = this.cursorX;
+			this.aimCursorY = this.cursorY;
+		}
+	}
+
+	// With what the player has now
+	private void updateBag() {
+		Player player = this.match.getPlayer();
+		this.bag.update(player.getGunSlots(), player.getThrowables(), this.screenWidth, this.screenHeight);
+		this.bag.moveCursor(this.cursorX, this.cursorY);
 	}
 
 	// Of the throwable, else of the gun. The ricochet has no range of its own.
@@ -344,7 +388,7 @@ public class MatchState extends GameState {
 	// Point of the map under the cursor
 	private Point2D getWorldCursor(double tickProgress) {
 		Player player = this.match.getPlayer();
-		return this.camera.toWorld(this.cursorX, this.cursorY, player.getX(tickProgress), player.getY(tickProgress), this.screenWidth, this.screenHeight, tickProgress);
+		return this.camera.toWorld(this.aimCursorX, this.aimCursorY, player.getX(tickProgress), player.getY(tickProgress), this.screenWidth, this.screenHeight, tickProgress);
 	}
 
 	// From the player, in world pixels
@@ -387,9 +431,10 @@ public class MatchState extends GameState {
 		FovRenderer.render(worldG, view, config.darkness.get());
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), view);
 		this.renderSeen(worldG, view, tickProgress);
-		if(this.hasCursor && !player.isGunUsed()) {
+		boolean isAimShown = this.hasCursor && !this.isBagOpen;
+		if(isAimShown && !player.isGunUsed()) {
 			this.renderThrowAim(worldG, player, tickProgress);
-		} else if(this.hasCursor && player.getGunSettings() != null) {
+		} else if(isAimShown && player.getGunSettings() != null) {
 			this.renderAim(worldG, player, tickProgress);
 		}
 		this.renderPlayer(worldG, this.session.getClient().getPlayerId(), player, tickProgress);
@@ -418,11 +463,16 @@ public class MatchState extends GameState {
 		this.renderGunSlots(g, player.getGunSlots(), player.isGunUsed(), renderWidth / 2 - MatchState.BAR_WIDTH / 2, slotsTop);
 		this.renderLife(g, player.getLife(), player.getMaximumHp(), renderWidth / 2, slotsTop - MatchState.SLOT_GAP);
 		this.renderThrowableSlots(g, player.getThrowables(), renderWidth / 2 - MatchState.BAR_WIDTH / 2 - MatchState.SLOT_GAP - MatchState.THROWABLE_SLOT_WIDTH, slotsTop);
-		this.renderStoredEffects(g, player.getThrowables(), renderHeight - MatchState.SLOT_BOTTOM);
+		if(!this.isBagOpen) {
+			this.renderStoredEffects(g, player.getThrowables(), renderHeight - MatchState.SLOT_BOTTOM);
+		}
 		int effectsHeight = this.renderEffects(g, player.getEffects(), renderWidth / 2, MatchState.HELP_HEIGHT + 10);
 		this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10 + effectsHeight);
 
-		if(this.hasCursor) {
+		if(this.isBagOpen) {
+			this.updateBag();
+			this.bag.render(g);
+		} else if(this.hasCursor) {
 			// As wide as where the bullets can go, at this distance
 			double spread = this.getCursorDistance(tickProgress) * Math.tan(Math.toRadians(Math.min(MatchState.MAX_SHOWN_SPREAD, player.getSpread())));
 			AimRenderer.renderReticle(g, this.cursorX, this.cursorY, this.camera.getScale(renderWidth, renderHeight), spread / zoom);
@@ -862,11 +912,18 @@ public class MatchState extends GameState {
 // ======================================================================================================================================================
 	@Override
 	public void keyPressed(int keyCode) {
-		if(keyCode == KeyEvent.VK_ESCAPE) {
+		if(keyCode == KeyEvent.VK_ESCAPE && this.isBagOpen) {
+			this.setBagOpen(false);
+		} else if(keyCode == KeyEvent.VK_ESCAPE) {
 			// TODO Phase 8: open the pause menu instead
 			this.showResults(this.session.isHost() ? "You ended the match." : "You left the match.");
 		} else if(!this.heldKeys.add(keyCode)) {
 			return;
+		} else if(keyCode == KeyEvent.VK_B) {
+			Player player = this.match.getPlayer();
+			if(this.isBagOpen || this.match.getConfig().bag.get() && player != null && !player.getLife().isDead()) {
+				this.setBagOpen(!this.isBagOpen);
+			}
 		} else if(keyCode == KeyEvent.VK_SPACE) {
 			this.isDodgeAsked = true;
 		} else if(keyCode == KeyEvent.VK_F) {
@@ -896,7 +953,13 @@ public class MatchState extends GameState {
 
 	@Override
 	public void mousePressed(int x, int y, int button) {
-		if(button == MouseEvent.BUTTON1) {
+		if(this.isBagOpen) {
+			if(button == MouseEvent.BUTTON1 && this.match.getPlayer() != null) {
+				this.mouseMoved(x, y);
+				this.updateBag();
+				this.bag.press();
+			}
+		} else if(button == MouseEvent.BUTTON1) {
 			this.isFireAsked = true;
 		} else if(button == MouseEvent.BUTTON2) {
 			this.askedThrowableSlot = 2;
@@ -907,6 +970,12 @@ public class MatchState extends GameState {
 
 	@Override
 	public void mouseReleased(int x, int y, int button) {
+		if(this.isBagOpen && button == MouseEvent.BUTTON1 && this.match.getPlayer() != null) {
+			this.mouseMoved(x, y);
+			this.updateBag();
+			BagAction action = this.bag.release();
+			this.askedBagAction = action == null ? this.askedBagAction : action;
+		}
 	}
 
 	@Override
@@ -919,10 +988,17 @@ public class MatchState extends GameState {
 		this.hasCursor = true;
 		this.cursorX = x;
 		this.cursorY = y;
+		if(!this.isBagOpen) {
+			this.aimCursorX = x;
+			this.aimCursorY = y;
+		}
 	}
 
 	@Override
 	public void mouseWheelMoved(int rotation) {
+		if(this.isBagOpen) {
+			return;
+		}
 		if(!this.isKeyDown(KeyEvent.VK_CONTROL)) {
 			this.isSwitchAsked = true;
 		} else if(this.match.getPlayer() != null && this.match.getPlayer().getMaximumZoom() > 1) {

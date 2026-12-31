@@ -684,6 +684,39 @@ public class MatchViewTest {
 		}
 	}
 
+	@Test
+	public void bagActionsHappenOnceOnABadNetwork() {
+		Link link = new Link(1);
+		link.minDelay = 2;
+		link.maxDelay = 8;
+		link.loss = 0.2;
+		this.playStill(50);
+		for(int round = 0; round < 10; round++) {
+			PlayerState old = link.getHostPlayer().getState();
+			GunState[] guns = {new GunState(GunType.PISTOL, 5, 50, 0, 0, 0, true, List.of(AccessoryType.FAST_RELOAD, AccessoryType.BIG_MAGAZINE)), new GunState(GunType.SMG, 5, 50, 0, 0, 0, true)};
+			ThrowableSlotsState throwables = new ThrowableSlotsState(new ThrowableType[] {ThrowableType.MINE, null}, new int[] {2, 0}, new EffectType[] {EffectType.SPEED, null, null, null, null, null}, ThrowableSlotsState.NONE, false);
+			link.getHostPlayer().setState(new PlayerState(old.x, old.y, 0, 0, 0, old.getDodgeCooldowns(), new GunSlotsState(guns, 0, 0), old.life, 0, 0, old.effects, throwables, 0));
+			this.playStill(100);
+			int nbItems = this.match.getGroundItems().getAll().size();
+			BagAction[] actions = {BagAction.move(0, AccessoryType.FAST_RELOAD), BagAction.drop(0, AccessoryType.BIG_MAGAZINE), BagAction.drop(0, ThrowableType.MINE), BagAction.drop(0, EffectType.SPEED), BagAction.drop(0, GunType.PISTOL)};
+			for(BagAction action: actions) {
+				this.tickHost();
+				link.play(new PlayerInput(0, 0, 0, false, false, false, false, false, 0, 0, 0, action));
+			}
+			// At once for the player, without waiting for the host
+			assertEquals(null, link.view.getPlayer().getGunSlots().getGun(0));
+			assertEquals(1, link.view.getPlayer().getThrowables().getCount(0));
+			assertEquals(null, link.view.getPlayer().getThrowables().getEffect(0));
+			this.playStill(100);
+			assertEquals(MatchViewTest.describe(link.getHostPlayer()), MatchViewTest.describe(link.view.getPlayer()));
+			GunSlotsState slots = link.getHostPlayer().getGunSlots();
+			assertEquals(null, slots.getGun(0));
+			assertEquals("[FAST_RELOAD]", slots.getGun(1).accessories.toString());
+			assertEquals(1, link.getHostPlayer().getThrowables().getCount(0));
+			assertEquals(nbItems + 4, this.match.getGroundItems().getAll().size());
+		}
+	}
+
 	// The host and the player count the time apart: a small error is possible when a bonus starts or ends, but it is corrected
 	@Test
 	public void bonusesStayTheSameForTheHostOnABadNetwork() {

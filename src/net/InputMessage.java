@@ -7,6 +7,7 @@ import java.io.DataOutputStream;
 import java.util.List;
 import java.util.ArrayList;
 
+import game.BagAction;
 import game.MatchView;
 import game.PlayerInput;
 
@@ -25,7 +26,10 @@ class InputMessage extends Message {
 	private static final int SLOT_BITS = 15;
 	private static final int LAST_SLOT = 8;
 	private static final int DISTANCE_BIT = 16384;
-	private static final int ALL_BITS = 32767;
+	private static final int BAG_BIT = 32768;
+	// With the kind of the action: its slot is on the bits above
+	private static final int BAG_KIND_BITS = 7;
+	private static final int BAG_SLOT_SHIFT = 3;
 
 	private final long key;
 	private final int firstNumber;
@@ -63,6 +67,7 @@ class InputMessage extends Message {
 			// Never with a gun to pick up: nothing is thrown at the same time, and it would not fit in the packet
 			boolean hasDistance = input.getAimDistance() != 0 && input.getPickedGun() == 0;
 			keys |= hasDistance ? InputMessage.DISTANCE_BIT : 0;
+			keys |= input.getBagAction() != null ? InputMessage.BAG_BIT : 0;
 			output.writeShort(keys);
 			output.writeFloat((float) input.getAimAngle());
 			if(input.getPickedGun() != 0) {
@@ -70,6 +75,10 @@ class InputMessage extends Message {
 			}
 			if(hasDistance) {
 				output.writeShort(input.getAimDistance());
+			}
+			if(input.getBagAction() != null) {
+				output.writeByte(input.getBagAction().slot << InputMessage.BAG_SLOT_SHIFT | input.getBagAction().kind.ordinal());
+				output.writeByte(input.getBagAction().item);
 			}
 		}
 	}
@@ -86,15 +95,26 @@ class InputMessage extends Message {
 			int keys = input.readUnsignedShort();
 			int direction = keys & InputMessage.DIRECTION_BITS;
 			int throwableSlot = keys >> InputMessage.SLOT_SHIFT & InputMessage.SLOT_BITS;
-			if(direction >= 9 || keys > InputMessage.ALL_BITS || throwableSlot > InputMessage.LAST_SLOT) {
+			if(direction >= 9 || throwableSlot > InputMessage.LAST_SLOT) {
 				throw new IOException("unknown input " + keys);
 			}
 			double angle = Protocol.checkFinite(input.readFloat());
 			int pickedGun = (keys & InputMessage.PICKUP_BIT) != 0 ? input.readInt() : 0;
 			int aimDistance = (keys & InputMessage.DISTANCE_BIT) != 0 ? input.readUnsignedShort() : 0;
-			inputs.add(new PlayerInput(direction / 3 - 1, direction % 3 - 1, angle, (keys & InputMessage.DODGE_BIT) != 0, (keys & InputMessage.FIRE_BIT) != 0, (keys & InputMessage.RELOAD_BIT) != 0, (keys & InputMessage.SWITCH_BIT) != 0, (keys & InputMessage.DROP_BIT) != 0, pickedGun, throwableSlot, aimDistance));
+			BagAction bagAction = (keys & InputMessage.BAG_BIT) != 0 ? InputMessage.readBagAction(input) : null;
+			inputs.add(new PlayerInput(direction / 3 - 1, direction % 3 - 1, angle, (keys & InputMessage.DODGE_BIT) != 0, (keys & InputMessage.FIRE_BIT) != 0, (keys & InputMessage.RELOAD_BIT) != 0, (keys & InputMessage.SWITCH_BIT) != 0, (keys & InputMessage.DROP_BIT) != 0, pickedGun, throwableSlot, aimDistance, bagAction));
 		}
 		return new InputMessage(key, firstNumber, inputs);
+	}
+
+	private static BagAction readBagAction(DataInputStream input) throws IOException {
+		int bits = input.readUnsignedByte();
+		int kind = bits & InputMessage.BAG_KIND_BITS;
+		int item = input.readUnsignedByte();
+		if(kind >= BagAction.Kind.values().length || item >= BagAction.Kind.values()[kind].getNbItems()) {
+			throw new IOException("unknown bag action " + kind + " " + item);
+		}
+		return new BagAction(BagAction.Kind.values()[kind], bits >> InputMessage.BAG_SLOT_SHIFT, item);
 	}
 
 // ======================================================================================================================================================

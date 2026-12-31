@@ -68,7 +68,12 @@ public class Player {
 		this.tick(elapsedSecond, input.getDirectionX(), input.getDirectionY(), input.getAimAngle(), input.isDodging(), map);
 		boolean canAttack = this.effects.canAttack() && this.life.canAttack();
 		boolean isGunUsed = this.throwables.tick(input, this.guns, canAttack);
-		return this.guns.tick(elapsedSecond, input, canAttack && !this.throwables.isButtonUsed(), isGunUsed);
+		boolean isShooting = this.guns.tick(elapsedSecond, input, canAttack && !this.throwables.isButtonUsed(), isGunUsed);
+		if(input.getBagAction() != null && !isShooting && this.guns.hasBag()) {
+			this.guns.use(input.getBagAction());
+			this.throwables.use(input.getBagAction(), this.guns);
+		}
+		return isShooting;
 	}
 
 	// Called when tick returns true
@@ -205,6 +210,11 @@ public class Player {
 	// By the last tick, or null
 	GunState getDroppedGun() {
 		return this.guns.getDroppedGun();
+	}
+
+	// By the last tick, or null
+	AccessoryType getDroppedAccessory() {
+		return this.guns.getDroppedAccessory();
 	}
 
 	// See GunSlots

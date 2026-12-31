@@ -103,6 +103,9 @@ public class Match {
 		if(player.getDroppedGun() != null) {
 			this.groundItems.addGun(player.getDroppedGun(), player.getX(), player.getY());
 		}
+		if(player.getDroppedAccessory() != null) {
+			this.groundItems.addAccessory(player.getDroppedAccessory(), player.getX(), player.getY(), player);
+		}
 		Projectile projectile = player.createProjectile(this.config, this.map, id, inputNumber, input);
 		if(projectile != null) {
 			this.projectiles.add(projectile);

@@ -49,13 +49,13 @@ class ThrowableSlots {
 		} else if(wasSelected && input.isDropping()) {
 			this.dropped = this.getSelected();
 			this.droppedEffect = this.getSelectedEffect();
-			this.removeOne(guns);
+			this.removeOne(this.selected, guns);
 		} else if(wasSelected && input.isFiring() && !this.isButtonUsed && input.getPickedGun() == 0 && guns.isReady()) {
 			this.isButtonUsed = true;
 			if(canThrow) {
 				this.thrown = this.getSelected();
 				this.thrownEffect = this.getSelectedEffect();
-				this.removeOne(guns);
+				this.removeOne(this.selected, guns);
 			}
 		}
 		return !wasSelected && this.selected == ThrowableSlotsState.NONE;
@@ -83,15 +83,27 @@ class ThrowableSlots {
 	}
 
 	// After the last one, the gun is back
-	private void removeOne(GunSlots guns) {
-		if(this.getSelectedEffect() != null) {
-			this.effects[this.selected - ThrowableSlotsState.FIRST_EFFECT] = null;
-			this.selected = ThrowableSlotsState.NONE;
-		} else if(--this.counts[this.selected] == 0) {
-			this.types[this.selected] = null;
+	private void removeOne(int slot, GunSlots guns) {
+		if(slot >= ThrowableSlotsState.FIRST_EFFECT) {
+			this.effects[slot - ThrowableSlotsState.FIRST_EFFECT] = null;
+		} else if(--this.counts[slot] == 0) {
+			this.types[slot] = null;
+		}
+		if(slot == this.selected && !this.isFilled(slot)) {
 			this.selected = ThrowableSlotsState.NONE;
 		}
 		guns.startSwitch();
+	}
+
+	// Called after tick. Does nothing if this action is not possible anymore.
+	void use(BagAction action, GunSlots guns) {
+		if(action.kind == BagAction.Kind.DROP_THROWABLE && action.slot < this.types.length && action.isFor(this.types[action.slot])) {
+			this.dropped = this.types[action.slot];
+			this.removeOne(action.slot, guns);
+		} else if(action.kind == BagAction.Kind.DROP_EFFECT && action.slot < this.effects.length && action.isFor(this.effects[action.slot])) {
+			this.droppedEffect = this.effects[action.slot];
+			this.removeOne(ThrowableSlotsState.FIRST_EFFECT + action.slot, guns);
+		}
 	}
 
 	// Only the host calls it. Returns false if there is no room

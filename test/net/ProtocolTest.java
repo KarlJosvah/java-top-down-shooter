@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Arrays;
 import java.util.Random;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.Collections;
 
 import org.junit.Test;
@@ -39,6 +40,7 @@ import game.Snapshot;
 import game.GridMap;
 import game.DestructibleState;
 import game.MatchView;
+import game.BagAction;
 import game.PlayerInput;
 import game.PlayerState;
 
@@ -211,6 +213,29 @@ public class ProtocolTest {
 		}
 	}
 
+	@Test
+	public void bagActionsAreTheSameAfterTheNetwork() throws Exception {
+		List<BagAction> actions = new ArrayList<BagAction>();
+		List<PlayerInput> inputs = new ArrayList<PlayerInput>();
+		for(BagAction.Kind kind: BagAction.Kind.values()) {
+			actions.add(new BagAction(kind, 5, kind.getNbItems() - 1));
+			inputs.add(new PlayerInput(1, 0, 0, true, true, true, true, false, 0, 8, 500, actions.get(actions.size() - 1)));
+		}
+		List<PlayerInput> read = ((InputMessage) Protocol.decode(Protocol.encode(new InputMessage(1, 1, inputs)))).getInputs();
+		for(int i = 0; i < actions.size(); i++) {
+			assertEquals(actions.get(i), read.get(i).getBagAction());
+			assertEquals("8 500", read.get(i).getThrowableSlot() + " " + read.get(i).getAimDistance());
+		}
+		// The kind, then the item, are the last bytes
+		byte[] bytes = Protocol.encode(new InputMessage(1, 1, List.of(new PlayerInput(0, 0, 0, false, false, false, false, false, 0, 0, 0, actions.get(0)))));
+		byte[] unknownItem = bytes.clone();
+		unknownItem[bytes.length - 1] = 100;
+		ProtocolTest.checkRefused(unknownItem);
+		byte[] unknownKind = bytes.clone();
+		unknownKind[bytes.length - 2] = 7;
+		ProtocolTest.checkRefused(unknownKind);
+	}
+
 	// The biggest ones that the game can send
 	@Test
 	public void messagesFitInTheirLimits() {
@@ -219,6 +244,8 @@ public class ProtocolTest {
 		assertEquals(ProjectileList.MAX_PROJECTILES, projectiles.getProjectiles().size());
 		assertTrue(Protocol.encode(projectiles).length <= Protocol.MAX_PACKET_BYTES);
 		assertTrue(Protocol.encode(inputs).length <= Protocol.MAX_PACKET_BYTES);
+		InputMessage bagInputs = new InputMessage(1, 1, Collections.nCopies(MatchView.MAX_PENDING_INPUTS, new PlayerInput(0, 0, 0, false, true, false, false, false, 0, 1, 500, BagAction.drop(0, GunType.SMG))));
+		assertTrue(Protocol.encode(bagInputs).length <= Protocol.MAX_PACKET_BYTES);
 		Map<Integer, Snapshot.Position> others = new HashMap<Integer, Snapshot.Position>();
 		for(int i = 0; i < 9; i++) {
 			others.put(i, new Snapshot.Position(0, 0, 0));

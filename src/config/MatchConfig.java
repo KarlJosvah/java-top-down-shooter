@@ -178,6 +178,8 @@ public class MatchConfig extends Config {
 	public final Setting<Integer> throwableSlots = this.addInt("inventory.throwable-slots", 2, 0, 2, "Number of throwable slots");
 	public final Setting<Integer> throwableTotal = this.addInt("inventory.throwable-total", 5, 0, 100, "Maximum throwables carried, all kinds together");
 	public final Setting<Integer> effectSlots = this.addInt("inventory.bonus-malus-slots", 6, 0, 6, "Number of stored bonuses / maluses");
+	public final Setting<Boolean> bag = this.addBoolean("inventory.bag", true, "Players can open their bag, to see and drop everything they have");
+	public final Setting<Boolean> bagMovesAccessories = this.addBoolean("inventory.bag-moves-accessories", true, "In their bag, players can move an accessory to their other gun");
 
 // ======================================================================================================================================================
 
