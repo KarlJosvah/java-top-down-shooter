@@ -114,8 +114,8 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Precision (spread), stability (recoil) and knockback by power and proximity
 - [x] Shotgun multiple pellets
 - [x] Two gun slots, scroll to switch, F to pick up, discard rules, no duplicate categories, unarmed state
-- [ ] Single selected-object system, with gun switch cooldown
-- [ ] Ctrl + Q to drop the selected object
+- [x] One selected gun at a time, with a switch cooldown
+- [x] Ctrl + Q to drop the selected gun
 - [x] Pickup prompt `F {gun_name}` next to the player, with a vertical list and RMB cycling for several guns
 - [x] Have the host also send the nearby guns outside the field of view, for this prompt
 - [x] Ammo batches and automatic collection, leaving the categories that do not match
@@ -131,6 +131,8 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 ## Phase 6: Throwables and Effects
 
 - [ ] Two throwable slots (G, middle mouse), 5 in total
+- [ ] Single selected object: a gun, a throwable or a stored bonus / malus
+- [ ] Ctrl + Q also drops the selected throwable or bonus / malus
 - [ ] Select with G, middle mouse or 1–6; throw with left mouse
 - [ ] Red throw line, maximum range per item, landing circle with wave animation
 - [ ] Ricochet: aim line with one fading reflection, bounce limit, proximity trigger and arming delay
