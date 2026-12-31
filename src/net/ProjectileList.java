@@ -7,6 +7,7 @@ import java.io.DataOutputStream;
 import java.util.List;
 import java.util.ArrayList;
 
+import config.EffectType;
 import config.ThrowableType;
 
 import game.ProjectileState;
@@ -15,6 +16,8 @@ import game.ProjectileState;
 class ProjectileList extends Message {
 	// More would not fit in a packet. The oldest ones are left out.
 	static final int MAX_PROJECTILES = 70;
+	// Added to the number of a bonus or malus: the throwables are before
+	private static final int FIRST_EFFECT = 32;
 	// With the number of the type
 	private static final int LANDED_BIT = 128;
 
@@ -38,7 +41,8 @@ class ProjectileList extends Message {
 		for(ProjectileState projectile: this.projectiles) {
 			output.writeShort(projectile.throwerId);
 			output.writeInt(projectile.inputNumber);
-			output.writeByte(projectile.type.ordinal() | (projectile.isLanded ? ProjectileList.LANDED_BIT : 0));
+			int number = projectile.effect == null ? projectile.type.ordinal() : ProjectileList.FIRST_EFFECT + projectile.effect.ordinal();
+			output.writeByte(number | (projectile.isLanded ? ProjectileList.LANDED_BIT : 0));
 			output.writeFloat((float) projectile.x);
 			output.writeFloat((float) projectile.y);
 		}
@@ -52,8 +56,11 @@ class ProjectileList extends Message {
 			int throwerId = input.readUnsignedShort();
 			int inputNumber = input.readInt();
 			int bits = input.readUnsignedByte();
-			ThrowableType type = Protocol.getThrowableType(bits & ~ProjectileList.LANDED_BIT);
-			projectiles.add(new ProjectileState(throwerId, inputNumber, type, Protocol.checkFinite(input.readFloat()), Protocol.checkFinite(input.readFloat()), (bits & ProjectileList.LANDED_BIT) != 0));
+			int number = bits & ~ProjectileList.LANDED_BIT;
+			boolean isEffect = number >= ProjectileList.FIRST_EFFECT;
+			ThrowableType type = isEffect ? null : Protocol.getThrowableType(number);
+			EffectType effect = isEffect ? Protocol.getEffectType(number - ProjectileList.FIRST_EFFECT) : null;
+			projectiles.add(new ProjectileState(throwerId, inputNumber, type, effect, Protocol.checkFinite(input.readFloat()), Protocol.checkFinite(input.readFloat()), (bits & ProjectileList.LANDED_BIT) != 0));
 		}
 		return new ProjectileList(tick, projectiles);
 	}

@@ -29,6 +29,8 @@ public class Player {
 	// Only for a player that the host moves: its other effects are not known here
 	private EffectType shownEffect = null;
 	private boolean isHighlightTold = false;
+	// Who threw the poison, or 0
+	private int poisonerId = 0;
 
 	private double x;
 	private double y;
@@ -76,6 +78,9 @@ public class Player {
 
 	// What the last tick threw, or null
 	Projectile createProjectile(MatchConfig config, GridMap map, int id, int inputNumber, PlayerInput input) {
+		if(this.throwables.getThrownEffect() != null) {
+			return new Projectile(config, map, id, inputNumber, this.throwables.getThrownEffect(), this.x, this.y, this.angle, input.getAimDistance());
+		}
 		return this.throwables.getThrown() == null ? null : new Projectile(config, map, id, inputNumber, this.throwables.getThrown(), this.x, this.y, this.angle, input.getAimDistance());
 	}
 
@@ -186,7 +191,7 @@ public class Player {
 		this.flash.tick();
 	}
 
-	// Only the host calls the thirteen next ones
+	// Only the host calls these ones, up to respawn
 	// See GunSlots
 	GunState pickUp(GunState found) {
 		return this.guns.pickUp(found);
@@ -217,6 +222,16 @@ public class Player {
 		return this.throwables.add(type);
 	}
 
+	// By the last tick, or null
+	EffectType getDroppedEffect() {
+		return this.throwables.getDroppedEffect();
+	}
+
+	// Returns false if there is no room
+	boolean store(EffectType type) {
+		return this.throwables.add(type);
+	}
+
 	// A white screen. Not just after a spawn.
 	void startFlash(double seconds) {
 		if(this.life.canBeHurt()) {
@@ -229,13 +244,14 @@ public class Player {
 		return this.life.use(type, this.effects.getMaximumHp());
 	}
 
-	// Returns false for a dead player
-	boolean start(EffectType type) {
+	// Returns false for a dead player. sourceId: who threw it, or 0
+	boolean start(EffectType type, int sourceId) {
 		if(this.life.getState().isDead()) {
 			return false;
 		}
 		int oldMaximum = this.effects.getMaximumHp();
 		this.effects.start(type);
+		this.poisonerId = type == EffectType.POISON ? sourceId : this.poisonerId;
 		// The HP of the health boost, but not again if it was already active
 		this.life.heal(this.effects.getMaximumHp() - oldMaximum, this.effects.getMaximumHp());
 		return true;
@@ -251,6 +267,11 @@ public class Player {
 		}
 		this.effects.clearForDeath();
 		return true;
+	}
+
+	// 0 for nobody
+	int getPoisonerId() {
+		return this.poisonerId;
 	}
 
 	// Also the effects. Returns true when the player must respawn
@@ -348,11 +369,21 @@ public class Player {
 
 	// 1 without a scope on the selected gun, 2 to show and see twice as far
 	public double getMaximumZoom() {
-		return this.guns.getSelected() == null || this.getSelectedThrowable() != null ? 1 : this.guns.getSelected().getMaximumZoom();
+		return this.guns.getSelected() == null || !this.isGunUsed() ? 1 : this.guns.getSelected().getMaximumZoom();
 	}
 
 	public ThrowableSlotsState getThrowables() {
 		return this.throwables.getState();
+	}
+
+	// The stored bonus or malus that is used instead of the gun, or null
+	public EffectType getSelectedEffect() {
+		return this.throwables.getSelectedEffect();
+	}
+
+	// False when something to throw is selected instead
+	public boolean isGunUsed() {
+		return this.getSelectedThrowable() == null && this.getSelectedEffect() == null;
 	}
 
 	// The one that is used instead of the gun, or null
@@ -377,7 +408,7 @@ public class Player {
 
 	// In degrees, if it shoots now
 	public double getSpread() {
-		return this.guns.getSelected() == null || this.getSelectedThrowable() != null ? 0 : this.guns.getSelected().getSpread();
+		return this.guns.getSelected() == null || !this.isGunUsed() ? 0 : this.guns.getSelected().getSpread();
 	}
 
 	public EffectsState getEffects() {

@@ -10,6 +10,7 @@ import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 
 import config.GunSettings;
+import config.EffectType;
 import config.MatchConfig;
 import config.ThrowableType;
 import config.ThrowableSettings;
@@ -109,6 +110,9 @@ public class Match {
 		if(player.getDroppedThrowable() != null) {
 			this.groundItems.addThrowable(player.getDroppedThrowable(), player.getX(), player.getY(), player);
 		}
+		if(player.getDroppedEffect() != null) {
+			this.groundItems.addStoredEffect(player.getDroppedEffect(), player.getX(), player.getY(), player);
+		}
 		if(input.getPickedGun() != 0) {
 			this.groundItems.pickUp(input.getPickedGun(), player);
 		}
@@ -123,14 +127,12 @@ public class Match {
 		}
 		this.bullets.removeIf(Bullet::isStopped);
 		this.projectiles.tick(Match.TICK_SECOND, this.players.values()).forEach(this::explode);
+		this.projectiles.getAreas().forEach(this::spread);
 		this.groundItems.tick(Match.TICK_SECOND, this.players.values());
 		this.destructibles.tick(Match.TICK_SECOND, this.players.values(), this.groundItems, this.projectiles);
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
 			Player player = entry.getValue();
-			if(player.tickPoison(Match.TICK_SECOND)) {
-				// Nobody else is the killer
-				this.addDeath(entry.getKey(), entry.getKey());
-			}
+			this.tickPoison(entry.getKey(), player);
 			if(player.tickLife(Match.TICK_SECOND)) {
 				Point2D place = this.findSpawn(new Point2D.Double(player.getX(), player.getY()));
 				player.respawn(place.getX(), place.getY());
@@ -139,6 +141,30 @@ public class Match {
 		}
 		this.lastBullets.removeIf(this::isOld);
 		this.lastHits.removeIf(hit -> this.tick - hit.tick > Match.REPEAT_TICKS);
+	}
+
+	// Who threw it gets the damage and the kill. Nobody for the one that was on the ground.
+	private void tickPoison(int id, Player player) {
+		int oldTotal = player.getLife().getTotal();
+		boolean isKilled = player.tickPoison(Match.TICK_SECOND);
+		int poisonerId = player.getPoisonerId() == 0 ? id : player.getPoisonerId();
+		if(poisonerId != id) {
+			this.addScore(poisonerId, isKilled ? 1 : 0, 0, oldTotal - player.getLife().getTotal());
+		}
+		if(isKilled) {
+			this.addDeath(id, poisonerId);
+		}
+	}
+
+	// The effect of an area, for everyone inside it
+	private void spread(Projectile area) {
+		EffectType type = area.getEffect();
+		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
+			boolean isAllowed = type != EffectType.POISON || entry.getKey() != area.getThrowerId() || this.config.selfDamage.get();
+			if(isAllowed && area.affects(entry.getKey(), entry.getValue(), this.config.getEffect(type).areaRadius.get())) {
+				entry.getValue().start(type, area.getThrowerId());
+			}
+		}
 	}
 
 	// True if it has stopped for a while
@@ -304,8 +330,12 @@ public class Match {
 		List<GroundItem> items = this.groundItems.getAll();
 		items.removeIf(item -> viewer.getLife().isDead() || !this.canPickUp(viewer, item) && !sight.sees(item.x, item.y, GroundItems.RADIUS * 2));
 		List<ProjectileState> projectiles = this.projectiles.getAll();
-		projectiles.removeIf(projectile -> projectile.throwerId != id && !sight.sees(projectile.x, projectile.y, Projectile.RADIUS * 4));
+		projectiles.removeIf(projectile -> projectile.throwerId != id && !sight.sees(projectile.x, projectile.y, this.getShownSize(projectile)));
 		return new Snapshot(this.tick, lastInput, viewer.getState(), others, Match.getLast(shots, Match.MAX_SHOTS), Match.getLast(hits, Match.MAX_HITS), items, projectiles);
+	}
+
+	private double getShownSize(ProjectileState projectile) {
+		return projectile.effect != null && projectile.isLanded ? this.config.getEffect(projectile.effect).areaRadius.get() * 2 : Projectile.RADIUS * 4;
 	}
 
 	// The near guns are in the list even without looking at them. A bit farther, because the player moves before this arrives.

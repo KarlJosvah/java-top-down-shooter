@@ -82,7 +82,8 @@ class GroundItems {
 			return this.collectAccessory(entry, near);
 		}
 		if(entry.item instanceof GroundEffect) {
-			return near.stream().anyMatch(player -> player.start(((GroundEffect) entry.item).type));
+			GroundEffect effect = (GroundEffect) entry.item;
+			return near.stream().anyMatch(player -> effect.isStored ? player.store(effect.type) : player.start(effect.type, 0));
 		}
 		if(entry.item instanceof GroundThrowable) {
 			return near.stream().anyMatch(player -> player.addThrowable(((GroundThrowable) entry.item).type));
@@ -142,7 +143,12 @@ class GroundItems {
 	}
 
 	void addEffect(EffectType type, double x, double y) {
-		this.add(new GroundEffect(++this.lastId, type, x, y));
+		this.add(new GroundEffect(++this.lastId, type, false, x, y));
+	}
+
+	// The one to throw. dropper: null if it does not come from a player
+	void addStoredEffect(EffectType type, double x, double y, Player dropper) {
+		this.add(new GroundEffect(++this.lastId, type, true, x, y)).dropper = dropper;
 	}
 
 	// dropper: null if it does not come from a player
@@ -150,8 +156,7 @@ class GroundItems {
 		this.add(new GroundThrowable(++this.lastId, type, x, y)).dropper = dropper;
 	}
 
-	// What a dead player leaves: its guns, empty, and a part of all its ammo together
-	// TODO Phase 6: also the stored bonuses and maluses
+	// What a dead player leaves: its guns, empty, a part of all its ammo together, and some of its stored bonuses and maluses
 	void addLoot(Player player) {
 		List<GunState> guns = new ArrayList<GunState>();
 		Map<GunType, Integer> ammo = new EnumMap<GunType, Integer>(GunType.class);
@@ -180,22 +185,33 @@ class GroundItems {
 		if(!ammo.isEmpty()) {
 			this.addAmmo(ammo, player.getX(), y);
 		}
-		if(this.config.deathDropThrowables.get()) {
-			this.addThrowables(player);
-		}
+		this.addThrown(player);
 	}
 
-	// Side by side
-	private void addThrowables(Player player) {
-		List<ThrowableType> types = new ArrayList<ThrowableType>();
+	// What could be thrown, side by side
+	private void addThrown(Player player) {
 		ThrowableSlotsState slots = player.getThrowables();
-		for(int i = 0; i < slots.getNbSlots(); i++) {
+		List<ThrowableType> types = new ArrayList<ThrowableType>();
+		for(int i = 0; this.config.deathDropThrowables.get() && i < slots.getNbSlots(); i++) {
 			types.addAll(Collections.nCopies(slots.getCount(i), slots.getType(i)));
 		}
-		double space = player.getRadius() * 1.6 / Math.max(2, types.size());
-		double x = player.getX() - space * (types.size() - 1) / 2;
+		List<EffectType> effects = new ArrayList<EffectType>();
+		for(int i = 0; i < slots.getNbEffectSlots(); i++) {
+			if(slots.getEffect(i) != null) {
+				effects.add(slots.getEffect(i));
+			}
+		}
+		Collections.shuffle(effects, this.random);
+		effects = effects.subList(0, Math.min(effects.size(), this.config.deathEffectCount.get()));
+		int number = types.size() + effects.size();
+		double space = player.getRadius() * 1.6 / Math.max(2, number);
+		double x = player.getX() - space * (number - 1) / 2;
 		for(ThrowableType type: types) {
 			this.addThrowable(type, x, player.getY(), null);
+			x += space;
+		}
+		for(EffectType type: effects) {
+			this.addStoredEffect(type, x, player.getY(), null);
 			x += space;
 		}
 	}
@@ -228,6 +244,7 @@ class GroundItems {
 		}
 		for(EffectType type: EffectType.values()) {
 			drops.add(new Drop(this.config.getEffect(type).instantDropWeight.get(), () -> this.addEffect(type, x, y)));
+			drops.add(new Drop(this.config.getEffect(type).storedDropWeight.get(), () -> this.addStoredEffect(type, x, y, null)));
 		}
 		for(ThrowableType type: ThrowableType.values()) {
 			drops.add(new Drop(this.config.getThrowable(type).dropWeight.get(), () -> this.addThrowable(type, x, y, null)));

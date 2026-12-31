@@ -70,7 +70,7 @@ import root.gamestate.GameState;
 import root.gamestate.GameStateHandler;
 
 public class MatchState extends GameState {
-	private static final String HELP_TEXT = "Scroll: switch gun, G / Middle click: throwables, F: pick up, Ctrl+Q: drop, R: reload, Esc: leave, Space: dodge ";
+	private static final String HELP_TEXT = "Scroll: switch gun, G / Middle click / 1-6: throw, F: pick up, Ctrl+Q: drop, R: reload, Esc: leave, Space: dodge ";
 	private static final String LOADING_TEXT = "Entering the match...";
 	private static final int HELP_HEIGHT = 24;
 	private static final double MIN_AIM_DISTANCE = 2;
@@ -101,6 +101,10 @@ public class MatchState extends GameState {
 	private static final double THROWABLE_SLOT_SCALE = 0.7;
 	private static final String[] THROWABLE_KEYS = {"G", "M"};
 	private static final Font THROWABLE_KEY_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 10);
+	private static final int NB_EFFECT_KEYS = 6;
+	private static final int STORED_SLOT_WIDTH = 52;
+	private static final int STORED_SLOT_HEIGHT = 32;
+	private static final double STORED_SLOT_SCALE = 0.75;
 	private static final int EFFECT_SIZE = 38;
 	private static final int EFFECT_GAP = 6;
 	private static final Color MALUS_COLOR = Function.getColorFromHex("#E04545");
@@ -192,7 +196,7 @@ public class MatchState extends GameState {
 		if(canAim) {
 			this.updateAimAngle();
 		}
-		boolean isThrowing = canAim && this.match.getPlayer().getSelectedThrowable() != null;
+		boolean isThrowing = canAim && !this.match.getPlayer().isGunUsed();
 		boolean isFiring = this.isFireAsked || this.stateHandler.isButtonDown(MouseEvent.BUTTON1);
 		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked, this.isSwitchAsked, this.isDropAsked, this.askedGun, this.askedThrowableSlot, isFiring && isThrowing ? this.getCursorDistance(1) : 0));
 		if(this.match.getPlayer() != null) {
@@ -219,6 +223,9 @@ public class MatchState extends GameState {
 	private double getSelectedRange() {
 		Player player = this.match.getPlayer();
 		ThrowableType throwable = player.getSelectedThrowable();
+		if(player.getSelectedEffect() != null) {
+			return this.match.getConfig().effectThrowRange.get();
+		}
 		if(throwable != null && !Projectile.isBouncing(throwable)) {
 			return this.match.getConfig().getThrowable(throwable).range.get();
 		}
@@ -260,6 +267,11 @@ public class MatchState extends GameState {
 	}
 
 	private void tellNewThrowables(ThrowableSlotsState throwables) {
+		for(int i = 0; this.lastThrowables != null && i < throwables.getNbEffectSlots(); i++) {
+			if(throwables.getEffect(i) != null && this.lastThrowables.getEffect(i) == null) {
+				this.notifications.add(throwables.getEffect(i).getTitle() + " (press " + (i + 1) + ")");
+			}
+		}
 		for(ThrowableType type: ThrowableType.values()) {
 			if(this.lastThrowables != null && throwables.count(type) > this.lastThrowables.count(type)) {
 				this.notifications.add(type.getTitle());
@@ -375,7 +387,7 @@ public class MatchState extends GameState {
 		FovRenderer.render(worldG, view, config.darkness.get());
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), view);
 		this.renderSeen(worldG, view, tickProgress);
-		if(this.hasCursor && player.getSelectedThrowable() != null) {
+		if(this.hasCursor && !player.isGunUsed()) {
 			this.renderThrowAim(worldG, player, tickProgress);
 		} else if(this.hasCursor && player.getGunSettings() != null) {
 			this.renderAim(worldG, player, tickProgress);
@@ -403,9 +415,10 @@ public class MatchState extends GameState {
 		this.renderPing(g);
 		this.renderCounters(g, renderWidth);
 		int slotsTop = renderHeight - MatchState.SLOT_BOTTOM - MatchState.SLOT_HEIGHT;
-		this.renderGunSlots(g, player.getGunSlots(), player.getSelectedThrowable() == null, renderWidth / 2 - MatchState.BAR_WIDTH / 2, slotsTop);
+		this.renderGunSlots(g, player.getGunSlots(), player.isGunUsed(), renderWidth / 2 - MatchState.BAR_WIDTH / 2, slotsTop);
 		this.renderLife(g, player.getLife(), player.getMaximumHp(), renderWidth / 2, slotsTop - MatchState.SLOT_GAP);
 		this.renderThrowableSlots(g, player.getThrowables(), renderWidth / 2 - MatchState.BAR_WIDTH / 2 - MatchState.SLOT_GAP - MatchState.THROWABLE_SLOT_WIDTH, slotsTop);
+		this.renderStoredEffects(g, player.getThrowables(), renderHeight - MatchState.SLOT_BOTTOM);
 		int effectsHeight = this.renderEffects(g, player.getEffects(), renderWidth / 2, MatchState.HELP_HEIGHT + 10);
 		this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10 + effectsHeight);
 
@@ -450,7 +463,9 @@ public class MatchState extends GameState {
 		double y = player.getY(tickProgress);
 		double angle = MatchState.getAimAngle(player, cursor, x, y);
 		ThrowableType type = player.getSelectedThrowable();
-		if(Projectile.isBouncing(type)) {
+		if(player.getSelectedEffect() != null) {
+			AimRenderer.renderThrow(worldG, player, angle, Projectile.getLandingDistance(this.match.getMap(), this.match.getConfig().effectThrowRange.get(), x, y, angle, cursor.distance(x, y)), tickProgress);
+		} else if(Projectile.isBouncing(type)) {
 			AimRenderer.renderRicochet(worldG, player, Projectile.getAimPoints(this.match.getConfig(), this.match.getMap(), x, y, angle), tickProgress);
 		} else {
 			AimRenderer.renderThrow(worldG, player, angle, Projectile.getLandingDistance(this.match.getConfig(), this.match.getMap(), type, x, y, angle, cursor.distance(x, y)), tickProgress);
@@ -479,6 +494,12 @@ public class MatchState extends GameState {
 		if(isHiding) {
 			// Someone half behind a wall is half drawn
 			g.clip(view.getShape());
+		}
+		// Under everything else
+		for(ProjectileView projectile: this.match.getProjectiles()) {
+			if(projectile.getEffect() != null && projectile.isLanded()) {
+				EffectRenderer.renderArea(g, projectile.getEffect(), projectile.getX(tickProgress), projectile.getY(tickProgress), this.match.getConfig().getEffect(projectile.getEffect()).areaRadius.get());
+			}
 		}
 		for(GroundItem item: this.match.getGroundItems()) {
 			this.renderItem(g, item);
@@ -520,10 +541,14 @@ public class MatchState extends GameState {
 	private void renderProjectile(Graphics2D g, ProjectileView projectile, double tickProgress) {
 		double x = projectile.getX(tickProgress);
 		double y = projectile.getY(tickProgress);
-		if(projectile.getType() == ThrowableType.MINE && projectile.isLanded()) {
+		if(projectile.getEffect() != null) {
+			if(!projectile.isLanded()) {
+				ThrowableRenderer.renderBall(g, EffectRenderer.getColor(projectile.getEffect()), x, y);
+			}
+		} else if(projectile.getType() == ThrowableType.MINE && projectile.isLanded()) {
 			ThrowableRenderer.renderMine(g, x, y);
 		} else {
-			ThrowableRenderer.renderBall(g, projectile.getType(), x, y);
+			ThrowableRenderer.renderBall(g, ThrowableRenderer.getColor(projectile.getType()), x, y);
 		}
 	}
 
@@ -540,6 +565,8 @@ public class MatchState extends GameState {
 			PickupRenderer.render(g, ((GroundPickup) item).type, item.x, item.y);
 		} else if(item instanceof GroundAccessory) {
 			AccessoryRenderer.render(g, ((GroundAccessory) item).type, item.x, item.y, 1);
+		} else if(item instanceof GroundEffect && ((GroundEffect) item).isStored) {
+			EffectRenderer.renderStored(g, ((GroundEffect) item).type, item.x, item.y, 1);
 		} else if(item instanceof GroundEffect) {
 			EffectRenderer.render(g, ((GroundEffect) item).type, item.x, item.y);
 		} else if(item instanceof GroundThrowable) {
@@ -704,6 +731,30 @@ public class MatchState extends GameState {
 		g.setFont(oldFont);
 	}
 
+	// Bottom left, one above the other, with their keys
+	private void renderStoredEffects(Graphics2D g, ThrowableSlotsState throwables, int bottom) {
+		Font oldFont = g.getFont();
+		g.setFont(MatchState.SLOT_FONT);
+		int space = MatchState.STORED_SLOT_HEIGHT + MatchState.SLOT_GAP;
+		int y = bottom - throwables.getNbEffectSlots() * space + MatchState.SLOT_GAP;
+		for(int i = 0; i < throwables.getNbEffectSlots(); i++) {
+			EffectType type = throwables.getEffect(i);
+			boolean isSelected = i + ThrowableSlotsState.FIRST_EFFECT == throwables.selected;
+			g.setColor(isSelected ? MatchState.SLOT_COLOR : MatchState.OTHER_SLOT_COLOR);
+			g.fillRect(MatchState.SLOT_BOTTOM, y, MatchState.STORED_SLOT_WIDTH, MatchState.STORED_SLOT_HEIGHT);
+			g.setColor(isSelected ? Color.WHITE : Color.LIGHT_GRAY);
+			g.drawString(String.valueOf(i + 1), MatchState.SLOT_BOTTOM + 5, y + MatchState.STORED_SLOT_HEIGHT / 2 + 5);
+			if(isSelected) {
+				g.drawRect(MatchState.SLOT_BOTTOM, y, MatchState.STORED_SLOT_WIDTH - 1, MatchState.STORED_SLOT_HEIGHT - 1);
+			}
+			if(type != null) {
+				EffectRenderer.renderStored(g, type, MatchState.SLOT_BOTTOM + MatchState.STORED_SLOT_WIDTH - 19, y + MatchState.STORED_SLOT_HEIGHT / 2.0, MatchState.STORED_SLOT_SCALE);
+			}
+			y += space;
+		}
+		g.setFont(oldFont);
+	}
+
 	// isUsed: false when a throwable is selected instead
 	private void renderGunSlots(Graphics2D g, GunSlotsState guns, boolean isUsed, int left, int top) {
 		Font oldFont = g.getFont();
@@ -826,9 +877,17 @@ public class MatchState extends GameState {
 			this.isDropAsked = true;
 		} else if(keyCode == KeyEvent.VK_G) {
 			this.askedThrowableSlot = 1;
+		} else if(MatchState.getEffectKey(keyCode) != 0) {
+			this.askedThrowableSlot = ThrowableSlotsState.FIRST_EFFECT + MatchState.getEffectKey(keyCode);
 		} else if(keyCode == KeyEvent.VK_R) {
 			this.isReloadAsked = true;
 		}
+	}
+
+	// From 1 to 6, on both parts of the keyboard. 0 for another key
+	private static int getEffectKey(int keyCode) {
+		int number = keyCode >= KeyEvent.VK_NUMPAD0 ? keyCode - KeyEvent.VK_NUMPAD0 : keyCode - KeyEvent.VK_0;
+		return number >= 1 && number <= MatchState.NB_EFFECT_KEYS ? number : 0;
 	}
 
 	@Override

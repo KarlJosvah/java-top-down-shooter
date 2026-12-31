@@ -62,8 +62,9 @@ public class ThrowableRenderer {
 		g.fill(new Ellipse2D.Double(x - 3, y - 3, 6, 6));
 	}
 
-	public static void renderBall(Graphics2D g, ThrowableType type, double x, double y) {
-		ThrowableRenderer.renderShape(g, new Ellipse2D.Double(x - Projectile.RADIUS, y - Projectile.RADIUS, Projectile.RADIUS * 2, Projectile.RADIUS * 2), ThrowableRenderer.getColor(type));
+	// color: of the throwable, or of the bonus / malus
+	public static void renderBall(Graphics2D g, Color color, double x, double y) {
+		ThrowableRenderer.renderShape(g, new Ellipse2D.Double(x - Projectile.RADIUS, y - Projectile.RADIUS, Projectile.RADIUS * 2, Projectile.RADIUS * 2), color);
 	}
 
 	private static void renderShape(Graphics2D g, Shape shape, Color color) {

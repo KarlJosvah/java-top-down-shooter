@@ -1,5 +1,6 @@
 package game;
 
+import config.EffectType;
 import config.ThrowableType;
 
 // Something that was thrown, as a player sees it during one tick
@@ -15,8 +16,14 @@ public class ProjectileView {
 		this.oldY = last == null ? state.y : last.state.y;
 	}
 
+	// Null for a bonus or malus
 	public ThrowableType getType() {
 		return this.state.type;
+	}
+
+	// Null for a throwable. Once landed, it is an area.
+	public EffectType getEffect() {
+		return this.state.effect;
 	}
 
 	public boolean isLanded() {

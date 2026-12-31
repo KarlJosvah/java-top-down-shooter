@@ -22,6 +22,12 @@ class Projectiles {
 		while(iterator.hasNext()) {
 			Projectile projectile = iterator.next();
 			projectile.tick(elapsedSecond);
+			if(projectile.getEffect() != null) {
+				if(projectile.isOld()) {
+					iterator.remove();
+				}
+				continue;
+			}
 			ThrowableType type = projectile.getSettings().type;
 			boolean isTriggered = players.stream().anyMatch(projectile::isTriggeredBy) || Projectile.isBouncing(type) && projectile.isStopped();
 			if(isTriggered || projectile.isOld()) {
@@ -32,6 +38,13 @@ class Projectiles {
 				}
 			}
 		}
+		return result;
+	}
+
+	// The bonuses and maluses that have landed
+	List<Projectile> getAreas() {
+		List<Projectile> result = new ArrayList<Projectile>(this.projectiles);
+		result.removeIf(projectile -> !projectile.isArea());
 		return result;
 	}
 

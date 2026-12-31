@@ -80,19 +80,22 @@ public class MatchConfig extends Config {
 	public final AccessorySettings largeScope = this.addAccessory(new AccessorySettings(this, AccessoryType.LARGE_SCOPE, 80, 200, "how much more of the map it can show, and how much farther the player sees, in percent", "MARKSMAN_RIFLE, SNIPER", 4));
 
 	private final Map<EffectType, EffectSettings> effects = new EnumMap<EffectType, EffectSettings>(EffectType.class);
-	// Strength, its maximum and description, duration, shown on the player, drop weight
-	public final EffectSettings speed = this.addEffect(new EffectSettings(this, EffectType.SPEED, 30, 500, "how much faster the player walks, in percent", 10, true, 8));
-	public final EffectSettings healthBoost = this.addEffect(new EffectSettings(this, EffectType.HEALTH_BOOST, 50, 10000, "HP added to the maximum", 15, true, 8));
-	public final EffectSettings regeneration = this.addEffect(new EffectSettings(this, EffectType.REGENERATION, 5, 1000, "HP given back per second", 10, true, 8));
-	public final EffectSettings powerUp = this.addEffect(new EffectSettings(this, EffectType.POWER_UP, 30, 1000, "how much more damage the bullets do, in percent", 10, true, 8));
-	public final EffectSettings bulletSpeed = this.addEffect(new EffectSettings(this, EffectType.BULLET_SPEED, 50, 500, "how much faster the bullets fly, in percent", 10, true, 8));
-	public final EffectSettings fullView = this.addEffect(new EffectSettings(this, EffectType.FULL_VIEW, 0, 0, null, 10, false, 8));
-	public final EffectSettings invulnerability = this.addEffect(new EffectSettings(this, EffectType.INVULNERABILITY, 0, 0, null, 4, true, 4));
-	public final EffectSettings slowMotion = this.addEffect(new EffectSettings(this, EffectType.SLOW_MOTION, 40, 100, "how much slower the player walks, in percent", 5, true, 6));
-	public final EffectSettings freeze = this.addEffect(new EffectSettings(this, EffectType.FREEZE, 0, 0, null, 2, true, 6));
-	public final EffectSettings poison = this.addEffect(new EffectSettings(this, EffectType.POISON, 5, 1000, "HP lost per second", 8, true, 6));
-	public final EffectSettings blindness = this.addEffect(new EffectSettings(this, EffectType.BLINDNESS, 75, 99, "how much less far the player sees, in percent", 6, true, 6));
-	public final EffectSettings highlight = this.addEffect(new EffectSettings(this, EffectType.HIGHLIGHT, 0, 0, null, 10, true, 6));
+	// Strength, its maximum and description, duration, shown on the player, drop weight, then for the one to throw: drop weight, area radius and duration
+	public final EffectSettings speed = this.addEffect(new EffectSettings(this, EffectType.SPEED, 30, 500, "how much faster the player walks, in percent", 10, true, 8, 4, 100, 5));
+	public final EffectSettings healthBoost = this.addEffect(new EffectSettings(this, EffectType.HEALTH_BOOST, 50, 10000, "HP added to the maximum", 15, true, 8, 4, 100, 5));
+	public final EffectSettings regeneration = this.addEffect(new EffectSettings(this, EffectType.REGENERATION, 5, 1000, "HP given back per second", 10, true, 8, 4, 100, 5));
+	public final EffectSettings powerUp = this.addEffect(new EffectSettings(this, EffectType.POWER_UP, 30, 1000, "how much more damage the bullets do, in percent", 10, true, 8, 4, 100, 5));
+	public final EffectSettings bulletSpeed = this.addEffect(new EffectSettings(this, EffectType.BULLET_SPEED, 50, 500, "how much faster the bullets fly, in percent", 10, true, 8, 4, 100, 5));
+	public final EffectSettings fullView = this.addEffect(new EffectSettings(this, EffectType.FULL_VIEW, 0, 0, null, 10, false, 8, 4, 100, 5));
+	public final EffectSettings invulnerability = this.addEffect(new EffectSettings(this, EffectType.INVULNERABILITY, 0, 0, null, 4, true, 4, 2, 80, 3));
+	public final EffectSettings slowMotion = this.addEffect(new EffectSettings(this, EffectType.SLOW_MOTION, 40, 100, "how much slower the player walks, in percent", 5, true, 6, 5, 120, 5));
+	public final EffectSettings freeze = this.addEffect(new EffectSettings(this, EffectType.FREEZE, 0, 0, null, 2, true, 6, 5, 100, 3));
+	public final EffectSettings poison = this.addEffect(new EffectSettings(this, EffectType.POISON, 5, 1000, "HP lost per second", 8, true, 6, 5, 120, 5));
+	public final EffectSettings blindness = this.addEffect(new EffectSettings(this, EffectType.BLINDNESS, 75, 99, "how much less far the player sees, in percent", 6, true, 6, 5, 120, 5));
+	public final EffectSettings highlight = this.addEffect(new EffectSettings(this, EffectType.HIGHLIGHT, 0, 0, null, 10, true, 6, 5, 120, 5));
+
+	public final Setting<Double> effectThrowRange = this.addDouble("effects.throw-range", 250, 10, 5000, "Farthest that a stored bonus / malus can be thrown, in pixels");
+	public final Setting<Double> effectFlightSpeed = this.addDouble("effects.flight-speed", 700, 10, 5000, "Pixels per second of a thrown bonus / malus");
 
 	private final Map<ThrowableType, ThrowableSettings> throwables = new EnumMap<ThrowableType, ThrowableSettings>(ThrowableType.class);
 	// Damage, blast radius, falloff, knockback, flight speed, duration and what ends it, range, trigger distance, arming delay, drop weight
@@ -138,7 +141,7 @@ public class MatchConfig extends Config {
 	public final Setting<Boolean> deathDropGuns = this.addBoolean("death.drop-guns", true, "Drop guns on death");
 	public final Setting<Boolean> deathDropAccessories = this.addBoolean("death.drop-accessories", false, "The guns dropped on death keep their accessories");
 	public final Setting<Double> deathAmmoPercentage = this.addDouble("death.ammo-percentage", 50, 0, 100, "Percentage of ammo dropped on death");
-	public final Setting<Integer> deathEffectCount = this.addInt("death.bonus-malus-count", 1, 1, 6, "Number of stored bonuses / maluses dropped on death");
+	public final Setting<Integer> deathEffectCount = this.addInt("death.bonus-malus-count", 1, 1, 6, "Number of stored bonuses / maluses dropped on death, chosen at random");
 	public final Setting<Boolean> deathDropThrowables = this.addBoolean("death.drop-throwables", false, "Drop throwables on death");
 	public final Setting<Double> deathRecentHitWindow = this.addDouble("death.recent-hit-window", 5, 0, 60, "A menu respawn counts as a death this many seconds after a hit");
 

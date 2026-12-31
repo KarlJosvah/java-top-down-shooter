@@ -76,24 +76,25 @@ public class DropsTest {
 		Map<GunType, Integer> guns = new EnumMap<GunType, Integer>(GunType.class);
 		items.stream().filter(item -> item instanceof GroundGun).forEach(item -> guns.merge(((GroundGun) item).type, 1, Integer::sum));
 		// The guns have 82 together, the ammo 110, the heals 50, the shields 35, the unbreakable ones 10 the accessories 66, the bonuses 52 and the maluses 30
-		assertEquals(items.size() * 82 / 475.0, guns.values().stream().mapToInt(number -> number).sum(), 400);
-		assertEquals(items.size() * 20 / 475.0, guns.get(GunType.SMG), 250);
-		assertEquals(items.size() * 8 / 475.0, guns.get(GunType.MACHINE_GUN), 200);
+		assertEquals(items.size() * 82 / 526.0, guns.values().stream().mapToInt(number -> number).sum(), 400);
+		assertEquals(items.size() * 20 / 526.0, guns.get(GunType.SMG), 250);
+		assertEquals(items.size() * 8 / 526.0, guns.get(GunType.MACHINE_GUN), 200);
 		assertEquals(null, guns.get(GunType.SNIPER));
 		Map<PickupType, Integer> pickups = new EnumMap<PickupType, Integer>(PickupType.class);
 		items.stream().filter(item -> item instanceof GroundPickup).forEach(item -> pickups.merge(((GroundPickup) item).type, 1, Integer::sum));
-		assertEquals(items.size() * 50 / 475.0, pickups.get(PickupType.HEAL), 300);
-		assertEquals(items.size() * 35 / 475.0, pickups.get(PickupType.SHIELD), 250);
+		assertEquals(items.size() * 50 / 526.0, pickups.get(PickupType.HEAL), 300);
+		assertEquals(items.size() * 35 / 526.0, pickups.get(PickupType.SHIELD), 250);
 		for(AccessoryType type: AccessoryType.values()) {
-			assertEquals(items.size() * this.config.getAccessory(type).dropWeight.get() / 475.0, items.stream().filter(item -> item instanceof GroundAccessory && ((GroundAccessory) item).type == type).count(), 170);
+			assertEquals(items.size() * this.config.getAccessory(type).dropWeight.get() / 526.0, items.stream().filter(item -> item instanceof GroundAccessory && ((GroundAccessory) item).type == type).count(), 170);
 		}
 		for(EffectType type: EffectType.values()) {
-			assertEquals(items.size() * this.config.getEffect(type).instantDropWeight.get() / 475.0, items.stream().filter(item -> item instanceof GroundEffect && ((GroundEffect) item).type == type).count(), 170);
+			assertEquals(items.size() * this.config.getEffect(type).instantDropWeight.get() / 526.0, items.stream().filter(item -> item instanceof GroundEffect && !((GroundEffect) item).isStored && ((GroundEffect) item).type == type).count(), 170);
+			assertEquals(items.size() * this.config.getEffect(type).storedDropWeight.get() / 526.0, items.stream().filter(item -> item instanceof GroundEffect && ((GroundEffect) item).isStored && ((GroundEffect) item).type == type).count(), 170);
 		}
 		for(ThrowableType type: ThrowableType.values()) {
-			assertEquals(items.size() * this.config.getThrowable(type).dropWeight.get() / 475.0, items.stream().filter(item -> item instanceof GroundThrowable && ((GroundThrowable) item).type == type).count(), 170);
+			assertEquals(items.size() * this.config.getThrowable(type).dropWeight.get() / 526.0, items.stream().filter(item -> item instanceof GroundThrowable && ((GroundThrowable) item).type == type).count(), 170);
 		}
-		assertEquals(items.size() * 10 / 475.0, pickups.get(PickupType.UNBREAKABLE_SHIELD), 150);
+		assertEquals(items.size() * 10 / 526.0, pickups.get(PickupType.UNBREAKABLE_SHIELD), 150);
 	}
 
 	@Test
@@ -121,6 +122,7 @@ public class DropsTest {
 	public void extremeSettingsWork() {
 		for(EffectType type: EffectType.values()) {
 			this.config.save(this.config.getEffect(type).instantDropWeight, 0.0);
+			this.config.save(this.config.getEffect(type).storedDropWeight, 0.0);
 		}
 		for(AccessoryType type: AccessoryType.values()) {
 			this.config.save(this.config.getAccessory(type).dropWeight, 0.0);

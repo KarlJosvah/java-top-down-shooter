@@ -136,25 +136,25 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Single selected object: a gun or a throwable
 - [x] Ctrl + Q also drops the selected throwable
 - [x] Select with G or middle mouse; throw with left mouse
-- [ ] The same for a stored bonus / malus, selected with 1–6
+- [x] The same for a stored bonus / malus, selected with 1–6
 - [x] Red throw line, maximum range per item, landing circle with wave animation
 - [x] Ricochet: aim line with one fading reflection, bounce limit, proximity trigger and arming delay
 - [x] Add the instant bonuses and maluses to the drop tables
 - [x] Add the throwables to the drop tables
-- [ ] Add the throwable bonuses and maluses to the drop tables
+- [x] Add the throwable bonuses and maluses to the drop tables
 - [x] Visuals of the throwables: diamonds, balls in flight and explosions
-- [ ] Visuals of the throwable bonuses / maluses: circled icons, balls in flight and area circles
+- [x] Visuals of the throwable bonuses / maluses: circled icons, balls in flight and area circles
 - [x] Grenade, flashbang with tone, ricochet projectile, proximity mine
 - [x] One shared system for timed effects
 - [x] Instant bonuses and maluses
-- [ ] Throwable bonuses and maluses with areas of effect
+- [x] Throwable bonuses and maluses with areas of effect
 - [x] Bullet speed bonus (percentage from config, pink double up-arrow)
 - [x] Invulnerability: no damage, no guns, white hexagon, translucent player with white outline
 - [x] No throwing during the invulnerability
-- [ ] Six inventory slots (keys 1–6)
+- [x] Six inventory slots (keys 1–6)
 - [x] Full-slot rule for the throwables: they stay on the map
-- [ ] Full-slot rule for the bonuses / maluses
-- [ ] Add the configured number of random bonuses / maluses to death drops
+- [x] Full-slot rule for the bonuses / maluses
+- [x] Add the configured number of random bonuses / maluses to death drops
 - [x] Effect rules: refresh duration on repeat, expiry (including HP capped when Health boost ends) and clearing on death
 - [x] Player outlines (most recent effect wins)
 - [x] Self-damage

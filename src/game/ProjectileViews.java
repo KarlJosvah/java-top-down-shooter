@@ -92,11 +92,13 @@ class ProjectileViews {
 			// Its end is known by the host only: until then, it waits there
 			boolean isEnded = thrown.isExploded || thrown.projectile.isStopped() || thrown.projectile.isOld();
 			thrown.endedTicks += isEnded ? 1 : 0;
-			if(!isEnded) {
+			if(!thrown.projectile.isOld()) {
 				thrown.projectile.tick(Match.TICK_SECOND);
 			}
+			// Nobody tells the end of an area
+			boolean isGone = thrown.isExploded || thrown.projectile.isArea() && thrown.projectile.isOld();
 			states.remove(entry.getKey());
-			if(!thrown.isExploded) {
+			if(!isGone) {
 				states.put(entry.getKey(), thrown.projectile.getState());
 			}
 		}

@@ -107,10 +107,10 @@ A pentagon: essentially a square plus a triangular point showing the facing dire
 - G, middle mouse or 1–6 selects that item instead.
 - The selected object is the one used for aiming and the one dropped with Ctrl + Q.
 - Switching has a short cooldown (0.3 s by default), during which the player cannot shoot or throw. Dropping something, pressing F or throwing starts it too.
-- With a throwable selected, pressing its key again or scrolling goes back to the gun. So does using the last one.
+- With one of these items selected, pressing its key again or scrolling goes back to the gun. So does using the last one.
 - One click throws one item. The button must be released before the next throw, or before the gun shoots again.
-- A scope does not work while a throwable is selected.
-- A dropped throwable goes one at a time, and its player cannot take it again before moving away from it.
+- A scope does not work while one of these items is selected.
+- These items are dropped one at a time. A player cannot take back what they dropped before moving away from it.
 - Scrolling skips an empty slot. Switching stops a reload, which starts again from the beginning.
 
 **Gun aim hint:** a very thin, faint white line that fades out from the player toward the mouse. It only hints at direction and is not a bullet guide.
@@ -275,6 +275,15 @@ All are temporary and come in two types:
 - **Instant:** takes effect immediately and is never stored.
 - **Throwable:** stored in the inventory. When thrown, it deploys a short-lived area of effect that affects anyone inside it.
 
+**Throwable ones:**
+- They are collected by walking on them, one per slot, and do nothing until they are thrown. The other slots keep their keys when one is used.
+- They fly at most 250 pixels, over the players, and stop in front of walls and destructibles.
+- The area appears where they land, for 3 to 5 seconds. Its radius is 80 to 120 pixels.
+- The effect starts once per player and per area, for its normal duration, even if the player leaves the area at once.
+- It works for everyone, the thrower included. A bonus also helps an enemy who enters its area.
+- Walls stop the area, destructibles do not.
+- A player who just spawned gets nothing until their immunity ends.
+
 | Bonuses | Maluses |
 |---|---|
 | Speed | Slow motion |
@@ -296,7 +305,7 @@ All are temporary and come in two types:
 - An instant malus affects the player who walks on it, so it is better to go around it.
 - Slow motion only changes the walk, not the dodge.
 - A frozen player cannot walk or dodge, but can still aim, shoot and be pushed by hits.
-- Poison takes HP directly, without the normal shield, and can kill. Nobody gets the kill, but it counts as a death. It does nothing during an invulnerability, a spawn immunity or an unbreakable shield.
+- Poison takes HP directly, without the normal shield, and can kill. The player who threw it gets the damage and the kill. For an instant one or their own, nobody gets the kill, but it counts as a death. With self-damage off in the config, their own poison does nothing to them. It does nothing during an invulnerability, a spawn immunity or an unbreakable shield.
 - Blindness makes the field of view shorter. The host then also sends less.
 - A highlighted player is seen by everyone, through walls and outside the field of view. When they are off screen, an arrow in their color at the border of the screen points at them. Only their bullets stay hidden as usual.
 
@@ -408,7 +417,8 @@ The **host's config governs the match** and is sent to players when they join. O
 | `throwables` (per item) | Damage, blast radius, proximity falloff, knockback, throw range, flight speed, duration (fuse or lifetime), drop weight |
 | `throwables` (mine and ricochet) | Trigger distance, arming delay. Ricochet: bounce count, reflected aim line length |
 | `throwables` (flashbang) | Flash duration, fade, tone pitch and length |
-| `effects` (per bonus / malus) | Strength, duration, area radius and duration, cleared on death (on), on-player visual (on, except 360° FOV), drop weight of the instant ones |
+| `effects` (per bonus / malus) | Strength, duration, area radius and duration, cleared on death (on), on-player visual (on, except 360° FOV), drop weight of the instant ones and of the throwable ones |
+| `effects` (all the throwable ones) | Throw range (250 pixels), flight speed |
 | `network` | Port, tick rate, smoothing delay (how late the other players are shown, for smooth movement), connection timeout, only this computer (off, to test with several windows) |
 
 ### 9.2 Player preferences (each player's own file)

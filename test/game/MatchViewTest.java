@@ -816,4 +816,45 @@ public class MatchViewTest {
 		}
 		assertTrue(last.isLanded());
 	}
+
+	@Test
+	public void areasLookTheSameOnABadNetwork() {
+		Link link = new Link(1);
+		Link watcher = new Link(2);
+		for(Link any: this.links) {
+			any.minDelay = 2;
+			any.maxDelay = 8;
+			any.loss = 0.15;
+		}
+		this.playStill(60);
+		for(int round = 0; round < 5; round++) {
+			this.match.getGroundItems().addStoredEffect(EffectType.FULL_VIEW, link.getHostPlayer().getX(), link.getHostPlayer().getY(), null);
+			this.playStill(30);
+			this.tickHost();
+			link.play(new PlayerInput(0, 0, 0, false, false, false, false, false, 0, 3, 0));
+			watcher.play(MatchViewTest.still());
+			this.playStill(40);
+			assertEquals(EffectType.FULL_VIEW, link.view.getPlayer().getSelectedEffect());
+			this.tickHost();
+			link.play(new PlayerInput(0, 0, 0, false, true, false, false, false, 0, 0, 0));
+			watcher.play(MatchViewTest.still());
+			int[] nbTicks = new int[3];
+			for(int i = 0; i < 700; i++) {
+				this.playStill(1);
+				for(Link any: this.links) {
+					List<ProjectileView> views = any.view.getProjectiles();
+					assertTrue(views.size() <= 1);
+					if(!views.isEmpty()) {
+						assertEquals(EffectType.FULL_VIEW, views.get(0).getEffect());
+						nbTicks[any.id] += views.get(0).isLanded() ? 1 : 0;
+					}
+				}
+			}
+			assertEquals(500, nbTicks[1], 40);
+			assertEquals(500, nbTicks[2], 15);
+			assertTrue(link.getHostPlayer().getEffects().isActive(EffectType.FULL_VIEW));
+			assertEquals(null, link.view.getPlayer().getSelectedEffect());
+			this.playStill(1100);
+		}
+	}
 }

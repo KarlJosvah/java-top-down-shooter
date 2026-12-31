@@ -146,6 +146,11 @@ class SnapshotMessage extends Message {
 			output.writeByte(throwables.getCount(i));
 			output.writeByte(throwables.getType(i) == null ? 0 : throwables.getType(i).ordinal());
 		}
+		output.writeByte(throwables.getNbEffectSlots());
+		for(int i = 0; i < throwables.getNbEffectSlots(); i++) {
+			// 0 for an empty slot
+			output.writeByte(throwables.getEffect(i) == null ? 0 : throwables.getEffect(i).ordinal() + 1);
+		}
 	}
 
 	private static ThrowableSlotsState readThrowables(DataInputStream input) throws IOException {
@@ -158,10 +163,13 @@ class SnapshotMessage extends Message {
 			ThrowableType type = Protocol.getThrowableType(input.readUnsignedByte());
 			types[i] = counts[i] == 0 ? null : type;
 		}
-		if(selected >= types.length || selected >= 0 && types[selected] == null) {
-			throw new IOException("throwable slot " + selected + " of " + types.length);
+		EffectType[] effects = new EffectType[input.readUnsignedByte()];
+		for(int i = 0; i < effects.length; i++) {
+			int number = input.readUnsignedByte();
+			effects[i] = number == 0 ? null : Protocol.getEffectType(number - 1);
 		}
-		return new ThrowableSlotsState(types, counts, selected, isButtonUsed);
+		// A selected slot that is empty or unknown does nothing: see ThrowableSlots
+		return new ThrowableSlotsState(types, counts, effects, selected, isButtonUsed);
 	}
 
 	private static void writeGuns(DataOutputStream output, GunSlotsState guns) throws IOException {

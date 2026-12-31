@@ -34,7 +34,7 @@ public class PlayerInput {
 	// directionX and directionY: -1, 0 or 1, aimAngle: in radians, isDodging: true to start a dodge,
 	// isFiring: true while the button is held, isReloading: true to start a reload,
 	// isSwitching: true to select the other gun, isDropping: true to drop what is selected, pickedGun: id of the one to pick up, or 0,
-	// throwableSlot: 1 or 2 to select it, or 0, aimDistance: only for a throw, pixels between the player and the cursor
+	// throwableSlot: to select what to throw, or 0. 1 or 2 for a throwable, 3 to 8 for a stored bonus / malus, aimDistance: only for a throw, pixels between the player and the cursor
 	public PlayerInput(int directionX, int directionY, double aimAngle, boolean isDodging, boolean isFiring, boolean isReloading, boolean isSwitching, boolean isDropping, int pickedGun, int throwableSlot, double aimDistance) {
 		this.directionX = directionX;
 		this.directionY = directionY;

@@ -28,6 +28,10 @@ public class EffectRenderer {
 	// For the dark icons
 	private static final Color LIGHT_BORDER_COLOR = Function.getColorFromHex("#E6E6E6");
 	private static final int DARK_LIMIT = 100;
+	private static final Color STORED_COLOR = new Color(60, 64, 74, 200);
+	private static final double STORED_RADIUS = 17;
+	private static final double STORED_ICON_SCALE = 0.8;
+	private static final int AREA_OPACITY = 90;
 	private static final Color TIME_COLOR = new Color(150, 150, 150, 130);
 
 	private static final Map<EffectType, Color> COLORS = new EnumMap<EffectType, Color>(EffectType.class);
@@ -99,6 +103,40 @@ public class EffectRenderer {
 		g.draw(shape);
 		g.setColor(color);
 		g.fill(shape);
+		g.setStroke(oldStroke);
+	}
+
+	// The one to store and throw: smaller, inside a circle. scale: 1 for the full size
+	public static void renderStored(Graphics2D g, EffectType type, double x, double y, double scale) {
+		AffineTransform oldTransform = g.getTransform();
+		Stroke oldStroke = g.getStroke();
+		g.translate(x, y);
+		g.scale(scale, scale);
+		Shape circle = new Ellipse2D.Double(-EffectRenderer.STORED_RADIUS, -EffectRenderer.STORED_RADIUS, EffectRenderer.STORED_RADIUS * 2, EffectRenderer.STORED_RADIUS * 2);
+		g.setColor(EffectRenderer.STORED_COLOR);
+		g.fill(circle);
+		g.setColor(EffectRenderer.BORDER_COLOR);
+		g.setStroke(new BasicStroke(5));
+		g.draw(circle);
+		g.setColor(EffectRenderer.LIGHT_BORDER_COLOR);
+		g.setStroke(new BasicStroke(2));
+		g.draw(circle);
+		g.scale(EffectRenderer.STORED_ICON_SCALE, EffectRenderer.STORED_ICON_SCALE);
+		EffectRenderer.render(g, type, 0, 0);
+		g.setTransform(oldTransform);
+		g.setStroke(oldStroke);
+	}
+
+	// Everyone who enters this circle gets the effect
+	public static void renderArea(Graphics2D g, EffectType type, double x, double y, double radius) {
+		Color color = EffectRenderer.getColor(type);
+		Shape circle = new Ellipse2D.Double(x - radius, y - radius, radius * 2, radius * 2);
+		Stroke oldStroke = g.getStroke();
+		g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), EffectRenderer.AREA_OPACITY));
+		g.fill(circle);
+		g.setColor(color);
+		g.setStroke(new BasicStroke(3));
+		g.draw(circle);
 		g.setStroke(oldStroke);
 	}
 

@@ -25,6 +25,7 @@ class GroundItemList extends Message {
 	private static final int ACCESSORY = 3;
 	private static final int EFFECT = 4;
 	private static final int THROWABLE = 5;
+	private static final int STORED_EFFECT = 6;
 
 	private final List<GroundItem> items;
 
@@ -55,7 +56,7 @@ class GroundItemList extends Message {
 				output.writeByte(GroundItemList.ACCESSORY);
 				output.writeByte(((GroundAccessory) item).type.ordinal());
 			} else if(item instanceof GroundEffect) {
-				output.writeByte(GroundItemList.EFFECT);
+				output.writeByte(((GroundEffect) item).isStored ? GroundItemList.STORED_EFFECT : GroundItemList.EFFECT);
 				output.writeByte(((GroundEffect) item).type.ordinal());
 			} else if(item instanceof GroundThrowable) {
 				output.writeByte(GroundItemList.THROWABLE);
@@ -92,8 +93,8 @@ class GroundItemList extends Message {
 				items.add(new GroundPickup(id, Protocol.readPickupType(input), x, y));
 			} else if(kind == GroundItemList.ACCESSORY) {
 				items.add(new GroundAccessory(id, Protocol.readAccessoryType(input), x, y));
-			} else if(kind == GroundItemList.EFFECT) {
-				items.add(new GroundEffect(id, Protocol.readEffectType(input), x, y));
+			} else if(kind == GroundItemList.EFFECT || kind == GroundItemList.STORED_EFFECT) {
+				items.add(new GroundEffect(id, Protocol.readEffectType(input), kind == GroundItemList.STORED_EFFECT, x, y));
 			} else if(kind == GroundItemList.THROWABLE) {
 				items.add(new GroundThrowable(id, Protocol.getThrowableType(input.readUnsignedByte()), x, y));
 			} else {

@@ -20,7 +20,7 @@ import config.ThrowableType;
 // On TCP, their length comes first, on 4 bytes.
 public class Protocol {
 	// To increase at each change of the messages. Only players with the same version can play together.
-	public static final int VERSION = 21;
+	public static final int VERSION = 22;
 
 	// "LANS": tells that the other side is this game, and not another program
 	static final int MARK = 0x4C414E53;
@@ -107,7 +107,10 @@ public class Protocol {
 	}
 
 	static EffectType readEffectType(DataInputStream input) throws IOException {
-		int number = input.readUnsignedByte();
+		return Protocol.getEffectType(input.readUnsignedByte());
+	}
+
+	static EffectType getEffectType(int number) throws IOException {
 		if(number >= EffectType.values().length) {
 			throw new IOException("unknown effect " + number);
 		}
