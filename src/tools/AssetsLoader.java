@@ -3,10 +3,16 @@ package tools;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.FileInputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.io.BufferedInputStream;
 import java.io.FileNotFoundException;
 
+import java.util.List;
 import java.util.Vector;
+import java.util.ArrayList;
+
+import java.nio.charset.StandardCharsets;
 
 import java.awt.FontFormatException;
 import java.awt.image.BufferedImage;
@@ -25,6 +31,7 @@ public class AssetsLoader {
 	public static final String FONT_FILE_PATH = "./assets/fonts/";
 	public static final String TEXT_FILE_PATH = "./assets/text/";
 	public static final String CLIP_FILE_PATH = "./assets/sounds/";
+	public static final String MAP_FILE_PATH = "./assets/maps/";
 
 // ======================================================================================================================================================
 
@@ -81,6 +88,22 @@ public class AssetsLoader {
 	*/
 	public static String[] loadConf(String filePath) throws FileNotFoundException, IOException {
 		return AssetsLoader.loadText("conf/" + filePath);
+	}
+
+// ======================================================================================================================================================
+
+	/**
+	 * @throws java.io.IOException
+	*/
+	public static List<String> loadMap(String filePath) throws IOException {
+		try(BufferedReader file = new BufferedReader(new InputStreamReader(AssetsLoader.open(AssetsLoader.MAP_FILE_PATH + filePath), StandardCharsets.UTF_8))) {
+			List<String> result = new ArrayList<String>();
+			String line = null;
+			while((line = file.readLine()) != null) {
+				result.add(line);
+			}
+			return result;
+		}
 	}
 
 // ======================================================================================================================================================

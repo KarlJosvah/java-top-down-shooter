@@ -1,15 +1,15 @@
 package ui;
 
-import net.Client;
 import net.Server;
+import net.MatchClient;
 
 // The connection of a player, kept from the waiting screen to the match. The host also has the server.
 class Session {
 	private final Server server;
-	private final Client client;
+	private final MatchClient client;
 
-	// server: null for the other players
-	Session(Server server, Client client) {
+	// server: null for the other players, and for the training ground
+	Session(Server server, MatchClient client) {
 		this.server = server;
 		this.client = client;
 	}
@@ -21,7 +21,7 @@ class Session {
 		this.client.tick(elapsedSecond);
 	}
 
-	Client getClient() {
+	MatchClient getClient() {
 		return this.client;
 	}
 

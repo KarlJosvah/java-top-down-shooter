@@ -1,0 +1,50 @@
+package net;
+
+import java.util.Collection;
+
+import game.Score;
+import game.MatchView;
+import game.PlayerInput;
+
+// What the screens need to play, on a server or alone
+public interface MatchClient {
+	// Called once per tick, before play
+	void tick(double elapsedSecond);
+
+	// Moves the own player. Called once per tick
+	void play(PlayerInput input);
+
+	// JOINED while the match can go on
+	Client.State getState();
+
+	// True for the training ground: no other players, no time limit and no results
+	boolean isTraining();
+
+	// Null before the start
+	MatchView getMatch();
+
+	int getPlayerId();
+
+	// The own one too. Null if this player is not here, or not known yet.
+	PlayerInfo getPlayer(int id);
+
+	// The own one too, in the order they joined
+	Collection<PlayerInfo> getPlayers();
+
+	// Next event of the match that was not read yet, or null
+	PlayerEvent pollEvent();
+
+	// Zero if it is not known yet
+	Score getScore(int id);
+
+	// In milliseconds, there and back between this player and the host. -1 if it is not known
+	int getPing(int id);
+
+	// Seconds before the end of the match
+	double getTimeLeft();
+
+	// Null if the host did not end the match
+	MatchEnd.Reason getEndReason();
+
+	void close();
+}

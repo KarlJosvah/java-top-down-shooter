@@ -194,14 +194,14 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 **Training ground:**
 
-- [ ] Load a map from a text grid file, and refuse a wrong one with a clear message (size, border, unknown character, closed area)
-- [ ] Draw the training map: large, few walls, no destructibles
-- [ ] "Training ground" in the lobby menu, which starts a solo game without opening a server on the network
-- [ ] No time limit and no scoreboard at the end: leaving goes back to the lobby
+- [x] Load a map from a text grid file, and refuse a wrong one with a clear message (size, border, unknown character, closed area)
+- [x] Draw the training map: large, few walls, no destructibles
+- [x] "Training ground" in the lobby menu, which starts a solo game without opening a server on the network
+- [x] No time limit and no scoreboard at the end: leaving goes back to the lobby
 - [ ] Equipment area: visible on the ground, with its prompt
-- [ ] The bag also works in the training ground
+- [x] The bag also works in the training ground
 - [ ] Equipment panel on the right side of the bag, with every item of the game, to drag into the slots
-- [ ] Targets placed by the map file, with one color per behavior: still, defined movement, random movement, show / hide
+- [ ] Targets placed by the map file, with one color per behavior: still, defined movement, random movement, show / hide. Refuse a map where a circle touches a wall
 - [ ] HP bar of the targets, which break and come back after a delay
 - [ ] Make guns, blasts, the ricochet, mines, slow motion, freeze and poison work on the targets
 - [ ] Unit tests for the map file, the bag actions, the equipment area and the targets

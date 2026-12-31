@@ -293,6 +293,10 @@ public class MatchState extends GameState {
 	}
 
 	private void showResults(String message) {
+		if(this.session.getClient().isTraining()) {
+			this.changeState(new LobbyState());
+			return;
+		}
 		this.changeState(new ResultsState(message, new Scoreboard(this.session.getClient())));
 	}
 
@@ -882,6 +886,9 @@ public class MatchState extends GameState {
 	// Under the FPS
 	// TODO Phase 8: also show the pings of the others, in the scoreboard
 	private void renderPing(Graphics2D g) {
+		if(this.session.getClient().isTraining()) {
+			return;
+		}
 		int ping = this.session.getClient().getPing(this.session.getClient().getPlayerId());
 		String text = ping < 0 ? "Ping: ..." : "Ping: " + ping + " ms";
 		g.setColor(MatchState.HELP_BACKGROUND_COLOR);
@@ -897,7 +904,9 @@ public class MatchState extends GameState {
 		int x = renderWidth - MatchState.COUNTER_WIDTH * 2;
 		MatchState.renderCounter(g, x, score.kills, MatchState.KILLS_COLOR);
 		MatchState.renderCounter(g, x + MatchState.COUNTER_WIDTH, score.deaths, MatchState.DEATHS_COLOR);
-		this.renderTimer(g, x);
+		if(!this.session.getClient().isTraining()) {
+			this.renderTimer(g, x);
+		}
 	}
 
 	// Under the counters, with the same width

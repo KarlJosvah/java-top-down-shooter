@@ -56,7 +56,7 @@ A place to try the equipment alone, chosen in the lobby menu.
 - **Same rules as a match**, with the match rules of the player's own config, except for what follows.
 - **Map:** always the same one, read from a file (see 3.1). It is large, with fewer walls than a generated map.
 - **No destructibles**, so nothing is found on the map. All the equipment comes from the equipment area.
-- **No time limit:** the match timer is hidden. Leaving goes back to the lobby, without a scoreboard.
+- **No time limit:** the match timer and the ping are hidden. Leaving goes back to the lobby, without a scoreboard.
 - A dead player respawns as usual, at one of the spawn points of the map.
 
 **Equipment area:** a marked zone on the ground, next to the spawn points.
@@ -132,7 +132,7 @@ A tiny example (the real one is 80 × 60 tiles, like a large generated map):
 - All the lines have the same length, and the border is made only of walls.
 - There is at least one `S`, and every floor tile can be reached. As on the generated maps, gaps between walls are at least 2 tiles wide.
 - The circle of an `O` target must not touch a wall.
-- A wrong file is refused, with a message that gives the line and the problem.
+- A wrong file is refused, with a message that gives the line and the problem. The training ground then does not start, and the lobby shows this message.
 
 ## 4. Player
 

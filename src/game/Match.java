@@ -52,11 +52,21 @@ public class Match {
 	private final ArrayDeque<Hit> lastHits = new ArrayDeque<Hit>();
 
 	public Match(MatchConfig config, MapSize size, long seed) {
+		this(config, MapGenerator.generate(config, size, seed), null, seed);
+	}
+
+	// Always the same map, without destructibles
+	public static Match createTraining(MatchConfig config, MapFile file, long seed) {
+		return new Match(config, file.createMap(config.tileSize.get()), file, seed);
+	}
+
+	// file: null for a generated map
+	private Match(MatchConfig config, GridMap map, MapFile file, long seed) {
 		this.config = config;
 		this.random = new Random(seed);
-		this.map = MapGenerator.generate(config, size, seed);
-		this.spawnFinder = new SpawnFinder(this.map, this.random);
-		this.destructibles = new Destructibles(config, this.map, new Random(seed + 1));
+		this.map = map;
+		this.spawnFinder = file == null ? new SpawnFinder(map, this.random) : new SpawnFinder(map, this.random, file.getTiles(MapFile.SPAWN));
+		this.destructibles = new Destructibles(config, map, new Random(seed + 1), file == null);
 		this.groundItems = new GroundItems(config, new Random(seed + 2));
 		this.damageNumbers = new DamageNumbers(config, this.map, this.players);
 	}

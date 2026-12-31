@@ -18,7 +18,7 @@ import game.MatchView;
 import game.PlayerInput;
 
 // Client side: joins a host and talks to it. Everything happens in tick, called by the game loop.
-public class Client {
+public class Client implements MatchClient {
 	private static final Logger LOGGER = Log.get(Client.class);
 
 	public enum State {
@@ -66,6 +66,7 @@ public class Client {
 
 // ======================================================================================================================================================
 
+	@Override
 	public void tick(double elapsedSecond) {
 		if(this.state != State.CONNECTING && this.state != State.JOINED) {
 			return;
@@ -175,6 +176,7 @@ public class Client {
 	}
 
 	// Moves the own player at once, and tells the host. Called once per tick, does nothing without a match.
+	@Override
 	public void play(PlayerInput input) {
 		if(this.state == State.JOINED && this.match != null) {
 			this.match.tick(input);
@@ -197,51 +199,66 @@ public class Client {
 
 // ======================================================================================================================================================
 
+	@Override
 	public State getState() {
 		return this.state;
 	}
 
+	@Override
+	public boolean isTraining() {
+		return false;
+	}
+
 	// Given by the host once joined
+	@Override
 	public int getPlayerId() {
 		return this.playerId;
 	}
 
 	// The own one too. Null if this player is not here, or not known yet.
+	@Override
 	public PlayerInfo getPlayer(int id) {
 		return this.players.get(id);
 	}
 
 	// The own one too, in the order they joined. After the match, those who were there at the end
+	@Override
 	public Collection<PlayerInfo> getPlayers() {
 		return Collections.unmodifiableCollection(this.players.values());
 	}
 
 	// In milliseconds, there and back between this player and the host. -1 if it is not known yet
+	@Override
 	public int getPing(int id) {
 		return this.pings.getOrDefault(id, -1);
 	}
 
 	// Zero if it is not known yet
+	@Override
 	public Score getScore(int id) {
 		return this.scores.getOrDefault(id, Score.ZERO);
 	}
 
 	// Next event of the match that was not read yet, or null
+	@Override
 	public PlayerEvent pollEvent() {
 		return this.events.poll();
 	}
 
 	// Null until the host starts
+	@Override
 	public MatchView getMatch() {
 		return this.match;
 	}
 
 	// Seconds before the end of the match
+	@Override
 	public double getTimeLeft() {
 		return this.match == null ? this.durationSecond : Math.max(0, this.durationSecond - this.match.getElapsedSecond());
 	}
 
 	// Null if the host did not end the match
+	@Override
 	public MatchEnd.Reason getEndReason() {
 		return this.endReason;
 	}
@@ -251,6 +268,7 @@ public class Client {
 		return this.refusal;
 	}
 
+	@Override
 	public void close() {
 		this.closePackets();
 		if(this.state == State.CONNECTING) {

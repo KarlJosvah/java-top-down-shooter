@@ -168,6 +168,8 @@ public class MatchConfig extends Config {
 	public final Setting<Boolean> deathDropThrowables = this.addBoolean("death.drop-throwables", false, "Drop throwables on death");
 	public final Setting<Double> deathRecentHitWindow = this.addDouble("death.recent-hit-window", 5, 0, 60, "A menu respawn counts as a death this many seconds after a hit");
 
+	public final Setting<String> trainingMap = this.addText("training.map", "training-ground", text -> text.matches("[A-Za-z0-9_-]+"), "Name of the map of the training ground, a file of assets/maps without .txt");
+
 	public final Setting<Integer> networkPort = this.addInt("network.port", 46250, 1024, 65000, "Port of the server, or one of the 9 next ones if it is used. Must be the same for all the players.");
 	public final Setting<Boolean> onlyThisComputer = this.addBoolean("network.only-this-computer", false, "To try several windows on one computer: the other ones are ignored");
 	public final Setting<Integer> snapshotRate = this.addInt("network.tick-rate", 50, 10, 100, "Times per second that the host sends the positions of the players");

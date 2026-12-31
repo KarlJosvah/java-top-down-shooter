@@ -21,10 +21,15 @@ class Destructibles {
 	private final ArrayDeque<DestructibleState> changes = new ArrayDeque<DestructibleState>();
 
 	Destructibles(MatchConfig config, GridMap map, Random random) {
+		this(config, map, random, true);
+	}
+
+	// isAllowed: false to never have any
+	Destructibles(MatchConfig config, GridMap map, Random random, boolean isAllowed) {
 		this.config = config;
 		this.map = map;
 		this.random = random;
-		this.maximum = this.count(config.destructiblesMaximumDensity.get());
+		this.maximum = isAllowed ? this.count(config.destructiblesMaximumDensity.get()) : 0;
 		this.add(this.count(config.destructiblesStartingDensity.get()), null, null, null);
 		// They are sent with the map
 		this.changes.clear();

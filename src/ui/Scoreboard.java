@@ -11,8 +11,8 @@ import java.util.Comparator;
 
 import game.Score;
 
-import net.Client;
 import net.PlayerInfo;
+import net.MatchClient;
 
 import render.PlayerRenderer;
 
@@ -53,7 +53,7 @@ class Scoreboard {
 	private final List<Row> rows;
 
 	// The scores of now: they do not change afterwards
-	Scoreboard(Client client) {
+	Scoreboard(MatchClient client) {
 		this(Scoreboard.createRows(client));
 	}
 
@@ -63,7 +63,7 @@ class Scoreboard {
 		this.rows.sort(order.thenComparingInt(row -> row.score.deaths).thenComparingInt(row -> -row.score.damage).thenComparing(row -> row.name));
 	}
 
-	private static List<Row> createRows(Client client) {
+	private static List<Row> createRows(MatchClient client) {
 		List<Row> result = new ArrayList<Row>();
 		for(PlayerInfo player: client.getPlayers()) {
 			int id = player.getId();

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.ArrayList;
 
+import java.awt.Point;
 import java.awt.geom.Point2D;
 
 // Chooses where a player appears: as far as possible from the others, and from where it died
@@ -13,11 +14,15 @@ class SpawnFinder {
 
 	private final GridMap map;
 	private final Random random;
-	// Middles of 2 x 2 tiles without walls, where a player always fits. A destructible can be there for a while.
+	// Where a player fits. A destructible can be there for a while.
 	private final List<Point2D> places = new ArrayList<Point2D>();
+	// True if the places are single tiles, else the middles of 2 x 2 tiles
+	private final boolean isOnTiles;
 
+	// Everywhere on the map
 	SpawnFinder(GridMap map, Random random) {
 		this.map = map;
+		this.isOnTiles = false;
 		int size = map.getTileSize();
 		this.random = random;
 		for(int x = 1; x < map.getWidth() - 1; x++) {
@@ -26,6 +31,16 @@ class SpawnFinder {
 					this.places.add(new Point2D.Double((x + 1) * size, (y + 1) * size));
 				}
 			}
+		}
+	}
+
+	// Only on these tiles
+	SpawnFinder(GridMap map, Random random, List<Point> tiles) {
+		this.map = map;
+		this.random = random;
+		this.isOnTiles = true;
+		for(Point tile: tiles) {
+			this.places.add(new Point2D.Double((tile.x + 0.5) * map.getTileSize(), (tile.y + 0.5) * map.getTileSize()));
 		}
 	}
 
@@ -52,6 +67,9 @@ class SpawnFinder {
 
 	private boolean isFree(Point2D place) {
 		int size = this.map.getTileSize();
+		if(this.isOnTiles) {
+			return !this.map.isBlocked((int) (place.getX() / size), (int) (place.getY() / size));
+		}
 		return this.map.isFreePlace((int) Math.round(place.getX() / size) - 1, (int) Math.round(place.getY() / size) - 1);
 	}
 

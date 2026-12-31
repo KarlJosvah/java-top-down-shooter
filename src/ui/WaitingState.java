@@ -20,6 +20,7 @@ public class WaitingState extends MenuState {
 	private final String host;
 	private final int port;
 	private final GameState previousState;
+	private Client client = null;
 	private Session session = null;
 	private boolean isMatchEntered = false;
 
@@ -37,8 +38,8 @@ public class WaitingState extends MenuState {
 	public void init(GameStateHandler stateHandler) {
 		super.init(stateHandler);
 		PlayerConfig config = stateHandler.getPlayerConfig();
-		Client client = new Client(this.host, this.port, stateHandler.getMatchConfig().connectionTimeout.get(), config.name.get(), config.getColorValue());
-		this.session = new Session(null, client);
+		this.client = new Client(this.host, this.port, stateHandler.getMatchConfig().connectionTimeout.get(), config.name.get(), config.getColorValue());
+		this.session = new Session(null, this.client);
 	}
 
 	@Override
@@ -76,7 +77,7 @@ public class WaitingState extends MenuState {
 			case JOINED:
 				return "You are in. Waiting for the host to start.";
 			case REFUSED:
-				return WaitingState.getRefusalText(this.session.getClient().getRefusal());
+				return WaitingState.getRefusalText(this.client.getRefusal());
 			case FAILED:
 				return "The server does not answer.";
 			default:
@@ -86,15 +87,14 @@ public class WaitingState extends MenuState {
 
 	// Under the status, can be empty
 	private String getDetailText() {
-		Client client = this.session.getClient();
-		if(client.getState() == Client.State.FAILED) {
+		if(this.client.getState() == Client.State.FAILED) {
 			return "Is it still open? Is the address right? Does the firewall of the host allow Java?";
 		}
-		if(client.getState() == Client.State.REFUSED && client.getRefusal().getReason() == JoinRefused.Reason.SERVER_FULL) {
+		if(this.client.getState() == Client.State.REFUSED && this.client.getRefusal().getReason() == JoinRefused.Reason.SERVER_FULL) {
 			return "Try again when a player has left.";
 		}
-		PlayerInfo own = client.getPlayer(client.getPlayerId());
-		if(client.getState() == Client.State.JOINED && own != null && !own.getName().equals(this.stateHandler.getPlayerConfig().name.get().trim())) {
+		PlayerInfo own = this.client.getPlayer(this.client.getPlayerId());
+		if(this.client.getState() == Client.State.JOINED && own != null && !own.getName().equals(this.stateHandler.getPlayerConfig().name.get().trim())) {
 			return "Your name is already used here: you are " + own.getName() + ".";
 		}
 		return "";
