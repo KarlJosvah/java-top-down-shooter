@@ -11,6 +11,7 @@ import game.GroundGun;
 import game.GroundAmmo;
 import game.GroundItem;
 import game.GroundPickup;
+import game.GroundEffect;
 import game.GroundAccessory;
 
 import config.GunType;
@@ -21,6 +22,7 @@ class GroundItemList extends Message {
 	private static final int AMMO = 1;
 	private static final int PICKUP = 2;
 	private static final int ACCESSORY = 3;
+	private static final int EFFECT = 4;
 
 	private final List<GroundItem> items;
 
@@ -50,6 +52,9 @@ class GroundItemList extends Message {
 			} else if(item instanceof GroundAccessory) {
 				output.writeByte(GroundItemList.ACCESSORY);
 				output.writeByte(((GroundAccessory) item).type.ordinal());
+			} else if(item instanceof GroundEffect) {
+				output.writeByte(GroundItemList.EFFECT);
+				output.writeByte(((GroundEffect) item).type.ordinal());
 			} else {
 				List<GunType> types = ((GroundAmmo) item).types;
 				output.writeByte(GroundItemList.AMMO);
@@ -82,6 +87,8 @@ class GroundItemList extends Message {
 				items.add(new GroundPickup(id, Protocol.readPickupType(input), x, y));
 			} else if(kind == GroundItemList.ACCESSORY) {
 				items.add(new GroundAccessory(id, Protocol.readAccessoryType(input), x, y));
+			} else if(kind == GroundItemList.EFFECT) {
+				items.add(new GroundEffect(id, Protocol.readEffectType(input), x, y));
 			} else {
 				throw new IOException("unknown item " + kind);
 			}

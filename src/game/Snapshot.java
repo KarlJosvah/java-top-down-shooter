@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 
+import config.EffectType;
+
 // The match at one tick of the host, for one player
 public class Snapshot {
 	public static class Position {
@@ -14,20 +16,23 @@ public class Snapshot {
 		public final boolean isImmune;
 		public final boolean isUnbreakable;
 		public final int spawnNumber;
+		// The effect to draw around the player, or null
+		public final EffectType shownEffect;
 
 		// Without a respawn
 		public Position(double x, double y, double angle) {
-			this(x, y, angle, false, false, 0);
+			this(x, y, angle, false, false, 0, null);
 		}
 
 		// spawnNumber: see LifeState
-		public Position(double x, double y, double angle, boolean isImmune, boolean isUnbreakable, int spawnNumber) {
+		public Position(double x, double y, double angle, boolean isImmune, boolean isUnbreakable, int spawnNumber, EffectType shownEffect) {
 			this.x = x;
 			this.y = y;
 			this.angle = angle;
 			this.isImmune = isImmune;
 			this.isUnbreakable = isUnbreakable;
 			this.spawnNumber = spawnNumber;
+			this.shownEffect = shownEffect;
 		}
 
 		// progress: 0 for this position, 1 for the other one
@@ -38,7 +43,7 @@ public class Snapshot {
 			}
 			// By the shortest way around
 			double turn = Math.IEEEremainder(other.angle - this.angle, Math.PI * 2);
-			return new Position(this.x + (other.x - this.x) * progress, this.y + (other.y - this.y) * progress, this.angle + turn * progress, this.isImmune, this.isUnbreakable, this.spawnNumber);
+			return new Position(this.x + (other.x - this.x) * progress, this.y + (other.y - this.y) * progress, this.angle + turn * progress, this.isImmune, this.isUnbreakable, this.spawnNumber, this.shownEffect);
 		}
 	}
 

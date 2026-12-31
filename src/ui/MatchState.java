@@ -25,6 +25,8 @@ import game.GroundGun;
 import game.GroundAmmo;
 import game.GroundItem;
 import game.GroundPickup;
+import game.GroundEffect;
+import game.EffectsState;
 import game.GroundAccessory;
 import game.GunSlotsState;
 import game.LifeState;
@@ -33,6 +35,7 @@ import game.FieldOfView;
 import game.PlayerInput;
 
 import config.GunType;
+import config.EffectType;
 import config.MatchConfig;
 import config.AccessoryType;
 
@@ -49,6 +52,7 @@ import render.FovRenderer;
 import render.MapRenderer;
 import render.BulletRenderer;
 import render.PickupRenderer;
+import render.EffectRenderer;
 import render.AccessoryRenderer;
 import render.PlayerRenderer;
 
@@ -83,6 +87,10 @@ public class MatchState extends GameState {
 	private static final double SLOT_ACCESSORY_SCALE = 0.4;
 	private static final String SCOPE_HELP_TEXT = " (Ctrl + scroll)";
 	private static final double ZOOM_STEP = 0.1;
+	private static final int EFFECT_SIZE = 38;
+	private static final int EFFECT_GAP = 6;
+	// The time that is left is not exactly the one of the host
+	private static final double EFFECT_MARGIN = 0.5;
 
 	private static final Color HELP_BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
@@ -109,6 +117,7 @@ public class MatchState extends GameState {
 	// To tell what the player found
 	private GunSlotsState lastGuns = null;
 	private GroundGun lastAskedGun = null;
+	private EffectsState lastEffects = null;
 
 	// Size of the last frame
 	private int screenWidth = 0;
@@ -167,6 +176,7 @@ public class MatchState extends GameState {
 		if(this.match.getPlayer() != null) {
 			this.hitFeedback.tick(elapsedSecond, this.match.getPlayer().getLife());
 			this.tellNewAccessories(this.match.getPlayer().getGunSlots());
+			this.tellNewEffects(this.match.getPlayer().getEffects());
 		}
 		this.isDodgeAsked = false;
 		this.isReloadAsked = false;
@@ -202,6 +212,16 @@ public class MatchState extends GameState {
 		while((event = this.session.getClient().pollEvent()) != null) {
 			this.notifications.add(MatchState.getText(event));
 		}
+	}
+
+	// Also when the time of one starts again
+	private void tellNewEffects(EffectsState effects) {
+		for(EffectType type: EffectType.values()) {
+			if(this.lastEffects != null && effects.getSecondsLeft(type) > this.lastEffects.getSecondsLeft(type) + MatchState.EFFECT_MARGIN) {
+				this.notifications.add(type.getTitle());
+			}
+		}
+		this.lastEffects = effects;
 	}
 
 	private void tellNewAccessories(GunSlotsState guns) {
@@ -292,7 +312,7 @@ public class MatchState extends GameState {
 		MatchConfig config = this.match.getConfig();
 		MapRenderer.render(worldG, this.match.getMap());
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), null);
-		FieldOfView view = new FieldOfView(this.match.getMap(), config.destructiblesBlockVision.get(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), config.fovAngle.get(), config.fovDistance.get() * player.getMaximumZoom());
+		FieldOfView view = new FieldOfView(this.match.getMap(), config.destructiblesBlockVision.get(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), player.getFovAngle(), config.fovDistance.get() * player.getMaximumZoom());
 		FovRenderer.render(worldG, view, config.darkness.get());
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), view);
 		this.renderSeen(worldG, view, tickProgress);
@@ -322,8 +342,9 @@ public class MatchState extends GameState {
 		this.renderCounters(g, renderWidth);
 		int slotsTop = renderHeight - MatchState.SLOT_BOTTOM - MatchState.SLOT_HEIGHT;
 		this.renderGunSlots(g, player.getGunSlots(), renderWidth / 2 - MatchState.BAR_WIDTH / 2, slotsTop);
-		this.renderLife(g, player.getLife(), renderWidth / 2, slotsTop - MatchState.SLOT_GAP);
-		this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10);
+		this.renderLife(g, player.getLife(), player.getMaximumHp(), renderWidth / 2, slotsTop - MatchState.SLOT_GAP);
+		int effectsHeight = this.renderEffects(g, player.getEffects(), renderWidth / 2, MatchState.HELP_HEIGHT + 10);
+		this.notifications.render(g, renderWidth / 2, MatchState.HELP_HEIGHT + 10 + effectsHeight);
 
 		if(this.hasCursor) {
 			// As wide as where the bullets can go, at this distance
@@ -391,6 +412,8 @@ public class MatchState extends GameState {
 			PickupRenderer.render(g, ((GroundPickup) item).type, item.x, item.y);
 		} else if(item instanceof GroundAccessory) {
 			AccessoryRenderer.render(g, ((GroundAccessory) item).type, item.x, item.y, 1);
+		} else if(item instanceof GroundEffect) {
+			EffectRenderer.render(g, ((GroundEffect) item).type, item.x, item.y);
 		}
 	}
 
@@ -468,10 +491,31 @@ public class MatchState extends GameState {
 		g.setFont(oldFont);
 	}
 
-	// Same width as the gun slots
-	private void renderLife(Graphics2D g, LifeState life, int centerX, int bottom) {
+	// Icons side by side, with the time that is left. Returns the height that they take, 0 without any.
+	private int renderEffects(Graphics2D g, EffectsState effects, int centerX, int top) {
+		List<EffectType> types = new ArrayList<EffectType>();
+		for(EffectType type: EffectType.values()) {
+			if(effects.isActive(type)) {
+				types.add(type);
+			}
+		}
+		int space = MatchState.EFFECT_SIZE + MatchState.EFFECT_GAP;
+		int x = centerX - (types.size() * space - MatchState.EFFECT_GAP) / 2;
+		for(EffectType type: types) {
+			double center = MatchState.EFFECT_SIZE / 2.0;
+			g.setColor(MatchState.SLOT_COLOR);
+			g.fillRect(x, top, MatchState.EFFECT_SIZE, MatchState.EFFECT_SIZE);
+			EffectRenderer.render(g, type, x + center, top + center);
+			EffectRenderer.renderTime(g, x + center, top + center, center - 1, effects.getSecondsLeft(type) / this.match.getConfig().getEffect(type).duration.get());
+			x += space;
+		}
+		return types.isEmpty() ? 0 : space;
+	}
+
+	// Same width as the gun slots. maximumHp: with the bonuses
+	private void renderLife(Graphics2D g, LifeState life, int maximumHp, int centerX, int bottom) {
 		int x = centerX - MatchState.BAR_WIDTH / 2;
-		MatchState.renderBar(g, x, bottom - 12, 12, (double) life.hp / this.match.getConfig().playerHp.get(), Color.WHITE);
+		MatchState.renderBar(g, x, bottom - 12, 12, (double) life.hp / maximumHp, Color.WHITE);
 		if(life.isUnbreakable()) {
 			// The time that is left. The normal shield comes back after it.
 			MatchState.renderBar(g, x, bottom - 20, 5, life.unbreakableLeft / this.match.getConfig().unbreakableShieldDuration.get(), MatchState.UNBREAKABLE_SHIELD_COLOR);

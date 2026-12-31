@@ -19,6 +19,7 @@ import org.junit.Test;
 
 import config.GunType;
 import config.MatchConfig;
+import config.EffectType;
 import config.AccessoryType;
 
 // A host and its players, with a simulated network between them
@@ -658,5 +659,58 @@ public class MatchViewTest {
 			boolean isTaken = this.config.getAccessory(type).isFor(GunType.PISTOL) || this.config.getAccessory(type).isFor(GunType.SMG);
 			assertEquals(MatchViewTest.describe(link.view.getPlayer()), isTaken, MatchViewTest.describe(link.view.getPlayer()).contains(type.toString()));
 		}
+	}
+
+	// The host and the player count the time apart: a small error is possible when a bonus starts or ends, but it is corrected
+	@Test
+	public void bonusesStayTheSameForTheHostOnABadNetwork() {
+		Link link = new Link(1);
+		link.minDelay = 2;
+		link.maxDelay = 8;
+		link.loss = 0.2;
+		this.playStill(50);
+		for(int i = 0; i < 3000; i++) {
+			if(i % 700 == 100) {
+				this.match.getGroundItems().addEffect(EffectType.SPEED, link.getHostPlayer().getX(), link.getHostPlayer().getY());
+			}
+			this.tickHost();
+			double oldX = link.view.getPlayer().getX();
+			double oldY = link.view.getPlayer().getY();
+			boolean isDodging = link.view.getPlayer().getState().dodgeTimeLeft > 0;
+			PlayerInput random = link.randomInput();
+			link.play(new PlayerInput(random.getDirectionX(), random.getDirectionY(), random.getAimAngle(), false));
+			// No visible jump: 3.9 pixels is a normal move with the bonus
+			double moved = Math.hypot(link.view.getPlayer().getX() - oldX, link.view.getPlayer().getY() - oldY);
+			assertTrue(i + ": " + moved, isDodging || moved < 3.9 + 20);
+		}
+		this.playStill(1200);
+		assertEquals(0, link.getError(), MatchViewTest.DELTA);
+		for(EffectType type: EffectType.values()) {
+			assertEquals(link.getHostPlayer().getEffects().getSecondsLeft(type), link.view.getPlayer().getEffects().getSecondsLeft(type), 0);
+		}
+	}
+
+	// Else a bonus would be kept forever by a modified game
+	@Test
+	public void playerWhoSendsNothingDoesNotKeepItsBonus() {
+		Link link = new Link(1);
+		this.playStill(50);
+		this.match.getGroundItems().addEffect(EffectType.INVULNERABILITY, link.getHostPlayer().getX(), link.getHostPlayer().getY());
+		this.playStill(1);
+		assertTrue(link.getHostPlayer().getEffects().isActive(EffectType.INVULNERABILITY));
+		for(int i = 0; i < 400; i++) {
+			this.tickHost();
+		}
+		assertTrue(!link.getHostPlayer().getEffects().isActive(EffectType.INVULNERABILITY));
+	}
+
+	@Test
+	public void fastBulletsStopAtTheSamePlaceForEveryone() {
+		Shot shot = new Shot(1, 5, 10, GunType.SMG, 800, 600, 1, 5, true, true);
+		Bullet fast = new Bullet(shot, 0, this.config, this.match.getMap());
+		Bullet normal = new Bullet(new Shot(1, 5, 10, GunType.SMG, 800, 600, 1, 5), 0, this.config, this.match.getMap());
+		assertEquals(normal.getSpeed() * 1.5, fast.getSpeed(), MatchViewTest.DELTA);
+		assertEquals(normal.getAngle(), fast.getAngle(), 0);
+		assertEquals(normal.getDistanceAt(10000), fast.getDistanceAt(10000), 0);
 	}
 }

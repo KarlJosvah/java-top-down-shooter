@@ -16,8 +16,16 @@ public class Shot {
 	public final double angle;
 	// In degrees, with the recoil
 	public final double spread;
+	// With these bonuses of the shooter, also if they end during the flight
+	public final boolean isPowerful;
+	public final boolean isFast;
 
+	// Without bonuses
 	public Shot(int shooterId, int inputNumber, int tick, GunType gun, double x, double y, double angle, double spread) {
+		this(shooterId, inputNumber, tick, gun, x, y, angle, spread, false, false);
+	}
+
+	public Shot(int shooterId, int inputNumber, int tick, GunType gun, double x, double y, double angle, double spread, boolean isPowerful, boolean isFast) {
 		this.shooterId = shooterId;
 		this.inputNumber = inputNumber;
 		this.tick = tick;
@@ -27,5 +35,7 @@ public class Shot {
 		this.angle = angle;
 		// As it is sent: everyone must calculate the same bullets
 		this.spread = (float) spread;
+		this.isPowerful = isPowerful;
+		this.isFast = isFast;
 	}
 }

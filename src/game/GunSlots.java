@@ -36,8 +36,8 @@ class GunSlots {
 
 // ======================================================================================================================================================
 
-	// Returns true if the selected gun shoots
-	boolean tick(double elapsedSecond, PlayerInput input) {
+	// Returns true if the selected gun shoots. canShoot: false to only do the rest
+	boolean tick(double elapsedSecond, PlayerInput input, boolean canShoot) {
 		this.switchLeft = Timer.countDown(this.switchLeft, elapsedSecond);
 		this.droppedGun = null;
 		if(input.isDropping()) {
@@ -55,7 +55,7 @@ class GunSlots {
 				continue;
 			}
 			if(i == this.selected) {
-				isShooting = this.guns[i].tick(elapsedSecond, input.isFiring() && this.switchLeft == 0, input.isReloading());
+				isShooting = this.guns[i].tick(elapsedSecond, input.isFiring() && canShoot && this.switchLeft == 0, input.isReloading());
 			} else {
 				this.guns[i].rest(elapsedSecond);
 			}

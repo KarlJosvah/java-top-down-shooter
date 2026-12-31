@@ -17,6 +17,7 @@ public class Bullet {
 	private final double directionX;
 	private final double directionY;
 	private final double speed;
+	private final int damage;
 
 	private double distance = 0;
 	private double oldDistance = 0;
@@ -34,7 +35,8 @@ public class Bullet {
 		this.directionX = Math.cos(this.angle);
 		this.directionY = Math.sin(this.angle);
 		double range = this.gun.range.get();
-		this.speed = this.gun.bulletSpeed.get();
+		this.speed = this.gun.bulletSpeed.get() * (shot.isFast ? 1 + config.bulletSpeed.strength.get() / 100 : 1);
+		this.damage = (int) Math.round(this.gun.damage.get() * (shot.isPowerful ? 1 + config.powerUp.strength.get() / 100 : 1));
 		double wallDistance = map.getWallDistance(shot.x, shot.y, this.directionX, this.directionY, range);
 		this.isStoppedByObject = wallDistance < range;
 		this.maxDistance = Math.min(wallDistance, range);
@@ -125,6 +127,10 @@ public class Bullet {
 
 	GunSettings getGun() {
 		return this.gun;
+	}
+
+	int getDamage() {
+		return this.damage;
 	}
 
 	Shot getShot() {

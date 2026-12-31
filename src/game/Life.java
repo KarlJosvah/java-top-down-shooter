@@ -51,15 +51,32 @@ class Life {
 		return hp == 0;
 	}
 
-	// Returns false if the player does not need it
-	boolean use(PickupType type) {
+	// Does nothing for a dead player. maximum: with the bonuses
+	void heal(int nbHp, int maximum) {
+		if(!this.state.isDead()) {
+			this.setHp(Math.max(this.state.hp, Math.min(maximum, this.state.hp + nbHp)));
+		}
+	}
+
+	// When the maximum becomes smaller
+	void limitHp(int maximum) {
+		this.setHp(Math.min(maximum, this.state.hp));
+	}
+
+	private void setHp(int hp) {
+		LifeState old = this.state;
+		this.state = new LifeState(hp, old.shield, old.respawnLeft, old.immunityLeft, old.unbreakableLeft, old.spawnNumber, old.hitNumber, old.hitAngle);
+	}
+
+	// Returns false if the player does not need it. maximumHp: with the bonuses
+	boolean use(PickupType type, int maximumHp) {
 		LifeState old = this.state;
 		int hp = old.hp;
 		int shield = old.shield;
 		double unbreakableLeft = old.unbreakableLeft;
 		switch(type) {
 			case HEAL:
-				hp = Math.min(this.config.playerHp.get(), old.hp + this.config.healAmount.get());
+				hp = Math.min(maximumHp, old.hp + this.config.healAmount.get());
 				break;
 			case SHIELD:
 				shield = this.config.maximumShield.get();

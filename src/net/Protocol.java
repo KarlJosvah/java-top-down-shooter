@@ -12,13 +12,14 @@ import java.util.EnumSet;
 import game.PickupType;
 
 import config.GunType;
+import config.EffectType;
 import config.AccessoryType;
 
 // Messages as bytes: the type on one byte, then the content.
 // On TCP, their length comes first, on 4 bytes.
 public class Protocol {
 	// To increase at each change of the messages. Only players with the same version can play together.
-	public static final int VERSION = 18;
+	public static final int VERSION = 19;
 
 	// "LANS": tells that the other side is this game, and not another program
 	static final int MARK = 0x4C414E53;
@@ -102,6 +103,14 @@ public class Protocol {
 			}
 		}
 		return result;
+	}
+
+	static EffectType readEffectType(DataInputStream input) throws IOException {
+		int number = input.readUnsignedByte();
+		if(number >= EffectType.values().length) {
+			throw new IOException("unknown effect " + number);
+		}
+		return EffectType.values()[number];
 	}
 
 	static PickupType readPickupType(DataInputStream input) throws IOException {

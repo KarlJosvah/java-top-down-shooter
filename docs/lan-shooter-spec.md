@@ -262,11 +262,18 @@ All are temporary and come in two types:
 | Bullet speed (increased by a set percentage) | |
 | Invulnerability (see below) | |
 
+**Bonus rules:**
+- Speed only changes the walk, not the dodge.
+- The health boost also gives its HP at once.
+- Power up and bullet speed count for the bullets shot while they are active, even if they end during the flight. Power up also damages the destructibles more.
+- An instant bonus is always taken by the closest player, even if it is already active or useless at that moment.
+- The host counts the time, so a player who sends nothing does not keep a bonus longer.
+
 **Stacking:** getting an effect that is already active refreshes its duration without adding strength.
 
 **Health boost ending:** the maximum HP returns to normal, and any HP above it is lost.
 
-**Invulnerability:** for a short, set time, affected players cannot take damage, but also cannot use guns or throwables (including thrown bonuses / maluses).
+**Invulnerability:** for a short, set time, affected players cannot take damage, but also cannot use guns or throwables (including thrown bonuses / maluses). Hits do not push them either. They can still reload, switch and pick up guns.
 
 ## 7. Visual Design
 
@@ -364,13 +371,13 @@ The **host's config governs the match** and is sent to players when they join. O
 | `switching` | Gun switch cooldown (0.3 s), pickup distance (60 pixels) |
 | `accessories` (per accessory) | Strength, compatible gun categories, drop weight |
 | `ammo` | Categories per batch (2–3), auto-collect distance (40 pixels) |
-| `drops` | Items per destructible (1–2), weight for every item type and variant (the guns and accessories have theirs in their own sections), dropped-item lifetime, heal amount (40 HP), unbreakable shield duration (5 s), collect distance of heals, shields and accessories (40 pixels) |
+| `drops` | Items per destructible (1–2), weight for every item type and variant (the guns, accessories and bonuses have theirs in their own sections), dropped-item lifetime, heal amount (40 HP), unbreakable shield duration (5 s), collect distance of heals, shields, bonuses and accessories (40 pixels) |
 | `death` | Drop guns (on), include accessories (off), ammo percentage (50%), bonus / malus count (1–6, default 1), drop throwables (off), recent hit window that makes a menu respawn count as a death (5 s) |
 | `inventory` | Starting gun (pistol), gun slots (2), throwable slots (2), total throwables (5), bonus / malus slots (6) |
 | `throwables` (per item) | Damage, blast radius, throw range, flight speed, fuse or lifetime, flash duration, tone pitch and length |
 | `mine` | Trigger distance, arming delay, lifetime |
 | `ricochet` | Bounce count, reflected aim line length, trigger distance, arming delay |
-| `effects` (per bonus / malus) | Strength, duration, area radius and duration, stacking rule, cleared on death (on), on-player visual (on, except 360° FOV) |
+| `effects` (per bonus / malus) | Strength, duration, area radius and duration, cleared on death (on), on-player visual (on, except 360° FOV), drop weight of the instant ones |
 | `network` | Port, tick rate, smoothing delay (how late the other players are shown, for smooth movement), connection timeout, only this computer (off, to test with several windows) |
 
 ### 9.2 Player preferences (each player's own file)

@@ -1,6 +1,7 @@
 package game;
 
 import config.GunType;
+import config.EffectType;
 import config.GunSettings;
 import config.AccessoryType;
 
@@ -16,6 +17,11 @@ public class Player {
 	private final GunSlots guns;
 	private final Life life;
 	private final Push push;
+	private final Effects effects;
+	// Part of a HP that the regeneration has already given
+	private double regenerated = 0;
+	// Only for a player that the host moves: its other effects are not known here
+	private EffectType shownEffect = null;
 
 	private double x;
 	private double y;
@@ -24,7 +30,7 @@ public class Player {
 	private double angle = 0;
 
 	// collisionSize: diameter in pixels, speed: pixels per second
-	Player(double x, double y, double collisionSize, double speed, Dodge dodge, GunSlots guns, Life life, Push push) {
+	Player(double x, double y, double collisionSize, double speed, Dodge dodge, GunSlots guns, Life life, Push push, Effects effects) {
 		this.x = x;
 		this.y = y;
 		this.oldX = x;
@@ -35,6 +41,7 @@ public class Player {
 		this.guns = guns;
 		this.life = life;
 		this.push = push;
+		this.effects = effects;
 	}
 
 // ======================================================================================================================================================
@@ -47,12 +54,12 @@ public class Player {
 			return false;
 		}
 		this.tick(elapsedSecond, input.getDirectionX(), input.getDirectionY(), input.getAimAngle(), input.isDodging(), map);
-		return this.guns.tick(elapsedSecond, input);
+		return this.guns.tick(elapsedSecond, input, !this.effects.isActive(EffectType.INVULNERABILITY));
 	}
 
 	// Called when tick returns true
 	Shot createShot(int id, int inputNumber, int hostTick) {
-		return new Shot(id, inputNumber, hostTick, this.guns.getSelected().getSettings().type, this.x, this.y, this.angle, this.guns.getSelected().getLastSpread());
+		return new Shot(id, inputNumber, hostTick, this.guns.getSelected().getSettings().type, this.x, this.y, this.angle, this.guns.getSelected().getLastSpread(), this.effects.isActive(EffectType.POWER_UP), this.effects.isActive(EffectType.BULLET_SPEED));
 	}
 
 	// directionX and directionY: -1, 0 or 1. Diagonals are not faster.
@@ -74,7 +81,7 @@ public class Player {
 		double dodgeDistance = this.dodge.getSpeed() * dodgeSecond;
 		this.move(this.dodge.getDirectionX() * dodgeDistance, this.dodge.getDirectionY() * dodgeDistance, map);
 		if(isMoving) {
-			double distance = this.speed * (elapsedSecond - dodgeSecond);
+			double distance = this.speed * this.effects.getFactor(EffectType.SPEED) * (elapsedSecond - dodgeSecond);
 			this.move(directionX / length * distance, directionY / length * distance, map);
 		}
 
@@ -139,7 +146,7 @@ public class Player {
 // ======================================================================================================================================================
 
 	PlayerState getState() {
-		return this.dodge.createState(this.x, this.y, this.guns.getState(), this.life.getState(), this.push);
+		return this.dodge.createState(this.x, this.y, this.guns.getState(), this.life.getState(), this.push, this.effects.getState());
 	}
 
 	void setState(PlayerState state) {
@@ -149,9 +156,16 @@ public class Player {
 		this.guns.setState(state.guns);
 		this.life.setState(state.life);
 		this.push.set(state.pushX, state.pushY);
+		this.effects.setState(state.effects);
 	}
 
-	// Only the host calls the eight next ones
+	// The host does it at each of its ticks, even without an input: a player who sends nothing does not keep them longer.
+	// The own player does it after each input, to guess the same time.
+	void tickEffects() {
+		this.effects.tick();
+	}
+
+	// Only the host calls the nine next ones
 	// See GunSlots
 	GunState pickUp(GunState found) {
 		return this.guns.pickUp(found);
@@ -174,28 +188,50 @@ public class Player {
 
 	// See Life
 	boolean use(PickupType type) {
-		return this.life.use(type);
+		return this.life.use(type, this.effects.getMaximumHp());
 	}
 
-	// Returns true when the player must respawn
+	// Returns false for a dead player
+	boolean start(EffectType type) {
+		if(this.life.getState().isDead()) {
+			return false;
+		}
+		int oldMaximum = this.effects.getMaximumHp();
+		this.effects.start(type);
+		// The HP of the health boost, but not again if it was already active
+		this.life.heal(this.effects.getMaximumHp() - oldMaximum, this.effects.getMaximumHp());
+		return true;
+	}
+
+	// Also the effects. Returns true when the player must respawn
 	boolean tickLife(double elapsedSecond) {
+		this.regenerated = this.effects.isActive(EffectType.REGENERATION) ? this.regenerated + this.effects.getStrength(EffectType.REGENERATION) * elapsedSecond : 0;
+		int nbHp = (int) (this.regenerated + Player.EPSILON);
+		this.regenerated -= nbHp;
+		this.life.heal(nbHp, this.effects.getMaximumHp());
+		this.tickEffects();
+		this.life.limitHp(this.effects.getMaximumHp());
 		return this.life.tick(elapsedSecond);
 	}
 
 	// Returns true if the player dies from it. knockback: in pixels, bulletAngle: where the bullet was going
 	boolean takeHit(int damage, double knockback, double bulletAngle) {
-		if(this.dodge.isProtecting() || !this.life.canBeHurt()) {
+		if(this.dodge.isProtecting() || this.effects.isActive(EffectType.INVULNERABILITY) || !this.life.canBeHurt()) {
 			return false;
 		}
 		this.push.add(bulletAngle, knockback);
-		return this.life.takeDamage(damage, Math.IEEEremainder(bulletAngle + Math.PI, Math.PI * 2));
+		boolean isKilled = this.life.takeDamage(damage, Math.IEEEremainder(bulletAngle + Math.PI, Math.PI * 2));
+		if(isKilled) {
+			this.effects.clearForDeath();
+		}
+		return isKilled;
 	}
 
 	// Like a new player, somewhere else
 	void respawn(double newX, double newY) {
 		this.life.spawn();
 		double[] cooldowns = new double[this.getState().getDodgeCooldowns().length];
-		this.setState(new PlayerState(newX, newY, 0, 0, 0, cooldowns, this.guns.createNewState(), this.life.getState(), 0, 0));
+		this.setState(new PlayerState(newX, newY, 0, 0, 0, cooldowns, this.guns.createNewState(), this.life.getState(), 0, 0, this.effects.getState()));
 		this.setOldPosition(newX, newY);
 	}
 
@@ -208,6 +244,7 @@ public class Player {
 		this.angle = position.angle;
 		// Its HP are not known here
 		this.life.setState(new LifeState(1, 0, 0, position.isImmune ? 1 : 0, position.isUnbreakable ? 1 : 0, position.spawnNumber, 0, 0));
+		this.shownEffect = position.shownEffect;
 	}
 
 	// Where the drawing starts from
@@ -266,6 +303,30 @@ public class Player {
 	// In degrees, if it shoots now
 	public double getSpread() {
 		return this.guns.getSelected() == null ? 0 : this.guns.getSelected().getSpread();
+	}
+
+	public EffectsState getEffects() {
+		return this.effects.getState();
+	}
+
+	// The one to draw around the player, or null: see Effects
+	public EffectType getShownEffect() {
+		return this.shownEffect != null ? this.shownEffect : this.effects.getLastShown(this.life.getState());
+	}
+
+	// After a spawn, or with the bonus
+	public boolean isShownInvulnerable() {
+		return this.life.getState().isImmune() || this.effects.isShown(EffectType.INVULNERABILITY);
+	}
+
+	// With the bonuses
+	public int getMaximumHp() {
+		return this.effects.getMaximumHp();
+	}
+
+	// In degrees, 360 to see all around
+	public double getFovAngle() {
+		return this.effects.getFovAngle();
 	}
 
 	public LifeState getLife() {

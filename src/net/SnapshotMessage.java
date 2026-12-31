@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
 import config.GunType;
+import config.EffectType;
 
 import game.Hit;
 import game.Shot;
@@ -18,9 +19,14 @@ import game.GunSlotsState;
 import game.Snapshot;
 import game.LifeState;
 import game.PlayerState;
+import game.EffectsState;
 
 // Sent by the host many times per second, on UDP. A lost one does not matter: the next one replaces it.
 class SnapshotMessage extends Message {
+	// With the number of the gun of a shot
+	private static final int POWERFUL_BIT = 64;
+	private static final int FAST_BIT = 128;
+
 	private final Snapshot snapshot;
 
 	SnapshotMessage(Snapshot snapshot) {
@@ -63,6 +69,7 @@ class SnapshotMessage extends Message {
 		output.writeFloat((float) own.life.hitAngle);
 		output.writeDouble(own.pushX);
 		output.writeDouble(own.pushY);
+		SnapshotMessage.writeEffects(output, own.effects);
 
 		output.writeByte(this.snapshot.getOthers().size());
 		for(Map.Entry<Integer, Snapshot.Position> entry: this.snapshot.getOthers().entrySet()) {
@@ -72,6 +79,8 @@ class SnapshotMessage extends Message {
 			output.writeFloat((float) entry.getValue().angle);
 			// The end of the spawn number is enough to see that it changes
 			output.writeByte((entry.getValue().spawnNumber & 63) << 2 | (entry.getValue().isUnbreakable ? 2 : 0) | (entry.getValue().isImmune ? 1 : 0));
+			// 0 for none
+			output.writeByte(entry.getValue().shownEffect == null ? 0 : entry.getValue().shownEffect.ordinal() + 1);
 		}
 
 		output.writeByte(this.snapshot.getShots().size());
@@ -80,7 +89,7 @@ class SnapshotMessage extends Message {
 			output.writeInt(shot.inputNumber);
 			// Its age, smaller to send
 			output.writeShort(Math.min(65535, this.snapshot.getTick() - shot.tick));
-			output.writeByte(shot.gun.ordinal());
+			output.writeByte(shot.gun.ordinal() | (shot.isPowerful ? SnapshotMessage.POWERFUL_BIT : 0) | (shot.isFast ? SnapshotMessage.FAST_BIT : 0));
 			output.writeFloat((float) shot.x);
 			output.writeFloat((float) shot.y);
 			output.writeFloat((float) shot.angle);
@@ -94,6 +103,32 @@ class SnapshotMessage extends Message {
 			output.writeByte(this.snapshot.getTick() - hit.tick);
 			output.writeFloat((float) hit.distance);
 		}
+	}
+
+	// Only the active ones, after one bit for each type
+	private static void writeEffects(DataOutputStream output, EffectsState effects) throws IOException {
+		int bits = 0;
+		for(EffectType type: EffectType.values()) {
+			bits |= effects.isActive(type) ? 1 << type.ordinal() : 0;
+		}
+		output.writeShort(bits);
+		for(EffectType type: EffectType.values()) {
+			if(effects.isActive(type)) {
+				output.writeShort(effects.getTicksLeft(type));
+			}
+		}
+	}
+
+	private static EffectsState readEffects(DataInputStream input) throws IOException {
+		int bits = input.readUnsignedShort();
+		int[] ticksLeft = new int[EffectType.values().length];
+		if(bits >> ticksLeft.length != 0) {
+			throw new IOException("unknown effects " + bits);
+		}
+		for(int i = 0; i < ticksLeft.length; i++) {
+			ticksLeft[i] = (bits & 1 << i) != 0 ? input.readUnsignedShort() : 0;
+		}
+		return new EffectsState(ticksLeft);
 	}
 
 	private static void writeGuns(DataOutputStream output, GunSlotsState guns) throws IOException {
@@ -147,6 +182,7 @@ class SnapshotMessage extends Message {
 		LifeState life = new LifeState(input.readInt(), input.readInt(), Protocol.checkFinite(input.readFloat()), Protocol.checkFinite(input.readFloat()), Protocol.checkFinite(input.readFloat()), input.readInt(), input.readInt(), Protocol.checkFinite(input.readFloat()));
 		double pushX = Protocol.checkFinite(input.readDouble());
 		double pushY = Protocol.checkFinite(input.readDouble());
+		EffectsState effects = SnapshotMessage.readEffects(input);
 
 		int nbOthers = input.readUnsignedByte();
 		Map<Integer, Snapshot.Position> others = new LinkedHashMap<Integer, Snapshot.Position>();
@@ -156,9 +192,13 @@ class SnapshotMessage extends Message {
 			double y = Protocol.checkFinite(input.readFloat());
 			double angle = Protocol.checkFinite(input.readFloat());
 			int spawn = input.readUnsignedByte();
-			others.put(id, new Snapshot.Position(x, y, angle, (spawn & 1) != 0, (spawn & 2) != 0, spawn >> 2));
+			int effect = input.readUnsignedByte();
+			if(effect > EffectType.values().length) {
+				throw new IOException("unknown effect " + effect);
+			}
+			others.put(id, new Snapshot.Position(x, y, angle, (spawn & 1) != 0, (spawn & 2) != 0, spawn >> 2, effect == 0 ? null : EffectType.values()[effect - 1]));
 		}
-		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, guns, life, pushX, pushY), others, SnapshotMessage.readShots(input, tick), SnapshotMessage.readHits(input, tick)));
+		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, guns, life, pushX, pushY, effects), others, SnapshotMessage.readShots(input, tick), SnapshotMessage.readHits(input, tick)));
 	}
 
 	private static List<Shot> readShots(DataInputStream input, int tick) throws IOException {
@@ -168,11 +208,15 @@ class SnapshotMessage extends Message {
 			int shooterId = input.readUnsignedShort();
 			int inputNumber = input.readInt();
 			int age = input.readUnsignedShort();
-			GunType gun = Protocol.readGunType(input);
+			int bits = input.readUnsignedByte();
+			int gun = bits & ~(SnapshotMessage.POWERFUL_BIT | SnapshotMessage.FAST_BIT);
+			if(gun >= GunType.values().length) {
+				throw new IOException("unknown gun " + gun);
+			}
 			double x = Protocol.checkFinite(input.readFloat());
 			double y = Protocol.checkFinite(input.readFloat());
 			double angle = Protocol.checkFinite(input.readFloat());
-			result.add(new Shot(shooterId, inputNumber, tick - age, gun, x, y, angle, Protocol.checkFinite(input.readFloat())));
+			result.add(new Shot(shooterId, inputNumber, tick - age, GunType.values()[gun], x, y, angle, Protocol.checkFinite(input.readFloat()), (bits & SnapshotMessage.POWERFUL_BIT) != 0, (bits & SnapshotMessage.FAST_BIT) != 0));
 		}
 		return result;
 	}

@@ -119,12 +119,14 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [x] Pickup prompt `F {gun_name}` next to the player, with a vertical list and RMB cycling for several guns
 - [x] Have the host also send the nearby guns outside the field of view, for this prompt
 - [x] Ammo batches and automatic collection, leaving the categories that do not match
-- [ ] Item visuals for guns, ammo, heal, shield and accessories
+- [x] Item visuals for guns, ammo, heal, shield and accessories
 - [x] Heal and both shield pickups
-- [ ] Accessories: aiming line, reload, bigger magazine, stability, scope zoom (Ctrl + scroll)
-- [ ] Accessory compatibility per gun category, from the config
-- [ ] When replacing a gun, carry over compatible accessories and drop incompatible ones
+- [x] Accessories: aiming line, reload, bigger magazine, stability
+- [x] Scopes: several levels, zoom with Ctrl + scroll
+- [x] Accessory compatibility per gun category, from the config
+- [x] When replacing a gun, carry over compatible accessories and drop incompatible ones
 - [x] Death drops: guns and a configured percentage of ammo
+- [x] Accessories in the death drops, only if enabled
 
 **Done when:** players can loot, swap and upgrade guns, and all clients see the same items.
 
@@ -136,19 +138,23 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 - [ ] Select with G, middle mouse or 1–6; throw with left mouse
 - [ ] Red throw line, maximum range per item, landing circle with wave animation
 - [ ] Ricochet: aim line with one fading reflection, bounce limit, proximity trigger and arming delay
-- [ ] Add throwables and bonuses / maluses to the drop tables
+- [x] Add the instant bonuses to the drop tables
+- [ ] Add the throwables, the maluses and the throwable bonuses to the drop tables
 - [ ] Visuals: diamonds, icons (circled for throwable bonuses / maluses), balls in flight and area circles
 - [ ] Grenade, flashbang with tone, ricochet projectile, proximity mine
-- [ ] One shared system for timed effects
-- [ ] Instant and throwable bonuses and maluses, with areas of effect
-- [ ] Bullet speed bonus (percentage from config, pink double up-arrow)
-- [ ] Invulnerability: no damage, no guns or throwing, white hexagon, translucent player with white outline
+- [x] One shared system for timed effects
+- [x] Instant bonuses
+- [ ] Maluses, and throwable bonuses and maluses with areas of effect
+- [x] Bullet speed bonus (percentage from config, pink double up-arrow)
+- [x] Invulnerability: no damage, no guns, white hexagon, translucent player with white outline
+- [ ] No throwing during the invulnerability
 - [ ] Six inventory slots (keys 1–6)
 - [ ] Full-slot rule: items stay on the map
 - [ ] Add the configured number of random bonuses / maluses to death drops
-- [ ] Effect rules: refresh duration on repeat, expiry (including HP capped when Health boost ends) and clearing on death
-- [ ] Player outlines (most recent effect wins) and self-damage
-- [ ] Per-effect config option for the on-player visual (off by default for 360° FOV)
+- [x] Effect rules: refresh duration on repeat, expiry (including HP capped when Health boost ends) and clearing on death
+- [x] Player outlines (most recent effect wins)
+- [ ] Self-damage
+- [x] Per-effect config option for the on-player visual (off by default for 360° FOV)
 
 **Done when:** every item in the spec works and expires correctly for all players.
 

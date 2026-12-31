@@ -55,7 +55,7 @@ public class Match {
 	}
 
 	static Player createPlayer(MatchConfig config, double x, double y) {
-		return new Player(x, y, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config), new GunSlots(config), new Life(config), new Push(config));
+		return new Player(x, y, config.collisionSize.get(), config.movementSpeed.get(), new Dodge(config), new GunSlots(config), new Life(config), new Push(config), new Effects(config));
 	}
 
 // ======================================================================================================================================================
@@ -150,12 +150,12 @@ public class Match {
 		GridMap.Ray obstacle = this.config.destructiblesBlockBullets.get() ? bullet.findDestructible(this.map) : null;
 		if(obstacle != null && bullet.getDistance(0) + obstacle.distance < hitDistance) {
 			this.stop(bullet, bullet.getDistance(0) + obstacle.distance);
-			if(this.destructibles.damage(obstacle.tileX, obstacle.tileY, bullet.getGun().damage.get())) {
+			if(this.destructibles.damage(obstacle.tileX, obstacle.tileY, bullet.getDamage())) {
 				this.groundItems.addDrops((obstacle.tileX + 0.5) * this.map.getTileSize(), (obstacle.tileY + 0.5) * this.map.getTileSize());
 			}
 		} else if(hitDistance < Double.POSITIVE_INFINITY) {
 			this.stop(bullet, hitDistance);
-			this.hit(targetId, shot.shooterId, bullet.getGun().damage.get(), Match.getKnockback(bullet.getGun(), hitDistance), bullet.getAngle());
+			this.hit(targetId, shot.shooterId, bullet.getDamage(), Match.getKnockback(bullet.getGun(), hitDistance), bullet.getAngle());
 		}
 	}
 
@@ -207,7 +207,7 @@ public class Match {
 			Player other = entry.getValue();
 			LifeState life = other.getLife();
 			if(entry.getKey() != id && !life.isDead() && sight.sees(other)) {
-				others.put(entry.getKey(), new Snapshot.Position(other.getX(), other.getY(), other.getAngle(), life.isImmune(), life.isUnbreakable(), life.spawnNumber));
+				others.put(entry.getKey(), new Snapshot.Position(other.getX(), other.getY(), other.getAngle(), other.isShownInvulnerable(), life.isUnbreakable(), life.spawnNumber, other.getShownEffect()));
 			}
 		}
 		List<Shot> shots = new ArrayList<Shot>();

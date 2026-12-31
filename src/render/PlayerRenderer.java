@@ -35,13 +35,17 @@ public class PlayerRenderer {
 		return PlayerRenderer.POINT_X * player.getRadius();
 	}
 
-	// Translucent while it cannot be hurt after a spawn, with a blue outline for an unbreakable shield
+	// Translucent while it cannot be hurt, with an outline for the last effect, or a blue one for an unbreakable shield
 	public static void render(Graphics2D g, Player player, Color color, double tickProgress) {
 		Composite oldComposite = g.getComposite();
-		if(player.getLife().isImmune()) {
+		if(player.isShownInvulnerable()) {
 			g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, PlayerRenderer.IMMUNE_ALPHA));
 		}
-		PlayerRenderer.render(g, player.getX(tickProgress), player.getY(tickProgress), player.getRadius(), player.getAngle(), color, player.getLife().isUnbreakable() ? PickupRenderer.SHIELD_COLOR : null);
+		Color outline = player.getLife().isUnbreakable() ? PickupRenderer.SHIELD_COLOR : null;
+		if(player.getShownEffect() != null) {
+			outline = EffectRenderer.getColor(player.getShownEffect());
+		}
+		PlayerRenderer.render(g, player.getX(tickProgress), player.getY(tickProgress), player.getRadius(), player.getAngle(), color, outline);
 		g.setComposite(oldComposite);
 	}
 

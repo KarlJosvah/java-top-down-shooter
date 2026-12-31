@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 
 import config.GunType;
+import config.EffectType;
 import config.MatchConfig;
 import config.AccessoryType;
 
@@ -74,6 +75,9 @@ class GroundItems {
 		if(entry.item instanceof GroundAccessory) {
 			return this.collectAccessory(entry, near);
 		}
+		if(entry.item instanceof GroundEffect) {
+			return near.stream().anyMatch(player -> player.start(((GroundEffect) entry.item).type));
+		}
 		if(entry.ammo == null) {
 			return near.stream().anyMatch(player -> player.use(((GroundPickup) entry.item).type));
 		}
@@ -126,6 +130,10 @@ class GroundItems {
 
 	void addAccessory(AccessoryType type, double x, double y) {
 		this.add(new GroundAccessory(++this.lastId, type, x, y));
+	}
+
+	void addEffect(EffectType type, double x, double y) {
+		this.add(new GroundEffect(++this.lastId, type, x, y));
 	}
 
 	// What a dead player leaves: its guns, empty, and a part of all its ammo together
@@ -185,6 +193,9 @@ class GroundItems {
 		}
 		for(AccessoryType type: AccessoryType.values()) {
 			drops.add(new Drop(this.config.getAccessory(type).dropWeight.get(), () -> this.addAccessory(type, x, y)));
+		}
+		for(EffectType type: EffectType.values()) {
+			drops.add(new Drop(this.config.getEffect(type).instantDropWeight.get(), () -> this.addEffect(type, x, y)));
 		}
 		drops.add(new Drop(this.config.dropsHealWeight.get(), () -> this.addPickup(PickupType.HEAL, x, y)));
 		drops.add(new Drop(this.config.dropsShieldWeight.get(), () -> this.addPickup(PickupType.SHIELD, x, y)));

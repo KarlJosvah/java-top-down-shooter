@@ -24,7 +24,7 @@ public class PlayerTest {
 
 	private static Player createPlayer(double x, double y, double speed) {
 		MatchConfig config = new MatchConfig();
-		return new Player(x, y, PlayerTest.SIZE, speed, new Dodge(config), new GunSlots(config), new Life(config), new Push(config));
+		return new Player(x, y, PlayerTest.SIZE, speed, new Dodge(config), new GunSlots(config), new Life(config), new Push(config), new Effects(config));
 	}
 
 	private static void move(Player player, GridMap map, int directionX, int directionY, int nbTicks) {

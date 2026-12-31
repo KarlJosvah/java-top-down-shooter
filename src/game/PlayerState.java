@@ -13,8 +13,14 @@ public class PlayerState {
 	// Knockback that is left, in pixels
 	public final double pushX;
 	public final double pushY;
+	public final EffectsState effects;
 
+	// Without bonuses or maluses
 	public PlayerState(double x, double y, double dodgeTimeLeft, double dodgeDirectionX, double dodgeDirectionY, double[] dodgeCooldowns, GunSlotsState guns, LifeState life, double pushX, double pushY) {
+		this(x, y, dodgeTimeLeft, dodgeDirectionX, dodgeDirectionY, dodgeCooldowns, guns, life, pushX, pushY, EffectsState.NONE);
+	}
+
+	public PlayerState(double x, double y, double dodgeTimeLeft, double dodgeDirectionX, double dodgeDirectionY, double[] dodgeCooldowns, GunSlotsState guns, LifeState life, double pushX, double pushY, EffectsState effects) {
 		this.x = x;
 		this.y = y;
 		this.dodgeTimeLeft = dodgeTimeLeft;
@@ -25,6 +31,7 @@ public class PlayerState {
 		this.life = life;
 		this.pushX = pushX;
 		this.pushY = pushY;
+		this.effects = effects;
 	}
 
 	public double[] getDodgeCooldowns() {

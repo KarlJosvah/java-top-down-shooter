@@ -79,6 +79,16 @@ public class MatchConfig extends Config {
 	public final AccessorySettings mediumScope = this.addAccessory(new AccessorySettings(this, AccessoryType.MEDIUM_SCOPE, 50, 200, "how much more of the map it can show, and how much farther the player sees, in percent", "ASSAULT_RIFLE, MARKSMAN_RIFLE, SNIPER, MACHINE_GUN", 6));
 	public final AccessorySettings largeScope = this.addAccessory(new AccessorySettings(this, AccessoryType.LARGE_SCOPE, 80, 200, "how much more of the map it can show, and how much farther the player sees, in percent", "MARKSMAN_RIFLE, SNIPER", 4));
 
+	private final Map<EffectType, EffectSettings> effects = new EnumMap<EffectType, EffectSettings>(EffectType.class);
+	// Strength, its maximum and description, duration, shown on the player, drop weight
+	public final EffectSettings speed = this.addEffect(new EffectSettings(this, EffectType.SPEED, 30, 500, "how much faster the player walks, in percent", 10, true, 8));
+	public final EffectSettings healthBoost = this.addEffect(new EffectSettings(this, EffectType.HEALTH_BOOST, 50, 10000, "HP added to the maximum", 15, true, 8));
+	public final EffectSettings regeneration = this.addEffect(new EffectSettings(this, EffectType.REGENERATION, 5, 1000, "HP given back per second", 10, true, 8));
+	public final EffectSettings powerUp = this.addEffect(new EffectSettings(this, EffectType.POWER_UP, 30, 1000, "how much more damage the bullets do, in percent", 10, true, 8));
+	public final EffectSettings bulletSpeed = this.addEffect(new EffectSettings(this, EffectType.BULLET_SPEED, 50, 500, "how much faster the bullets fly, in percent", 10, true, 8));
+	public final EffectSettings fullView = this.addEffect(new EffectSettings(this, EffectType.FULL_VIEW, 0, 0, null, 10, false, 8));
+	public final EffectSettings invulnerability = this.addEffect(new EffectSettings(this, EffectType.INVULNERABILITY, 0, 0, null, 4, true, 4));
+
 	public final Setting<Double> switchCooldown = this.addDouble("switching.cooldown", 0.3, 0.05, 10, "Seconds before a player can shoot or switch again, after a switch, a drop or a pickup");
 	public final Setting<Double> pickupDistance = this.addDouble("switching.pickup-distance", 60, 10, 500, "How far a gun can be picked up, in pixels");
 
@@ -102,9 +112,9 @@ public class MatchConfig extends Config {
 	public final Setting<Double> dropsHealWeight = this.addDouble("drops.heal-weight", 50, 0, 10000, "How often a heal is found, compared to the other items");
 	public final Setting<Double> dropsShieldWeight = this.addDouble("drops.shield-weight", 35, 0, 10000, "How often a full shield is found, compared to the other items");
 	public final Setting<Double> dropsUnbreakableShieldWeight = this.addDouble("drops.unbreakable-shield-weight", 10, 0, 10000, "How often an unbreakable shield is found, compared to the other items");
-	public final Setting<Integer> healAmount = this.addInt("drops.heal-amount", 40, 1, 10000, "HP given by a heal, up to player.hp");
+	public final Setting<Integer> healAmount = this.addInt("drops.heal-amount", 40, 1, 10000, "HP given by a heal, up to the maximum");
 	public final Setting<Double> unbreakableShieldDuration = this.addDouble("drops.unbreakable-shield-duration", 5, 0.1, 600, "Seconds that an unbreakable shield lasts");
-	public final Setting<Double> dropsCollectDistance = this.addDouble("drops.collect-distance", 40, 10, 500, "How close a player must be to collect a heal, a shield or an accessory, in pixels");
+	public final Setting<Double> dropsCollectDistance = this.addDouble("drops.collect-distance", 40, 10, 500, "How close a player must be to collect a heal, a shield, a bonus or an accessory, in pixels");
 	public final Setting<Double> dropsLifetime = this.addDouble("drops.lifetime", 60, 1, 3600, "Seconds before something on the ground disappears");
 
 	public final Setting<Boolean> deathDropGuns = this.addBoolean("death.drop-guns", true, "Drop guns on death");
@@ -146,6 +156,15 @@ public class MatchConfig extends Config {
 
 	public AccessorySettings getAccessory(AccessoryType type) {
 		return this.accessories.get(type);
+	}
+
+	private EffectSettings addEffect(EffectSettings effect) {
+		this.effects.put(effect.type, effect);
+		return effect;
+	}
+
+	public EffectSettings getEffect(EffectType type) {
+		return this.effects.get(type);
 	}
 
 	public GunSettings getGun(GunType type) {

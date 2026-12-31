@@ -23,7 +23,7 @@ class Sight {
 			this.nextView = null;
 			return;
 		}
-		double width = config.fovAngle.get() + config.viewMargin.get() * 2;
+		double width = player.getFovAngle() + config.viewMargin.get() * 2;
 		// Also when the player does not zoom: it can at any time
 		double distance = config.fovDistance.get() * player.getMaximumZoom();
 		double x = player.getX();

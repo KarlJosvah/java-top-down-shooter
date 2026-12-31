@@ -56,8 +56,8 @@ class Dodge {
 
 // ======================================================================================================================================================
 
-	PlayerState createState(double x, double y, GunSlotsState guns, LifeState life, Push push) {
-		return new PlayerState(x, y, this.timeLeft, this.directionX, this.directionY, this.cooldowns, guns, life, push.getLeftX(), push.getLeftY());
+	PlayerState createState(double x, double y, GunSlotsState guns, LifeState life, Push push, EffectsState effects) {
+		return new PlayerState(x, y, this.timeLeft, this.directionX, this.directionY, this.cooldowns, guns, life, push.getLeftX(), push.getLeftY(), effects);
 	}
 
 	void setState(PlayerState state) {
