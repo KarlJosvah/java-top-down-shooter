@@ -187,10 +187,10 @@ These are proposals, not spec requirements. Confirm them in Phase 0.
 
 **Damage numbers** (before the training ground, because the targets use them):
 
-- [ ] Show the damage of each hit to the player who made it, in every kind of game: guns, blasts and poison
-- [ ] Have the host send the real damage, only to that player, and only for a target in their field of view
-- [ ] Settings to turn them off, and to show them outside the field of view
-- [ ] Add the pellets of one shot together, and test it with delay and packet loss
+- [x] Show the damage of each hit to the player who made it, in every kind of game: guns, blasts and poison
+- [x] Have the host send the real damage, only to that player, and only for a target in their field of view
+- [x] Settings to turn them off, and to show them outside the field of view
+- [x] Add the pellets of one shot together, and test it with delay and packet loss
 
 **Training ground:**
 

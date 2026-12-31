@@ -200,7 +200,7 @@ public class StoredEffectsTest {
 	@Test
 	public void throwerOfThePoisonGetsTheKill() {
 		this.give(EffectType.POISON);
-		this.match.hit(2, 2, 210, 0, 0);
+		this.match.hit(2, 2, 1, 210, 0, 0);
 		this.place(2, 600, 600);
 		this.throwAt(1, 200);
 		this.wait(240);
@@ -216,12 +216,12 @@ public class StoredEffectsTest {
 		this.place(2, 600, 600);
 		this.throwAt(1, 200);
 		this.wait(60);
-		this.match.hit(2, 2, 1000, 0, 0);
+		this.match.hit(2, 2, 1, 1000, 0, 0);
 		while(this.match.pollEvent() != null) {
 			// Nothing to check yet
 		}
 		this.wait(110);
-		this.match.hit(2, 2, 215, 0, 0);
+		this.match.hit(2, 2, 1, 215, 0, 0);
 		this.match.getGroundItems().addEffect(EffectType.POISON, this.get(2).getX(), this.get(2).getY());
 		this.wait(130);
 		this.match.pollEvent();
@@ -253,7 +253,7 @@ public class StoredEffectsTest {
 	@Test
 	public void deadPlayerDropsSomeOfThem() {
 		this.give(EffectType.SPEED, EffectType.FREEZE, EffectType.POISON);
-		this.match.hit(1, 2, 1000, 0, 0);
+		this.match.hit(1, 2, 1, 1000, 0, 0);
 		// With the gun and its ammo
 		assertEquals(3, this.match.getGroundItems().getAll().size());
 		assertEquals(1, this.match.getGroundItems().getAll().stream().filter(item -> item instanceof GroundEffect && ((GroundEffect) item).isStored).count());
@@ -262,7 +262,7 @@ public class StoredEffectsTest {
 		this.config.save(this.config.deathEffectCount, 6);
 		this.place(1, 800, 300);
 		this.give(EffectType.SPEED, EffectType.FREEZE, EffectType.POISON);
-		this.match.hit(1, 2, 1000, 0, 0);
+		this.match.hit(1, 2, 1, 1000, 0, 0);
 		assertEquals(3 + 2 + 3, this.match.getGroundItems().getAll().size());
 	}
 

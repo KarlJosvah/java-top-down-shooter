@@ -36,15 +36,15 @@ public class ScoreTest {
 
 	@Test
 	public void onlyRealDamageCounts() {
-		this.match.hit(2, 1, 50, 0, 0);
+		this.match.hit(2, 1, 1, 50, 0, 0);
 		this.check(1, 0, 0, 50);
 		this.check(2, 0, 0, 0);
 		// 170 were left
-		this.match.hit(2, 1, 500, 0, 0);
+		this.match.hit(2, 1, 1, 500, 0, 0);
 		this.check(1, 1, 0, 220);
 		this.check(2, 0, 1, 0);
 		// Already dead
-		this.match.hit(2, 1, 500, 0, 0);
+		this.match.hit(2, 1, 1, 500, 0, 0);
 		this.check(1, 1, 0, 220);
 		this.check(2, 0, 1, 0);
 	}
@@ -52,7 +52,7 @@ public class ScoreTest {
 	@Test
 	public void killsAndRespawnsAreTold() {
 		assertEquals(null, this.match.pollEvent());
-		this.match.hit(2, 1, 500, 0, 0);
+		this.match.hit(2, 1, 1, 500, 0, 0);
 		this.checkEvent(MatchEvent.Type.KILLED, 2, 1);
 		assertEquals(null, this.match.pollEvent());
 		for(int i = 0; i < 500; i++) {
@@ -64,7 +64,7 @@ public class ScoreTest {
 
 	@Test
 	public void killingYourselfIsOnlyADeath() {
-		this.match.hit(1, 1, 500, 0, 0);
+		this.match.hit(1, 1, 1, 500, 0, 0);
 		this.check(1, 0, 1, 0);
 		this.checkEvent(MatchEvent.Type.KILLED, 1, 1);
 	}
@@ -72,7 +72,7 @@ public class ScoreTest {
 	@Test
 	public void bulletOfAPlayerWhoLeftStillKills() {
 		this.match.removePlayer(1);
-		this.match.hit(2, 1, 500, 0, 0);
+		this.match.hit(2, 1, 1, 500, 0, 0);
 		this.check(2, 0, 1, 0);
 		assertFalse(this.match.getScores().containsKey(1));
 		this.checkEvent(MatchEvent.Type.KILLED, 2, 1);
@@ -83,7 +83,7 @@ public class ScoreTest {
 		this.config.save(this.config.spawnImmunity, 5.0);
 		this.match.addPlayer(3);
 		this.match.takeScoreChange();
-		this.match.hit(3, 1, 500, 0, 0);
+		this.match.hit(3, 1, 1, 500, 0, 0);
 		this.check(1, 0, 0, 0);
 		this.check(3, 0, 0, 0);
 		assertFalse(this.match.takeScoreChange());
@@ -92,7 +92,7 @@ public class ScoreTest {
 	@Test
 	public void changesAreToldOnce() {
 		assertFalse(this.match.takeScoreChange());
-		this.match.hit(2, 1, 10, 0, 0);
+		this.match.hit(2, 1, 1, 10, 0, 0);
 		assertTrue(this.match.takeScoreChange());
 		assertFalse(this.match.takeScoreChange());
 		// Also someone who comes or leaves

@@ -147,6 +147,8 @@ public class Client {
 			this.match.setGroundItems(((GroundItemList) message).getItems());
 		} else if(message instanceof ExplosionMessage && this.match != null) {
 			this.match.addExplosion(((ExplosionMessage) message).getExplosion());
+		} else if(message instanceof DamageMessage && this.match != null) {
+			this.match.addDamage(((DamageMessage) message).getNumber());
 		} else if(message instanceof MatchEnd && this.match != null) {
 			this.endReason = ((MatchEnd) message).getReason();
 			this.stop(State.ENDED);

@@ -27,7 +27,8 @@ enum MessageType {
 	DESTRUCTIBLE_CHANGE(DestructibleChange::read),
 	GROUND_ITEM_LIST(GroundItemList::read),
 	PROJECTILE_LIST(ProjectileList::read),
-	EXPLOSION(ExplosionMessage::read);
+	EXPLOSION(ExplosionMessage::read),
+	DAMAGE(DamageMessage::read);
 
 	interface Reader {
 		Message read(DataInputStream input) throws IOException;

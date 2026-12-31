@@ -278,10 +278,11 @@ Accessories improve a gun's specs:
 
 **Damage numbers:** in every kind of game (match, training ground, and any later one), each hit shows its damage as a number above the target. It rises and fades out.
 - Only the player who made the damage sees it.
-- It is the HP and shield really taken, as in the scoreboard (see 8.2). It is 0 for a protected target.
+- It is the HP and shield really taken, as in the scoreboard (see 8.2). It is 0, in grey, for a protected target.
 - The pellets of one shot are added together. A blast shows one number for each target.
-- Poison shows a number each second, for the player who threw it.
-- It is only shown for a target in the field of view, so a blast behind a wall does not tell that someone is there.
+- Poison shows a number each second, for the player who threw it. What is left when it ends or kills is shown at once.
+- It is only shown for a target in the field of view, so a blast behind a wall does not tell that someone is there. A highlighted target counts as seen.
+- Several numbers of the same target are side by side, to stay readable. They all disappear when the player who made the damage dies.
 - Damage to oneself and to destructibles shows no number.
 
 ## 6. Items (Destructible Drops)
@@ -549,6 +550,6 @@ The **host's config governs the match** and is sent to players when they join. O
 |---|---|
 | `profile` | Name, color |
 | `controls` | Key and mouse bindings |
-| `display` | Window mode (fullscreen, borderless or windowed), window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength, hit arrow duration, damage number duration |
+| `display` | Window mode (fullscreen, borderless or windowed), window size, aim line opacity, effect timer pie opacity, notification duration, hit flash strength, hit arrow duration, damage number duration (0.9 s) |
 | `sound` | Volume of the flashbang tone |
 | `debug` | Log level |

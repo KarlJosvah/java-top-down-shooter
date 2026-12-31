@@ -35,6 +35,7 @@ import game.GunSlotsState;
 import game.LifeState;
 import game.MatchView;
 import game.FieldOfView;
+import game.DamageNumber;
 import game.PlayerInput;
 import game.Projectile;
 import game.Explosion;
@@ -136,6 +137,7 @@ public class MatchState extends GameState {
 	private Camera camera = null;
 	private Notifications notifications = null;
 	private HitFeedback hitFeedback = null;
+	private DamageFeedback damageFeedback = null;
 	private BagPanel bag = null;
 	private boolean isBagOpen = false;
 	private BagAction askedBagAction = null;
@@ -186,6 +188,7 @@ public class MatchState extends GameState {
 		// The rules of the host, not the ones of this computer
 		this.camera = new Camera(this.match.getConfig());
 		this.notifications = new Notifications(stateHandler.getPlayerConfig().notificationDuration.get());
+		this.damageFeedback = new DamageFeedback(stateHandler.getPlayerConfig());
 		this.bag = new BagPanel(this.match.getConfig());
 		this.hitFeedback = new HitFeedback(stateHandler.getPlayerConfig());
 		stateHandler.setCursorVisible(false);
@@ -213,6 +216,7 @@ public class MatchState extends GameState {
 		this.session.getClient().play(new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked, this.isSwitchAsked, this.isDropAsked, this.askedGun, this.askedThrowableSlot, isFiring && isThrowing ? this.getCursorDistance(1) : 0, this.askedBagAction));
 		if(this.match.getPlayer() != null) {
 			this.hitFeedback.tick(elapsedSecond, this.match.getPlayer().getLife());
+			this.tickDamages(elapsedSecond);
 			this.tellNewAccessories(this.match.getPlayer().getGunSlots());
 			this.tellNewEffects(this.match.getPlayer().getEffects());
 			this.tellNewThrowables(this.match.getPlayer().getThrowables());
@@ -308,6 +312,35 @@ public class MatchState extends GameState {
 			}
 		}
 		this.lastEffects = effects;
+	}
+
+	private void tickDamages(double elapsedSecond) {
+		Player player = this.match.getPlayer();
+		this.damageFeedback.tick(elapsedSecond);
+		DamageNumber number = null;
+		while((number = this.match.pollDamage()) != null) {
+			if(this.isDamageShown(number, player)) {
+				this.damageFeedback.add(number);
+			}
+		}
+		if(player.getLife().isDead()) {
+			// Nothing must be left at the respawn
+			this.damageFeedback.clear();
+		}
+	}
+
+	// The host tells a bit more than what is in the field of view: see Sight
+	private boolean isDamageShown(DamageNumber number, Player player) {
+		MatchConfig config = this.match.getConfig();
+		if(number.isHighlighted || !config.damageNumbersOnlyInView.get() || !config.hideOutsideFov.get()) {
+			return true;
+		}
+		double radius = player.getRadius();
+		return this.createView(player, 1).getShape().intersects(number.x - radius, number.y - radius, radius * 2, radius * 2);
+	}
+
+	private FieldOfView createView(Player player, double tickProgress) {
+		return new FieldOfView(this.match.getMap(), this.match.getConfig().destructiblesBlockVision.get(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), player.getFovAngle(), player.getFovDistance());
 	}
 
 	private void tellNewThrowables(ThrowableSlotsState throwables) {
@@ -427,7 +460,7 @@ public class MatchState extends GameState {
 		MatchConfig config = this.match.getConfig();
 		MapRenderer.render(worldG, this.match.getMap());
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), null);
-		FieldOfView view = new FieldOfView(this.match.getMap(), config.destructiblesBlockVision.get(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), player.getFovAngle(), player.getFovDistance());
+		FieldOfView view = this.createView(player, tickProgress);
 		FovRenderer.render(worldG, view, config.darkness.get());
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), view);
 		this.renderSeen(worldG, view, tickProgress);
@@ -441,6 +474,7 @@ public class MatchState extends GameState {
 		this.hitFeedback.renderArrows(worldG, player, tickProgress);
 		// Always as big as without the zoom
 		double zoom = this.camera.getZoom(tickProgress);
+		this.damageFeedback.render(worldG, player.getRadius(), zoom);
 		worldG.translate(player.getX(tickProgress), player.getY(tickProgress));
 		worldG.scale(zoom, zoom);
 		worldG.translate(-player.getX(tickProgress), -player.getY(tickProgress));

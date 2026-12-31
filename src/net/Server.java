@@ -31,6 +31,7 @@ import game.GridMap;
 import game.Snapshot;
 import game.Explosion;
 import game.MatchEvent;
+import game.DamageNumber;
 import game.PlayerInput;
 import game.DestructibleState;
 
@@ -336,6 +337,14 @@ public class Server {
 			for(RemotePlayer player: this.players) {
 				if(this.match.isTold(player.getId(), explosion)) {
 					player.getConnection().send(new ExplosionMessage(explosion));
+				}
+			}
+		}
+		DamageNumber damage = null;
+		while((damage = this.match.pollDamage()) != null) {
+			for(RemotePlayer player: this.players) {
+				if(player.getId() == damage.attackerId) {
+					player.getConnection().send(new DamageMessage(damage));
 				}
 			}
 		}

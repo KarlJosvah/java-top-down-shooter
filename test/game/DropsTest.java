@@ -220,7 +220,7 @@ public class DropsTest {
 		this.match = new Match(this.config, MapSize.SMALL, 3);
 		this.match.addPlayer(1);
 		this.place(1, 600, 600);
-		this.match.hit(1, 1, 10000, 0, 0);
+		this.match.hit(1, 1, 1, 10000, 0, 0);
 		assertTrue(this.match.getPlayer(1).getLife().isDead());
 		this.match.getGroundItems().addAmmo(Map.of(GunType.PISTOL, 24), 600, 600);
 		this.match.tick();

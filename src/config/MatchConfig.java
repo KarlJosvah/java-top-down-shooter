@@ -19,6 +19,9 @@ public class MatchConfig extends Config {
 	public final Setting<Double> spawnDeathWeight = this.addDouble("match.spawn-death-weight", 1, 0, 1, "A respawn is far from the other players and from the death: 1 if both count the same, 0 to ignore the death");
 	public final Setting<Boolean> selfDamage = this.addBoolean("match.self-damage", true, "Players can damage themselves");
 	public final Setting<Boolean> attackDuringImmunity = this.addBoolean("match.attack-during-immunity", true, "Players can shoot and throw just after a spawn, while they take no damage");
+	public final Setting<Boolean> damageNumbers = this.addBoolean("match.damage-numbers", true, "Players see the damage that they make, as numbers above their targets");
+	public final Setting<Boolean> damageNumbersOnlyInView = this.addBoolean("match.damage-numbers-only-in-view", true, "Only for the targets that the player sees. If not, a blast behind a wall tells that someone is there.");
+	public final Setting<Double> poisonNumberInterval = this.addDouble("match.poison-number-interval", 1, 0.1, 60, "Seconds between two damage numbers of a poison");
 
 	public final Setting<Integer> smallMapWidth = this.addInt("map.small-width", 40, 20, 200, "Width of a small map, in tiles");
 	public final Setting<Integer> smallMapHeight = this.addInt("map.small-height", 30, 20, 200, "Height of a small map, in tiles");

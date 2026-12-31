@@ -228,7 +228,7 @@ public class BagTest {
 		this.setGuns(BagTest.gun(GunType.PISTOL, 5, 0), null);
 		this.config.save(this.config.deathDropGuns, false);
 		this.config.save(this.config.deathAmmoPercentage, 0.0);
-		this.match.hit(1, 1, 100000, 0, 0);
+		this.match.hit(1, 1, 1, 100000, 0, 0);
 		this.play(BagAction.drop(0, GunType.PISTOL));
 		assertEquals("", this.getGround());
 	}

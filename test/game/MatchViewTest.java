@@ -43,6 +43,7 @@ public class MatchViewTest {
 	private final List<Link> links = new ArrayList<Link>();
 	private int hostTick = 0;
 	private int nbExplosions = 0;
+	private int toldDamage = 0;
 	// Every shot and hit that the host decided
 	private final Set<String> shots = new HashSet<String>();
 	private final Set<String> hits = new HashSet<String>();
@@ -135,6 +136,16 @@ public class MatchViewTest {
 				link.projectileNetwork.computeIfAbsent(link.now + link.maxDelay, key -> new ArrayList<Runnable>()).add(() -> link.view.addExplosion(told));
 			}
 			this.nbExplosions++;
+		}
+		DamageNumber damage = null;
+		while((damage = this.match.pollDamage()) != null) {
+			DamageNumber told = damage;
+			this.toldDamage += told.damage;
+			for(Link link: this.links) {
+				if(link.id == told.attackerId) {
+					link.projectileNetwork.computeIfAbsent(link.now + link.maxDelay, key -> new ArrayList<Runnable>()).add(() -> link.view.addDamage(told));
+				}
+			}
 		}
 		for(Link link: this.links) {
 			Snapshot snapshot = this.match.createSnapshot(link.id, 0, null);
@@ -682,6 +693,53 @@ public class MatchViewTest {
 			boolean isTaken = this.config.getAccessory(type).isFor(GunType.PISTOL) || this.config.getAccessory(type).isFor(GunType.SMG);
 			assertEquals(MatchViewTest.describe(link.view.getPlayer()), isTaken, MatchViewTest.describe(link.view.getPlayer()).contains(type.toString()));
 		}
+	}
+
+	@Test
+	public void damageIsShownWhereTheTargetIsDrawnOnABadNetwork() {
+		this.config.save(this.config.playerHp, 10000);
+		this.config.save(this.config.damageNumbersOnlyInView, false);
+		this.config.save(this.config.hideOutsideFov, false);
+		this.config.save(this.config.getGun(GunType.SHOTGUN).range, 3000.0);
+		// A push moves the target just after the hit
+		this.config.save(this.config.getGun(GunType.SHOTGUN).knockback, 0.0);
+		Link shooter = new Link(1);
+		Link target = new Link(2);
+		for(Link link: this.links) {
+			link.minDelay = 2;
+			link.maxDelay = 5;
+			link.loss = 0.2;
+		}
+		this.playStill(250);
+		int shownDamage = 0;
+		Set<Integer> shots = new HashSet<Integer>();
+		for(int i = 0; i < 4000; i++) {
+			if(i % 500 == 0) {
+				// Side by side, with a full gun
+				PlayerState old = shooter.getHostPlayer().getState();
+				GunSlotsState guns = new GunSlotsState(new GunState[] {new GunState(GunType.SHOTGUN, 6, 100, 0, 0, 0, false), null}, 0, 0);
+				PlayerState other = target.getHostPlayer().getState();
+				shooter.getHostPlayer().setState(new PlayerState(other.x, other.y, 0, 0, 0, old.getDodgeCooldowns(), guns, old.life, 0, 0));
+			}
+			this.tickHost();
+			Player seen = shooter.view.getOthers().get(2);
+			double angle = Math.atan2(seen.getY() - shooter.view.getPlayer().getY(), seen.getX() - shooter.view.getPlayer().getX());
+			shooter.play(new PlayerInput(0, 0, angle, false, i < 3900 && i % 2 == 0, false));
+			PlayerInput move = target.randomInput();
+			target.play(new PlayerInput(move.getDirectionX(), move.getDirectionY(), 0, false));
+			DamageNumber number = null;
+			while((number = shooter.view.pollDamage()) != null) {
+				shownDamage += number.damage;
+				shots.add(number.inputNumber);
+				seen = shooter.view.getOthers().get(2);
+				double distance = Math.hypot(number.x - seen.getX(), number.y - seen.getY());
+				assertTrue("" + distance, distance < seen.getRadius());
+			}
+		}
+		assertEquals(this.toldDamage, shownDamage);
+		assertEquals(this.toldDamage, this.match.getScores().get(1).damage);
+		assertTrue("" + shots.size(), shots.size() > 15);
+		assertEquals(null, target.view.pollDamage());
 	}
 
 	@Test

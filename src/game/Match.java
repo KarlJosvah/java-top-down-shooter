@@ -45,6 +45,7 @@ public class Match {
 	private boolean hasScoreChanged = false;
 	private final ArrayDeque<MatchEvent> events = new ArrayDeque<MatchEvent>();
 	private final ArrayDeque<Explosion> explosions = new ArrayDeque<Explosion>();
+	private final DamageNumbers damageNumbers;
 
 	// To send, from the oldest to the newest
 	private final ArrayDeque<Bullet> lastBullets = new ArrayDeque<Bullet>();
@@ -57,6 +58,7 @@ public class Match {
 		this.spawnFinder = new SpawnFinder(this.map, this.random);
 		this.destructibles = new Destructibles(config, this.map, new Random(seed + 1));
 		this.groundItems = new GroundItems(config, new Random(seed + 2));
+		this.damageNumbers = new DamageNumbers(config, this.map, this.players);
 	}
 
 	static Player createPlayer(MatchConfig config, double x, double y) {
@@ -85,6 +87,7 @@ public class Match {
 
 	public void removePlayer(int id) {
 		this.players.remove(id);
+		this.damageNumbers.removePlayer(id);
 		this.scores.remove(id);
 		this.hasScoreChanged = true;
 	}
@@ -148,12 +151,16 @@ public class Match {
 
 	// Who threw it gets the damage and the kill. Nobody for the one that was on the ground.
 	private void tickPoison(int id, Player player) {
+		boolean isPoisoned = player.getEffects().isActive(EffectType.POISON);
+		boolean wasHighlighted = player.isHighlighted();
 		int oldTotal = player.getLife().getTotal();
 		boolean isKilled = player.tickPoison(Match.TICK_SECOND);
 		int poisonerId = player.getPoisonerId() == 0 ? id : player.getPoisonerId();
+		int takenDamage = oldTotal - player.getLife().getTotal();
 		if(poisonerId != id) {
-			this.addScore(poisonerId, isKilled ? 1 : 0, 0, oldTotal - player.getLife().getTotal());
+			this.addScore(poisonerId, isKilled ? 1 : 0, 0, takenDamage);
 		}
+		this.damageNumbers.addPoison(id, isPoisoned && poisonerId != id ? poisonerId : 0, this.tick, takenDamage, wasHighlighted);
 		if(isKilled) {
 			this.addDeath(id, poisonerId);
 		}
@@ -198,7 +205,7 @@ public class Match {
 			this.damageDestructible(obstacle.tileX, obstacle.tileY, bullet.getDamage());
 		} else if(hitDistance < Double.POSITIVE_INFINITY) {
 			this.stop(bullet, hitDistance);
-			this.hit(targetId, shot.shooterId, bullet.getDamage(), Match.getKnockback(bullet.getGun(), hitDistance), bullet.getAngle());
+			this.hit(targetId, shot.shooterId, shot.inputNumber, bullet.getDamage(), Match.getKnockback(bullet.getGun(), hitDistance), bullet.getAngle());
 		}
 	}
 
@@ -225,7 +232,7 @@ public class Match {
 			double knockback = settings.knockback.get() * strength;
 			boolean isAllowed = entry.getKey() != projectile.getThrowerId() || this.config.selfDamage.get();
 			if(isAllowed && (damage > 0 || knockback > 0)) {
-				this.hit(entry.getKey(), projectile.getThrowerId(), damage, knockback, Math.atan2(target.getY() - projectile.getY(), target.getX() - projectile.getX()));
+				this.hit(entry.getKey(), projectile.getThrowerId(), projectile.getState().inputNumber, damage, knockback, Math.atan2(target.getY() - projectile.getY(), target.getX() - projectile.getX()));
 			}
 		}
 		int size = this.map.getTileSize();
@@ -267,14 +274,19 @@ public class Match {
 		this.lastHits.add(new Hit(bullet.getShot().shooterId, bullet.getShot().inputNumber, bullet.getPellet(), this.tick, distance));
 	}
 
-	// The shooter may have left the match, or be the target itself
-	void hit(int targetId, int shooterId, int damage, double knockback, double angle) {
+	// The shooter may have left the match, or be the target itself. inputNumber: of the shot or the throw
+	void hit(int targetId, int shooterId, int inputNumber, int damage, double knockback, double angle) {
 		Player target = this.players.get(targetId);
 		int oldTotal = target.getLife().getTotal();
+		boolean wasHighlighted = target.isHighlighted();
 		boolean isKilled = target.takeHit(damage, knockback, angle);
 		int takenDamage = oldTotal - target.getLife().getTotal();
 		if(shooterId != targetId) {
 			this.addScore(shooterId, isKilled ? 1 : 0, 0, takenDamage);
+		}
+		// Not for a flashbang
+		if(damage > 0) {
+			this.damageNumbers.add(shooterId, inputNumber, targetId, this.tick, takenDamage, wasHighlighted);
 		}
 		if(isKilled) {
 			this.addDeath(targetId, shooterId);
@@ -384,6 +396,11 @@ public class Match {
 	// Next explosion that was not told yet, or null
 	public Explosion pollExplosion() {
 		return this.explosions.poll();
+	}
+
+	// Next damage that was not told yet, or null. Only for its attacker
+	public DamageNumber pollDamage() {
+		return this.damageNumbers.poll();
 	}
 
 	// True if this player must be told. The thrower always is: it already calculates what it threw.

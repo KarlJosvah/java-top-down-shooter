@@ -28,6 +28,7 @@ public class PlayerConfig extends Config {
 	public final Setting<Double> notificationDuration = this.addDouble("display.notification-duration", 4, 0.5, 60, "Seconds that a message stays on the screen during a match");
 	public final Setting<Double> hitFlashStrength = this.addDouble("display.hit-flash-strength", 35, 0, 100, "Opacity of the red flash when you are hit, in percent, 0 for no flash");
 	public final Setting<Double> hitArrowDuration = this.addDouble("display.hit-arrow-duration", 1, 0.1, 10, "Seconds that the red arrow towards the shooter stays");
+	public final Setting<Double> damageNumberDuration = this.addDouble("display.damage-number-duration", 0.9, 0.1, 10, "Seconds that the damage you make stays above your target");
 
 	public final Setting<Double> flashbangVolume = this.addDouble("sound.flashbang-volume", 25, 0, 100, "Volume of the high-pitched sound of a flashbang, in percent, 0 for no sound");
 

@@ -41,6 +41,7 @@ import game.GridMap;
 import game.DestructibleState;
 import game.MatchView;
 import game.BagAction;
+import game.DamageNumber;
 import game.PlayerInput;
 import game.PlayerState;
 
@@ -211,6 +212,12 @@ public class ProtocolTest {
 		for(MatchEnd.Reason reason: MatchEnd.Reason.values()) {
 			assertEquals(reason, ((MatchEnd) Protocol.decode(Protocol.encode(new MatchEnd(reason)))).getReason());
 		}
+	}
+
+	@Test
+	public void damageIsTheSameAfterTheNetwork() throws Exception {
+		DamageNumber number = ((DamageMessage) Protocol.decode(Protocol.encode(new DamageMessage(new DamageNumber(1, 90000, 3, 4, 5.5, 6.5, 0, true))))).getNumber();
+		assertEquals("1 90000 3 4 5.5 6.5 0 true", number.attackerId + " " + number.inputNumber + " " + number.targetId + " " + number.tick + " " + number.x + " " + number.y + " " + number.damage + " " + number.isHighlighted);
 	}
 
 	@Test

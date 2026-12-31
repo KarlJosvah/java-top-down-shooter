@@ -425,7 +425,7 @@ public class ThrowablesTest {
 	public void deadPlayerLosesThem() {
 		this.config.save(this.config.respawnDelay, 1.0);
 		this.give(ThrowableType.GRENADE, ThrowableType.MINE);
-		this.match.hit(1, 2, 1000, 0, 0);
+		this.match.hit(1, 2, 1, 1000, 0, 0);
 		// Only the gun and its ammo
 		assertEquals(2, this.getNbItems());
 		this.wait(110);
@@ -436,7 +436,7 @@ public class ThrowablesTest {
 	public void deadPlayerCanDropThem() {
 		this.config.save(this.config.deathDropThrowables, true);
 		this.give(ThrowableType.GRENADE, ThrowableType.MINE, ThrowableType.MINE);
-		this.match.hit(1, 2, 1000, 0, 0);
+		this.match.hit(1, 2, 1, 1000, 0, 0);
 		assertEquals(5, this.getNbItems());
 	}
 }

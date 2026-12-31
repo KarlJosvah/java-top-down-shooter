@@ -73,6 +73,8 @@ public class MatchView {
 	private final Map<Long, List<BulletView>> ownBullets = new LinkedHashMap<Long, List<BulletView>>();
 	private final Map<Long, List<BulletView>> otherBullets = new LinkedHashMap<Long, List<BulletView>>();
 	private final ProjectileViews projectiles = new ProjectileViews();
+	// From the oldest to the newest
+	private final ArrayDeque<DamageNumber> damages = new ArrayDeque<DamageNumber>();
 	private List<GroundItem> groundItems = Collections.emptyList();
 	// Id of the near gun that the player chose, or 0 for the closest one
 	private int chosenGun = 0;
@@ -160,6 +162,15 @@ public class MatchView {
 
 	public void addExplosion(Explosion explosion) {
 		this.projectiles.addExplosion(explosion);
+	}
+
+	public void addDamage(DamageNumber number) {
+		this.damages.add(number);
+	}
+
+	// Next one that was not read yet, or null. Not before its target is shown at this place.
+	public DamageNumber pollDamage() {
+		return !this.damages.isEmpty() && this.damages.peek().tick <= this.shownTick ? this.damages.poll() : null;
 	}
 
 	// Returns false if it cannot be there
