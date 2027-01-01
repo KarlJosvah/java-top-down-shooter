@@ -1,0 +1,99 @@
+sounds and activity visual feedback in dimmed area, showing approximate activity location using a translucent red area.
+
+remember things a player just saw for a brief moment :
+player and item that were just in their FOV a moment ago briefly remain on the dark area, static and not updated as long as they are not on the FOV again
+add a pretty small circual FOV around the player to avoid weird perception
+
+kick AFK 5min except host
+
+gun and accessories visual on the player + animations (fire, recoil, reload, switch selected item (also add visual indicator for CD))
+
+red line should be seen by everyone even if the holder is inside the FOV
+
+on death drops pops all directions in a small area with a pulse visual effect
+
+screen from the menu to see all items and details like an archive or a gallery.
+Guns and accessories compatibility can be seen in each other's screen.
+
+increase gun's loot when destroying destructibles when not having none but pistol
+
+longer aiming line (why not infinite)
+
+player can equip different range of skills before a match, 1 active (with duration and cool down) and 4 passive
+Equiping skills is done in a different screen from the menu
+ex: bullets apply some of the existing malus and completely new one (still need to be discussed), or seeing through walls
+
+bullet pierce factor with reduced damage each pierce, from accessory, bonuses and even skills
+
+when on self's screen, when an effect is applyed, add some screen visual effect.
+exemple freeze effect has an icy cold border on the screen and froze screen effect
+
+qwerty azerty auto switch WASD
+
+client also see the player list in lobby while waiting for the host to start the match
+
+when switching items to be selected, add a text feedback on the screen
+
+training ground green area:
+direction indicator (similar to highlighted person outside the screen)
+guns and items doesn't stay on the map when dropped (add to config individually)
+
+gun accessory barrel for more precision
+
+gun accessory level, ex bigger magazine with different %
+same for bonus / malus
+
+a new malus combining freeze + highlight
+still with different level
+
+add a death zone to the map
+a circular area, displayed as red on the map and mini map, in which endless explosion occurs
+the zone size is of a certain percentage of the map size (add to config)
+the zone move around the map, going from one point to another in a straight line
+add to config : moving speed, and pause before choosing next destination
+the minimap show the zone's origin, and path to target if a flowing arrow animation to indicate the way
+the zone also affect where player can spawn
+
+rare ultimate bonus : infinite ammo + increased range + increased precison + increased fire rate
+it doesn't drop from destructibles but appear somewhere in a death zone every random time (range configurable ex 60~120 s)
+
+when creating a server, duration can also be set to infinite
+
+when creating a server different game mode
+free for all (existing)
+team death match: opposing 2 - 4 teams, each team have a spawn area location
+gun game option (an option to any existing game mode), where players starts with pistol and everyone's weapon changes gradually to as someone dies
+
+spam bonus
+implement a way to actually allow spaming bonuses in ascending order in the slot
+so also allow repositioning bonus in the bag
+
+auto apply scope to maximum zoom out when getting the accessory or when switching between weapons
+
+in combat state duration (add to config)
+being in combat visual indicator on the HUD (continuous damage dealer like poison keep refreshing in combat state)
+
+player regenerate a very small amount of HP overtime after not being in combat for (toggle, amount and frequency to be added to config)
+
+random spot on the map where throwable bonuses spawn. indicated on the mini map for every one to see
+
+show latest death location on the mini map
+
+
+kill combo give a very short and small power boost
+with visual feedback on the HUD
+add numbers to config
+
+area effect ticks every 0.5s to re-aply effect to anyone inside it (toggle and frequence to be added to config)
+
+refont HUD to match In-game@1x.png
+rounded box
+with margin
+fov on the map not pixelated (add to config)
+
+saves actually doesn't carry over new version when installing using the exe installer.
+
+options in the menu to change both player settings and match settings
+
+Question
+Optim : Predict bullet and throwable on client side. Is that needed ?
