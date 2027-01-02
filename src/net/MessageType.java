@@ -29,7 +29,8 @@ enum MessageType {
 	PROJECTILE_LIST(ProjectileList::read),
 	EXPLOSION(ExplosionMessage::read),
 	DAMAGE(DamageMessage::read),
-	RESET_SCORES(ResetScores::read);
+	RESET_SCORES(ResetScores::read),
+	AFK_WARNING(AfkWarning::read);
 
 	interface Reader {
 		Message read(DataInputStream input) throws IOException;

@@ -4,13 +4,15 @@ import java.io.IOException;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 
-// Sent by the host to everyone, just before it closes. The last scores come before it.
+// Sent by the host just before it closes, to everyone or to the player that it removes. The last scores come before it.
 public class MatchEnd extends Message {
 	public enum Reason {
 		TIME_UP,
 		HOST_QUIT,
 		// A player has enough kills
-		GOAL_REACHED
+		GOAL_REACHED,
+		// Only for one player, who did nothing: the others go on
+		AFK
 	}
 
 	private final Reason reason;

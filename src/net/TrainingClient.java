@@ -53,6 +53,11 @@ public class TrainingClient implements MatchClient {
 		this.showMatch(input);
 	}
 
+	// Nobody is removed here
+	@Override
+	public void setActive() {
+	}
+
 	@Override
 	public void resetStats() {
 		if(this.match.resetScores()) {
@@ -152,6 +157,11 @@ public class TrainingClient implements MatchClient {
 	@Override
 	public int getKillGoal() {
 		return ServerSettings.NO_GOAL;
+	}
+
+	@Override
+	public double getAfkSecondsLeft() {
+		return -1;
 	}
 
 	@Override

@@ -54,7 +54,7 @@ import config.ThrowableType;
 
 public class ProtocolTest {
 	private static InputMessage createInputs() {
-		return new InputMessage(-5, 7, List.of(new PlayerInput(-1, 1, 2.5, true), new PlayerInput(1, 0, -1, false), new PlayerInput(0, -1, 0, false), new PlayerInput(1, 1, 0, true, true, false), new PlayerInput(-1, -1, 0, false, false, true), new PlayerInput(0, 0, 0, false, false, false, true, false, 0), new PlayerInput(0, 0, 0, false, false, false, false, true, -70000)));
+		return new InputMessage(-5, 7, List.of(new PlayerInput(-1, 1, 2.5, true), new PlayerInput(1, 0, -1, false), new PlayerInput(0, -1, 0, false), new PlayerInput(1, 1, 0, true, true, false), new PlayerInput(-1, -1, 0, false, false, true), new PlayerInput(0, 0, 0, false, false, false, true, false, 0), new PlayerInput(0, 0, 0, false, false, false, false, true, -70000)), true);
 	}
 
 	private static SnapshotMessage createSnapshot() {
@@ -92,7 +92,7 @@ public class ProtocolTest {
 		assertEquals("9 FREEZE true", effect.id + " " + effect.type + " " + effect.isStored);
 		List<PlayerInput> inputs = List.of(new PlayerInput(0, 0, 0, false, true, false, false, false, 0, 0, 432.4), new PlayerInput(0, 0, 0, false, false, false, false, false, 0, 2, 0), new PlayerInput(0, 0, 0, false, false, false, false, false, 0, 8, 1E9));
 		String text = "";
-		for(PlayerInput input: ((InputMessage) Protocol.decode(Protocol.encode(new InputMessage(1, 1, inputs)))).getInputs()) {
+		for(PlayerInput input: ((InputMessage) Protocol.decode(Protocol.encode(new InputMessage(1, 1, inputs, false)))).getInputs()) {
 			text += input.getThrowableSlot() + " " + input.getAimDistance() + ", ";
 		}
 		assertEquals("0 432, 2 0, 8 65535, ", text);
@@ -190,6 +190,7 @@ public class ProtocolTest {
 			assertEquals(Weapon.get(i), ((PlayerKilled) Protocol.decode(Protocol.encode(new PlayerKilled(1, 2, Weapon.get(i))))).getWeapon());
 		}
 		assertEquals(null, ((PlayerKilled) Protocol.decode(Protocol.encode(new PlayerKilled(1, 2, null)))).getWeapon());
+		assertTrue(((PlayerLeft) Protocol.decode(Protocol.encode(new PlayerLeft(1, true)))).isRemoved());
 		ServerSettings settings = ((ServerInfo) Protocol.decode(Protocol.encode(new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 0, 50, MapSize.LARGE))))).getSettings();
 		assertEquals("Test 0 50 LARGE", settings.getName() + " " + settings.getDurationMinutes() + " " + settings.getKillGoal() + " " + settings.getMapSize());
 		assertEquals(3, ((PlayerRespawned) Protocol.decode(Protocol.encode(new PlayerRespawned(3)))).getId());
@@ -236,13 +237,13 @@ public class ProtocolTest {
 			actions.add(new BagAction(kind, 5, kind.getNbItems() - 1));
 			inputs.add(new PlayerInput(1, 0, 0, true, true, true, true, false, 0, 8, 500, actions.get(actions.size() - 1)));
 		}
-		List<PlayerInput> read = ((InputMessage) Protocol.decode(Protocol.encode(new InputMessage(1, 1, inputs)))).getInputs();
+		List<PlayerInput> read = ((InputMessage) Protocol.decode(Protocol.encode(new InputMessage(1, 1, inputs, false)))).getInputs();
 		for(int i = 0; i < actions.size(); i++) {
 			assertEquals(actions.get(i), read.get(i).getBagAction());
 			assertEquals("8 500", read.get(i).getThrowableSlot() + " " + read.get(i).getAimDistance());
 		}
 		// The kind, then the item, are the last bytes
-		byte[] bytes = Protocol.encode(new InputMessage(1, 1, List.of(new PlayerInput(0, 0, 0, false, false, false, false, false, 0, 0, 0, actions.get(0)))));
+		byte[] bytes = Protocol.encode(new InputMessage(1, 1, List.of(new PlayerInput(0, 0, 0, false, false, false, false, false, 0, 0, 0, actions.get(0))), false));
 		byte[] unknownItem = bytes.clone();
 		unknownItem[bytes.length - 1] = 100;
 		ProtocolTest.checkRefused(unknownItem);
@@ -254,12 +255,12 @@ public class ProtocolTest {
 	// The biggest ones that the game can send
 	@Test
 	public void messagesFitInTheirLimits() {
-		InputMessage inputs = new InputMessage(1, 1, Collections.nCopies(MatchView.MAX_PENDING_INPUTS, new PlayerInput(0, 0, 0, false, true, false, false, false, 5, 1, 500)));
+		InputMessage inputs = new InputMessage(1, 1, Collections.nCopies(MatchView.MAX_PENDING_INPUTS, new PlayerInput(0, 0, 0, false, true, false, false, false, 5, 1, 500)), false);
 		ProjectileList projectiles = new ProjectileList(1, Collections.nCopies(200, new ProjectileState(1, 1, ThrowableType.MINE, null, 1, 1, true)));
 		assertEquals(ProjectileList.MAX_PROJECTILES, projectiles.getProjectiles().size());
 		assertTrue(Protocol.encode(projectiles).length <= Protocol.MAX_PACKET_BYTES);
 		assertTrue(Protocol.encode(inputs).length <= Protocol.MAX_PACKET_BYTES);
-		InputMessage bagInputs = new InputMessage(1, 1, Collections.nCopies(MatchView.MAX_PENDING_INPUTS, new PlayerInput(0, 0, 0, false, true, false, false, false, 0, 1, 500, BagAction.drop(0, GunType.SMG))));
+		InputMessage bagInputs = new InputMessage(1, 1, Collections.nCopies(MatchView.MAX_PENDING_INPUTS, new PlayerInput(0, 0, 0, false, true, false, false, false, 0, 1, 500, BagAction.drop(0, GunType.SMG))), false);
 		assertTrue(Protocol.encode(bagInputs).length <= Protocol.MAX_PACKET_BYTES);
 		Map<Integer, Snapshot.Position> others = new HashMap<Integer, Snapshot.Position>();
 		for(int i = 0; i < 9; i++) {
@@ -294,7 +295,7 @@ public class ProtocolTest {
 
 	@Test
 	public void cutOrTooLongMessagesAreRefused() {
-		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), new ResetScores(1), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2, Weapon.get(GunType.SMG)), new PlayerRespawned(1), new DestructibleChange(new DestructibleState(1, 2, 3)), new MatchEnd(MatchEnd.Reason.HOST_QUIT), new GroundItemList(List.of(new GroundGun(1, GunType.SMG, 2, 3), new GroundAmmo(2, List.of(GunType.SMG), 2, 3), new GroundPickup(3, PickupType.HEAL, 2, 3), new GroundAccessory(4, AccessoryType.STABILITY, 2, 3), new GroundEffect(5, EffectType.SPEED, false, 2, 3))), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
+		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1, true), new ResetScores(1), new AfkWarning(2), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2, Weapon.get(GunType.SMG)), new PlayerRespawned(1), new DestructibleChange(new DestructibleState(1, 2, 3)), new MatchEnd(MatchEnd.Reason.HOST_QUIT), new GroundItemList(List.of(new GroundGun(1, GunType.SMG, 2, 3), new GroundAmmo(2, List.of(GunType.SMG), 2, 3), new GroundPickup(3, PickupType.HEAL, 2, 3), new GroundAccessory(4, AccessoryType.STABILITY, 2, 3), new GroundEffect(5, EffectType.SPEED, false, 2, 3))), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
 			byte[] bytes = Protocol.encode(message);
 			for(int length = 0; length < bytes.length; length++) {
 				ProtocolTest.checkRefused(Arrays.copyOf(bytes, length));
@@ -323,7 +324,7 @@ public class ProtocolTest {
 
 	@Test
 	public void respawnIsSent() throws IOException {
-		InputMessage message = new InputMessage(1, 1, List.of(new PlayerInput(1, 1, 0, false), PlayerInput.respawn(1.5), new PlayerInput(1, 1, 0, true)));
+		InputMessage message = new InputMessage(1, 1, List.of(new PlayerInput(1, 1, 0, false), PlayerInput.respawn(1.5), new PlayerInput(1, 1, 0, true)), false);
 		byte[] bytes = Protocol.encode(message);
 		List<PlayerInput> read = ((InputMessage) Protocol.decode(bytes)).getInputs();
 		assertEquals(3, read.size());

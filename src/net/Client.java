@@ -58,6 +58,9 @@ public class Client implements MatchClient {
 	private final ArrayDeque<PlayerEvent> events = new ArrayDeque<PlayerEvent>();
 	// Null until the host tells it, just after joining
 	private ServerInfo serverInfo = null;
+	private boolean isActive = false;
+	// Before the host removes this player because it does nothing, or negative
+	private double afkSecondsLeft = -1;
 
 	// color: 0xRRGGBB
 	public Client(String host, int port, double timeoutSecond, String name, int color) {
@@ -94,6 +97,8 @@ public class Client implements MatchClient {
 
 	private void receiveSnapshots(double elapsedSecond) {
 		this.silentSecond += elapsedSecond;
+		// The host decides when it is over
+		this.afkSecondsLeft = this.afkSecondsLeft < 0 ? -1 : Math.max(0, this.afkSecondsLeft - elapsedSecond);
 		Snapshot snapshot = null;
 		while((snapshot = this.packets.poll()) != null) {
 			this.match.addSnapshot(snapshot);
@@ -133,9 +138,7 @@ public class Client implements MatchClient {
 			this.serverInfo = (ServerInfo) message;
 		} else if(message instanceof PlayerLeft) {
 			PlayerInfo player = this.players.remove(((PlayerLeft) message).getId());
-			if(player != null) {
-				this.addEvent(PlayerEvent.Type.LEFT, player);
-			}
+			this.addEvent(((PlayerLeft) message).isRemoved() ? PlayerEvent.Type.REMOVED : PlayerEvent.Type.LEFT, player);
 		} else if(message instanceof PingList) {
 			this.pings = ((PingList) message).getPings();
 		} else if(message instanceof ScoreList) {
@@ -148,6 +151,8 @@ public class Client implements MatchClient {
 			this.events.add(new PlayerEvent(PlayerEvent.Type.RESET, null));
 		} else if(message instanceof ResetScores) {
 			this.addEvent(PlayerEvent.Type.RESET, this.players.get(((ResetScores) message).getPlayerId()));
+		} else if(message instanceof AfkWarning) {
+			this.afkSecondsLeft = ((AfkWarning) message).getSecondsLeft();
 		} else if(message instanceof DestructibleChange && this.match != null && this.match.setDestructible(((DestructibleChange) message).getState())) {
 			// Nothing more to do
 			return;
@@ -196,8 +201,14 @@ public class Client implements MatchClient {
 		if(this.state == State.JOINED && this.match != null) {
 			this.match.tick(input);
 			// Also before the first snapshot: it tells the host where to send them
-			this.packets.send(new InputMessage(this.key, this.match.getFirstPendingInput(), this.match.getPendingInputs()));
+			this.packets.send(new InputMessage(this.key, this.match.getFirstPendingInput(), this.match.getPendingInputs(), this.isActive || !input.isIdle()));
+			this.isActive = false;
 		}
+	}
+
+	@Override
+	public void setActive() {
+		this.isActive = true;
 	}
 
 	@Override
@@ -286,6 +297,11 @@ public class Client implements MatchClient {
 	@Override
 	public int getKillGoal() {
 		return this.serverInfo == null ? ServerSettings.NO_GOAL : this.serverInfo.getSettings().getKillGoal();
+	}
+
+	@Override
+	public double getAfkSecondsLeft() {
+		return this.afkSecondsLeft;
 	}
 
 	@Override

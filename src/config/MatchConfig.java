@@ -18,6 +18,8 @@ public class MatchConfig extends Config {
 	public final Setting<String> durationChoices = this.addText("match.duration-choices", "5, 10, 15, 20, 30", text -> MatchConfig.areNumbers(text, MatchConfig.MAX_DURATION), "Durations that the host can choose, in minutes (1 to 600)");
 	public final Setting<Boolean> unlimitedDuration = this.addBoolean("match.unlimited-duration", true, "The host can also choose a match without a time limit");
 	public final Setting<String> killGoalChoices = this.addText("match.kill-goal-choices", "10, 15, 20, 25, 30, 35, 40, 45, 50", text -> MatchConfig.areNumbers(text, MatchConfig.MAX_KILL_GOAL), "Kill goals that the host can choose, in addition to none (1 to " + MatchConfig.MAX_KILL_GOAL + "). The first player who has this number of kills ends the match.");
+	public final Setting<Double> afkDelay = this.addDouble("match.afk-delay", 5, 0, 600, "Minutes before a player who does nothing is removed, 0 for never. Never the host.");
+	public final Setting<Double> afkWarning = this.addDouble("match.afk-warning", 30, 0, 3600, "Seconds before it is removed when the player is warned");
 	public final Setting<Boolean> playersCanResetStats = this.addBoolean("match.players-can-reset-stats", true, "Players can put their own kills, deaths and damage back to 0. The host always can, for everyone.");
 	public final Setting<Boolean> tellWeapons = this.addBoolean("match.kill-messages-tell-weapons", true, "The messages about kills tell what was used");
 	public final Setting<Double> respawnDelay = this.addDouble("match.respawn-delay", 5, 0, 60, "Seconds before a dead player respawns");

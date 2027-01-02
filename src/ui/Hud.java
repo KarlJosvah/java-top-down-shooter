@@ -76,6 +76,8 @@ class Hud {
 	private static final int COUNTER_HEIGHT = 30;
 	private static final int TIMER_HEIGHT = 24;
 	private static final Font TIMER_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 15);
+	private static final Font NAME_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 16);
+	private static final String AFK_TEXT = "Are you still here? You will be removed in %d s. Move or press a key.";
 	// Under the FPS
 	private static final int PING_TOP = 24;
 	private static final int PING_HEIGHT = 20;
@@ -132,6 +134,19 @@ class Hud {
 		int scale = this.getMapScale(renderHeight);
 		int top = Hud.COUNTER_HEIGHT + (client.isTraining() ? 0 : Hud.TIMER_HEIGHT);
 		this.minimap.render(g, renderWidth - this.match.getMap().getWidth() * scale, top, scale, view, x, y, color);
+	}
+
+	// seconds: before the host removes the player
+	static void renderAfkWarning(Graphics2D g, double seconds, int renderWidth, int renderHeight) {
+		String text = String.format(Hud.AFK_TEXT, (int) Math.ceil(seconds));
+		Font oldFont = g.getFont();
+		g.setFont(Hud.NAME_FONT);
+		int width = g.getFontMetrics().stringWidth(text) + 30;
+		g.setColor(Hud.DEATHS_COLOR);
+		g.fillRect((renderWidth - width) / 2, renderHeight / 4, width, 32);
+		g.setColor(Color.WHITE);
+		g.drawString(text, (renderWidth - width) / 2 + 15, renderHeight / 4 + 21);
+		g.setFont(oldFont);
 	}
 
 	// Kills in blue, deaths in red, then the time that is left. As wide as the minimap

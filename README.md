@@ -19,7 +19,7 @@ Everyone needs the same protocol number, shown at the bottom left of the menus. 
 2. Allow the game in the Windows firewall for **private networks**, if Windows asks.
 3. Wait for the others, then start the match. Players can still join after the start.
 
-The match ends for everyone when the host leaves. The rules of the host apply to everyone.
+The match ends for everyone when the host leaves. The rules of the host apply to everyone. Players who do nothing for 5 minutes are removed, but never the host.
 
 ## Join a match
 

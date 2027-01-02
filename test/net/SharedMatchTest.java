@@ -355,6 +355,43 @@ public class SharedMatchTest {
 	}
 
 	@Test
+	public void playersWhoDoNothingAreRemoved() throws Exception {
+		// 3 s, warned after 1 s
+		this.config.save(this.config.afkDelay, 0.05);
+		this.config.save(this.config.afkWarning, 2.0);
+		Client host = this.join("Host");
+		Client active = this.join("Active");
+		Client idle = this.join("Idle");
+		this.server.setHostId(host.getPlayerId());
+		this.server.start(this.config, 1);
+		this.waitFor(() -> SharedMatchTest.sees(idle, 2));
+		assertTrue(idle.getAfkSecondsLeft() < 0);
+		this.waitFor(() -> {
+			active.setActive();
+			return idle.getAfkSecondsLeft() >= 0;
+		});
+		assertEquals(2, idle.getAfkSecondsLeft(), 0.3);
+		// It comes back, then leaves again
+		this.waitFor(() -> {
+			active.setActive();
+			idle.setActive();
+			return idle.getAfkSecondsLeft() < 0;
+		});
+		assertEquals(Client.State.JOINED, idle.getState());
+		this.waitFor(() -> {
+			active.setActive();
+			return idle.getState() != Client.State.JOINED;
+		});
+		assertEquals(Client.State.ENDED, idle.getState());
+		assertEquals(MatchEnd.Reason.AFK, idle.getEndReason());
+		this.waitFor(() -> host.getPlayers().size() == 2);
+		assertEquals(PlayerEvent.Type.REMOVED, host.pollEvent().getType());
+		assertEquals(Client.State.JOINED, host.getState());
+		assertEquals(Client.State.JOINED, active.getState());
+		assertTrue(host.getAfkSecondsLeft() < 0 && active.getAfkSecondsLeft() < 0);
+	}
+
+	@Test
 	public void matchEndsAfterItsDuration() throws Exception {
 		Client bob = this.join("Bob");
 		this.server.start(this.config, 1);
@@ -457,7 +494,7 @@ public class SharedMatchTest {
 		double y = bob.getMatch().getPlayer().getY();
 		try(DatagramSocket socket = new DatagramSocket(0, InetAddress.getLoopbackAddress())) {
 			for(int i = 0; i < 50; i++) {
-				byte[] bytes = Protocol.encode(new InputMessage(i, 1000 + i, List.of(new PlayerInput(1, 1, 0, false))));
+				byte[] bytes = Protocol.encode(new InputMessage(i, 1000 + i, List.of(new PlayerInput(1, 1, 0, false)), false));
 				socket.send(new DatagramPacket(bytes, bytes.length, InetAddress.getLoopbackAddress(), this.server.getPort()));
 				this.tick(Match.TICK_SECOND);
 				Thread.sleep(1);

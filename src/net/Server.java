@@ -262,12 +262,15 @@ public class Server {
 				gone.add(player);
 			}
 		}
-		for(RemotePlayer player: gone) {
-			LOGGER.info(player.getName() + " left");
-			this.sendToAll(new PlayerLeft(player.getId()));
-			if(this.match != null) {
-				this.match.removePlayer(player.getId());
-			}
+		gone.forEach(player -> this.forget(player, false));
+	}
+
+	// The player is not in the list anymore. isRemoved: see PlayerLeft
+	private void forget(RemotePlayer player, boolean isRemoved) {
+		LOGGER.info(player.getName() + (isRemoved ? " was removed: it did nothing" : " left"));
+		this.sendToAll(new PlayerLeft(player.getId(), isRemoved));
+		if(this.match != null) {
+			this.match.removePlayer(player.getId());
 		}
 	}
 
@@ -281,6 +284,29 @@ public class Server {
 			this.sendEvents(0);
 			this.sendToAll(new ResetScores(isForAll ? ResetScores.ALL : playerId));
 			this.sendToAll(new ScoreList(this.match.getScores()));
+		}
+	}
+
+	// Those who do nothing are warned, then removed. Never the host: the match would end.
+	private void tickAfk(double elapsedSecond) {
+		double delay = this.match.getConfig().afkDelay.get() * 60;
+		List<RemotePlayer> removed = new ArrayList<RemotePlayer>();
+		for(RemotePlayer player: this.players) {
+			double secondsLeft = delay - player.addIdle(elapsedSecond);
+			if(delay == 0 || player.getId() == this.hostId) {
+				continue;
+			}
+			player.warn(secondsLeft <= this.match.getConfig().afkWarning.get(), Math.max(0, secondsLeft));
+			if(secondsLeft <= 0) {
+				removed.add(player);
+			}
+		}
+		for(RemotePlayer player: removed) {
+			player.getConnection().send(new ScoreList(this.match.getScores()));
+			player.getConnection().send(new MatchEnd(MatchEnd.Reason.AFK));
+			player.getConnection().end();
+			this.players.remove(player);
+			this.forget(player, true);
 		}
 	}
 
@@ -411,6 +437,7 @@ public class Server {
 			this.endMatch(MatchEnd.Reason.TIME_UP);
 			return;
 		}
+		this.tickAfk(elapsedSecond);
 		this.tickPings(elapsedSecond);
 
 		this.snapshotProgress += Match.TICK_SECOND * this.match.getConfig().snapshotRate.get();

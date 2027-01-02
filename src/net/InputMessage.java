@@ -36,9 +36,12 @@ class InputMessage extends Message {
 	private final long key;
 	private final int firstNumber;
 	private final List<PlayerInput> inputs;
+	private final boolean isActive;
 
 	// key: the secret given by the host, to know who sends this. firstNumber: of the first input, the others follow.
-	InputMessage(long key, int firstNumber, List<PlayerInput> inputs) {
+	// isActive: true if the player did something since the last message, also in a menu
+	InputMessage(long key, int firstNumber, List<PlayerInput> inputs, boolean isActive) {
+		this.isActive = isActive;
 		this.key = key;
 		this.firstNumber = firstNumber;
 		this.inputs = inputs;
@@ -55,6 +58,7 @@ class InputMessage extends Message {
 	void write(DataOutputStream output) throws IOException {
 		output.writeLong(this.key);
 		output.writeInt(this.firstNumber);
+		output.writeBoolean(this.isActive);
 		output.writeByte(this.inputs.size());
 		for(PlayerInput input: this.inputs) {
 			// 9 directions, then one bit for each other key
@@ -88,6 +92,7 @@ class InputMessage extends Message {
 	static InputMessage read(DataInputStream input) throws IOException {
 		long key = input.readLong();
 		int firstNumber = input.readInt();
+		boolean isActive = input.readBoolean();
 		int nbInputs = input.readUnsignedByte();
 		if(nbInputs > MatchView.MAX_PENDING_INPUTS) {
 			throw new IOException(nbInputs + " inputs");
@@ -110,7 +115,7 @@ class InputMessage extends Message {
 			BagAction bagAction = (keys & InputMessage.BAG_BIT) != 0 ? InputMessage.readBagAction(input) : null;
 			inputs.add(new PlayerInput(direction / 3 - 1, direction % 3 - 1, angle, (keys & InputMessage.DODGE_BIT) != 0, (keys & InputMessage.FIRE_BIT) != 0, (keys & InputMessage.RELOAD_BIT) != 0, (keys & InputMessage.SWITCH_BIT) != 0, (keys & InputMessage.DROP_BIT) != 0, pickedGun, throwableSlot, aimDistance, bagAction));
 		}
-		return new InputMessage(key, firstNumber, inputs);
+		return new InputMessage(key, firstNumber, inputs, isActive);
 	}
 
 	private static BagAction readBagAction(DataInputStream input) throws IOException {
@@ -131,6 +136,10 @@ class InputMessage extends Message {
 
 	int getFirstNumber() {
 		return this.firstNumber;
+	}
+
+	boolean isActive() {
+		return this.isActive;
 	}
 
 	List<PlayerInput> getInputs() {

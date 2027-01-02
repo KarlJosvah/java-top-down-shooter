@@ -15,6 +15,9 @@ public interface MatchClient {
 	// Moves the own player. Called once per tick
 	void play(PlayerInput input);
 
+	// The player did something that is not in its inputs, like turning or using a menu. Else the host removes it after a while.
+	void setActive();
+
 	// Asks for the kills, deaths and damage to go back to 0: those of everyone for the host, else the own ones
 	void resetStats();
 
@@ -52,6 +55,9 @@ public interface MatchClient {
 
 	// Number of kills that ends the match, or ServerSettings.NO_GOAL
 	int getKillGoal();
+
+	// Seconds before the host removes the player because it does nothing. Negative most of the time
+	double getAfkSecondsLeft();
 
 	// Null if the host did not end the match
 	MatchEnd.Reason getEndReason();

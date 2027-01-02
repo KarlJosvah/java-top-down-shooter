@@ -22,6 +22,9 @@ public class RemotePlayer {
 	private final InputQueue inputs = new InputQueue();
 	private SocketAddress packetAddress = null;
 	private double silentSecond = 0;
+	// Since it did something
+	private double idleSecond = 0;
+	private boolean isWarned = false;
 	// The last ones that were sent
 	private List<GroundItem> groundItems = Collections.emptyList();
 	private long pingSentNano = 0;
@@ -42,6 +45,23 @@ public class RemotePlayer {
 		this.inputs.add(message.getFirstNumber(), message.getInputs());
 		this.packetAddress = from;
 		this.silentSecond = 0;
+		if(message.isActive()) {
+			this.idleSecond = 0;
+		}
+	}
+
+	// Seconds without doing anything. A player who is still here sends its inputs, even empty ones
+	double addIdle(double elapsedSecond) {
+		this.idleSecond += elapsedSecond;
+		return this.idleSecond;
+	}
+
+	// Tells the player that it is removed soon, or not anymore. Only when it changes
+	void warn(boolean isWarned, double secondsLeft) {
+		if(isWarned != this.isWarned) {
+			this.isWarned = isWarned;
+			this.connection.send(new AfkWarning(isWarned ? secondsLeft : -1));
+		}
 	}
 
 	// Only sends what changes

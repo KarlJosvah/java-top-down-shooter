@@ -379,6 +379,8 @@ public class MatchState extends GameState {
 				return "Time is up.";
 			case GOAL_REACHED:
 				return "The goal of " + this.session.getClient().getKillGoal() + " kills is reached.";
+			case AFK:
+				return "You were removed: you did nothing for " + ItemTexts.format(this.match.getConfig().afkDelay.get()) + " min.";
 			default:
 				return "The host quit.";
 		}
@@ -619,6 +621,9 @@ public class MatchState extends GameState {
 			this.pauseMenu.render(g);
 		} else if(this.isHeld(Control.SCOREBOARD)) {
 			new Scoreboard(this.session.getClient()).renderPanel(g, renderWidth / 2, renderHeight / 2);
+		}
+		if(this.session.getClient().getAfkSecondsLeft() >= 0) {
+			Hud.renderAfkWarning(g, this.session.getClient().getAfkSecondsLeft(), renderWidth, renderHeight);
 		}
 	}
 
@@ -881,6 +886,7 @@ public class MatchState extends GameState {
 // ======================================================================================================================================================
 	@Override
 	public void keyPressed(int keyCode) {
+		this.session.getClient().setActive();
 		boolean isRepeated = !this.heldKeys.add(keyCode);
 		if(this.pauseMenu.isOpen()) {
 			// Up and down can be held
@@ -992,6 +998,7 @@ public class MatchState extends GameState {
 
 	@Override
 	public void mousePressed(int x, int y, int button) {
+		this.session.getClient().setActive();
 		if(this.pauseMenu.isOpen()) {
 			if(button == MouseEvent.BUTTON1) {
 				this.updatePauseMenu();
@@ -1046,6 +1053,9 @@ public class MatchState extends GameState {
 
 	@Override
 	public void mouseMoved(int x, int y) {
+		if(x != this.cursorX || y != this.cursorY) {
+			this.session.getClient().setActive();
+		}
 		this.hasCursor = true;
 		this.cursorX = x;
 		this.cursorY = y;
@@ -1061,6 +1071,7 @@ public class MatchState extends GameState {
 
 	@Override
 	public void mouseWheelMoved(int rotation) {
+		this.session.getClient().setActive();
 		if(this.isLogOpen && !this.pauseMenu.isOpen()) {
 			this.log.scroll(rotation);
 		} else if(!this.pauseMenu.isOpen() && rotation != 0) {

@@ -118,6 +118,13 @@ public class PlayerInput {
 		return this.bagAction;
 	}
 
+	// True if no key is used. Turning is not known here.
+	public boolean isIdle() {
+		boolean isMoving = this.directionX != 0 || this.directionY != 0 || this.isDodging;
+		boolean isUsingGun = this.isFiring || this.isReloading || this.isSwitching || this.isDropping || this.pickedGun != 0;
+		return !isMoving && !isUsingGun && this.throwableSlot == 0 && this.bagAction == null && !this.isRespawning;
+	}
+
 	// Asked in the pause menu
 	public boolean isRespawning() {
 		return this.isRespawning;

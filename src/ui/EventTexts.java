@@ -24,6 +24,8 @@ class EventTexts {
 				return new TextLine(name + " joined");
 			case LEFT:
 				return new TextLine(name + " left");
+			case REMOVED:
+				return new TextLine(name + " was removed (AFK)");
 			case RESPAWNED:
 				return new TextLine(name + " respawned");
 			case RESET:

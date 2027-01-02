@@ -7,6 +7,8 @@ public class PlayerEvent {
 	public enum Type {
 		JOINED,
 		LEFT,
+		// By the host, because it did nothing
+		REMOVED,
 		KILLED,
 		RESPAWNED,
 		// Its own statistics, or those of everyone if there is no player
