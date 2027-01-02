@@ -29,6 +29,7 @@ enum MessageType {
 	PROJECTILE_LIST(ProjectileList::read),
 	EXPLOSION(ExplosionMessage::read),
 	DAMAGE(DamageMessage::read),
+	NOISE(NoiseMessage::read),
 	RESET_SCORES(ResetScores::read),
 	AFK_WARNING(AfkWarning::read);
 

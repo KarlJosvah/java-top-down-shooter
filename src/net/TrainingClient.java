@@ -96,6 +96,7 @@ public class TrainingClient implements MatchClient {
 		while((damage = this.match.pollDamage()) != null) {
 			this.view.addDamage(damage);
 		}
+		this.match.takeNoises(TrainingClient.PLAYER_ID).forEach(this.view::addNoise);
 		DestructibleState destructible = null;
 		while((destructible = this.match.pollDestructibleChange()) != null) {
 			this.view.setDestructible(destructible);

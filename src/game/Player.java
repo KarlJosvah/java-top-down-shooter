@@ -37,6 +37,9 @@ public class Player implements Body {
 	private double oldX;
 	private double oldY;
 	private double angle = 0;
+	// By the last tick
+	private boolean hasStartedDodge = false;
+	private double walkedDistance = 0;
 
 	// collisionSize: diameter in pixels, speed: pixels per second
 	Player(double x, double y, double collisionSize, double speed, Dodge dodge, GunSlots guns, Life life, Push push, Effects effects, ThrowableSlots throwables, Flash flash) {
@@ -96,12 +99,14 @@ public class Player implements Body {
 		this.oldX = this.x;
 		this.oldY = this.y;
 
+		this.hasStartedDodge = false;
+		this.walkedDistance = 0;
 		boolean isFrozen = this.effects.isActive(EffectType.FREEZE);
 		boolean isMoving = !isFrozen && (directionX != 0 || directionY != 0);
 		double length = Math.hypot(directionX, directionY);
 		this.dodge.tickCooldowns(elapsedSecond);
 		if(isDodging && isMoving) {
-			this.dodge.start(directionX / length, directionY / length);
+			this.hasStartedDodge = this.dodge.start(directionX / length, directionY / length);
 		}
 
 		// The direction cannot change during a dodge. When it ends, the rest of the tick is a normal move.
@@ -109,8 +114,11 @@ public class Player implements Body {
 		double dodgeDistance = isFrozen ? 0 : this.dodge.getSpeed() * dodgeSecond;
 		this.move(this.dodge.getDirectionX() * dodgeDistance, this.dodge.getDirectionY() * dodgeDistance, map);
 		if(isMoving) {
+			double fromX = this.x;
+			double fromY = this.y;
 			double distance = this.speed * this.effects.getSpeedFactor() * (elapsedSecond - dodgeSecond);
 			this.move(directionX / length * distance, directionY / length * distance, map);
+			this.walkedDistance = Math.hypot(this.x - fromX, this.y - fromY);
 		}
 
 		double pushProgress = this.push.getProgress(elapsedSecond);
@@ -408,6 +416,21 @@ public class Player implements Body {
 	@Override
 	public boolean canGetEffects() {
 		return this.isTouchable() && !this.life.getState().isImmune();
+	}
+
+	// True if the last tick did it
+	boolean hasStartedDodge() {
+		return this.hasStartedDodge;
+	}
+
+	// By the last tick, in pixels, without the dodges and the pushes
+	double getWalkedDistance() {
+		return this.walkedDistance;
+	}
+
+	// Even if it is empty, or if something to throw is used instead
+	int getSelectedGunSlot() {
+		return this.guns.getSelectedSlot();
 	}
 
 	// Dodges that can be used now

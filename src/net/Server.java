@@ -27,6 +27,7 @@ import config.MatchConfig;
 import config.PlayerConfig;
 
 import game.Match;
+import game.Noise;
 import game.GridMap;
 import game.Snapshot;
 import game.Explosion;
@@ -392,6 +393,11 @@ public class Server {
 				if(player.getId() == damage.attackerId) {
 					player.getConnection().send(new DamageMessage(damage));
 				}
+			}
+		}
+		for(RemotePlayer player: this.players) {
+			for(Noise noise: this.match.takeNoises(player.getId())) {
+				player.getConnection().send(new NoiseMessage(noise));
 			}
 		}
 		DestructibleState destructible = null;

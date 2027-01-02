@@ -33,10 +33,10 @@ class Dodge {
 		}
 	}
 
-	// The direction has a length of 1. Does nothing during another dodge, or without a charge.
-	void start(double directionX, double directionY) {
+	// The direction has a length of 1. Returns false during another dodge, or without a charge: nothing happens then.
+	boolean start(double directionX, double directionY) {
 		if(this.timeLeft > 0) {
-			return;
+			return false;
 		}
 		for(int i = 0; i < this.cooldowns.length; i++) {
 			if(this.cooldowns[i] == 0) {
@@ -44,9 +44,10 @@ class Dodge {
 				this.timeLeft = this.duration;
 				this.directionX = directionX;
 				this.directionY = directionY;
-				return;
+				return true;
 			}
 		}
+		return false;
 	}
 
 	// Returns the seconds spent dodging, up to elapsedSecond

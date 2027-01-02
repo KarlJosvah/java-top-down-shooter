@@ -9,8 +9,6 @@ import game.Weapon;
 // Sent by the host to everyone
 class PlayerKilled extends Message {
 	private final int id;
-	private static final int NO_WEAPON = 255;
-
 	private final int killerId;
 	private final Weapon weapon;
 
@@ -30,17 +28,11 @@ class PlayerKilled extends Message {
 	void write(DataOutputStream output) throws IOException {
 		output.writeInt(this.id);
 		output.writeInt(this.killerId);
-		output.writeByte(this.weapon == null ? PlayerKilled.NO_WEAPON : this.weapon.getNumber());
+		Protocol.writeWeapon(output, this.weapon);
 	}
 
 	static PlayerKilled read(DataInputStream input) throws IOException {
-		int id = input.readInt();
-		int killerId = input.readInt();
-		int number = input.readUnsignedByte();
-		if(number != PlayerKilled.NO_WEAPON && Weapon.get(number) == null) {
-			throw new IOException("unknown weapon " + number);
-		}
-		return new PlayerKilled(id, killerId, Weapon.get(number));
+		return new PlayerKilled(input.readInt(), input.readInt(), Protocol.readWeapon(input));
 	}
 
 	// Null if it is not told

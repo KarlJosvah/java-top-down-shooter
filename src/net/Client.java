@@ -162,6 +162,8 @@ public class Client implements MatchClient {
 			this.match.addExplosion(((ExplosionMessage) message).getExplosion());
 		} else if(message instanceof DamageMessage && this.match != null) {
 			this.match.addDamage(((DamageMessage) message).getNumber());
+		} else if(message instanceof NoiseMessage && this.match != null) {
+			this.match.addNoise(((NoiseMessage) message).getNoise());
 		} else if(message instanceof MatchEnd && this.match != null) {
 			this.endReason = ((MatchEnd) message).getReason();
 			this.stop(State.ENDED);

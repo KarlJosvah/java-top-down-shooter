@@ -93,20 +93,24 @@ Everything that makes noise has a **sound** and a **loudness**: how far it is he
 
 | Activity | Loudness (pixels) |
 |---|---|
-| Shot | Per gun: 700 (SMG, pistol) to 1600 (sniper) |
+| Shot | Per gun: pistol and SMG 700, assault rifle 1000, shotgun 1100, machine gun 1200, marksman rifle 1300, sniper 1600 |
 | Blast | 1600 |
 | Destructible that breaks | 700 |
 | Dodge | 350 |
 | Reload, gun switch | 300 |
-| Steps | 0: silent. Can be turned on in the config. |
+| Steps | 0: silent. Can be turned on in the config, one for each 100 pixels walked. |
+
+The host decides who hears what. A dead player hears nothing. A player in front of a white screen still does.
 
 **Sound:** weaker with the distance, and on the left or right side according to its direction. Walls do not stop it, but make it weaker. Hits, kills, pickups, menus and the player's own actions also have a sound, only for this player.
 
 **Trace:** a noise that is heard but not seen leaves a translucent **red area** in the dark, which fades out in 1 second.
 - It tells roughly where it was: its center is moved at random, more with the distance (up to 150 pixels). It always contains the real place.
+- Its size is always the same (160 pixels of radius): a size that changes would tell the distance.
+- While a hidden player stays around the same place, the error of their noises stays the same. With a new one for each shot, the average of a few shots would give the real place. It changes when they move by more than the radius of the area, or after they were seen.
 - Several noises of the same player in a short time make one area, which is refreshed.
-- There is none for what is in the field of view, nor for the player's own noises.
-- The host chooses the wrong center and sends only this one. A modified game cannot know more.
+- There is none for what is in the field of view, for a highlighted player, nor for the player's own noises.
+- The host chooses the wrong center and sends only this one. The real place is added only when the player is told it anyway: in view, or nearly (see `network.view-margin`). It never tells who makes a hidden noise.
 
 **Volumes:** all sounds, and separately the guns, the blasts and the interface. They are in each player's own settings.
 
@@ -654,7 +658,7 @@ A kill message shows who, whom, and with what:
 |---|---|
 | `match` | AFK delay (5 min, 0 for never) and warning (30 s), unlimited duration in the choices (on), choices of the kill goal, players can reset their own statistics (on), what was used in the kill messages (on) |
 | `view` | Longest memory (1.5 s) and its fade (0.5 s). Radius of the circle around the player (90 pixels), and how much farther the host sends (30 pixels, in `network`) |
-| `noise` | Loudness of each activity, size and error of the traces, duration, on / off |
+| `noise` | On, loudness of a blast (1600), a destructible (700), a dodge (350), a reload (300), a switch (300) and the steps (0), length of a step (100 pixels), error (150 pixels), radius (160 pixels) and duration (1 s) of the areas |
 | `combat` | Duration of the combat state (5 s), natural regeneration: on, delay (8 s), amount (1 HP), interval (1 s) |
 | `combo` | On, time between two kills (6 s), damage for 2, 3 and 4 kills, duration (4 s) |
 | `guns` | Piercing of each gun (0), damage lost each time (40 %), highest total (5), loudness of each gun |

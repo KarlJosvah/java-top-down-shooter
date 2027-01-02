@@ -63,6 +63,7 @@ public class Match {
 	private final ArrayDeque<MatchEvent> events = new ArrayDeque<MatchEvent>();
 	private final ArrayDeque<Explosion> explosions = new ArrayDeque<Explosion>();
 	private final DamageNumbers damageNumbers;
+	private final Noises noises;
 
 	// To send, from the oldest to the newest
 	private final ArrayDeque<Bullet> lastBullets = new ArrayDeque<Bullet>();
@@ -87,6 +88,7 @@ public class Match {
 		this.groundItems = new GroundItems(config, new Random(seed + 2), file != null);
 		this.targets = file == null ? new Targets() : new Targets(config, map, file, new Random(seed + 3));
 		this.damageNumbers = new DamageNumbers(config, this.map, this.players);
+		this.noises = new Noises(config, this.map, this.players, new Random(seed + 4));
 	}
 
 	static Player createPlayer(MatchConfig config, double x, double y) {
@@ -116,6 +118,7 @@ public class Match {
 	public void removePlayer(int id) {
 		this.players.remove(id);
 		this.damageNumbers.removePlayer(id);
+		this.noises.removePlayer(id);
 		this.lastAttacks.remove(id);
 		this.scores.remove(id);
 		this.hasScoreChanged = true;
@@ -124,7 +127,9 @@ public class Match {
 	// Moves a player by one tick. inputNumber: number of this input for the player
 	public void tickPlayer(int id, int inputNumber, PlayerInput input) {
 		Player player = this.players.get(id);
-		if(player.tick(Match.TICK_SECOND, input, this.map)) {
+		Noises.Before before = new Noises.Before(player);
+		boolean isShooting = player.tick(Match.TICK_SECOND, input, this.map);
+		if(isShooting) {
 			List<Bullet> newBullets = Bullet.create(player.createShot(id, inputNumber, this.tick), this.config, this.map);
 			this.bullets.addAll(newBullets);
 			this.lastBullets.addAll(newBullets);
@@ -132,6 +137,7 @@ public class Match {
 		if(player.getLife().isDead()) {
 			return;
 		}
+		this.noises.addPlayer(id, player, before, isShooting);
 		if(input.isRespawning()) {
 			this.giveUp(id, player);
 			return;
@@ -198,6 +204,7 @@ public class Match {
 			}
 		}
 		this.targets.getAll().forEach(this::tickTargetEffects);
+		this.noises.tick(this.tick);
 		this.lastBullets.removeIf(this::isOld);
 		this.lastHits.removeIf(hit -> this.tick - hit.tick > Match.REPEAT_TICKS);
 	}
@@ -274,23 +281,25 @@ public class Match {
 		GridMap.Ray obstacle = this.config.destructiblesBlockBullets.get() ? bullet.findDestructible(this.map) : null;
 		if(obstacle != null && bullet.getDistance(0) + obstacle.distance < hitDistance) {
 			this.stop(bullet, bullet.getDistance(0) + obstacle.distance);
-			this.damageDestructible(obstacle.tileX, obstacle.tileY, bullet.getDamage(), this.players.get(shot.shooterId));
+			this.damageDestructible(obstacle.tileX, obstacle.tileY, bullet.getDamage(), shot.shooterId);
 		} else if(hitDistance < Double.POSITIVE_INFINITY) {
 			this.stop(bullet, hitDistance);
 			this.hit(targetId, shot.shooterId, shot.inputNumber, bullet.getDamage(), Match.getKnockback(bullet.getGun(), hitDistance), bullet.getAngle(), Weapon.get(shot.gun));
 		}
 	}
 
-	// attacker: null if it has left
-	private void damageDestructible(int tileX, int tileY, int damage, Player attacker) {
+	// The attacker may have left the match
+	private void damageDestructible(int tileX, int tileY, int damage, int attackerId) {
 		if(this.destructibles.damage(tileX, tileY, damage)) {
-			this.groundItems.addDrops((tileX + 0.5) * this.map.getTileSize(), (tileY + 0.5) * this.map.getTileSize(), attacker);
+			this.noises.addBreak(tileX, tileY, attackerId);
+			this.groundItems.addDrops((tileX + 0.5) * this.map.getTileSize(), (tileY + 0.5) * this.map.getTileSize(), this.players.get(attackerId));
 		}
 	}
 
 	// Everyone and everything around it, but not behind a wall. The thrower too.
 	private void explode(Projectile projectile) {
 		this.explosions.add(projectile.createExplosion(this.tick));
+		this.noises.addBlast(projectile);
 		ThrowableSettings settings = projectile.getSettings();
 		for(Map.Entry<Integer, Player> entry: this.players.entrySet()) {
 			Player target = entry.getValue();
@@ -326,7 +335,7 @@ public class Match {
 				damages.put(destructible, damage);
 			}
 		}
-		damages.forEach((destructible, damage) -> this.damageDestructible(destructible.x, destructible.y, damage, this.players.get(projectile.getThrowerId())));
+		damages.forEach((destructible, damage) -> this.damageDestructible(destructible.x, destructible.y, damage, projectile.getThrowerId()));
 	}
 
 	// From 1 at the center, 0 outside of the blast
@@ -530,6 +539,11 @@ public class Match {
 	// Next damage that was not told yet, or null. Only for its attacker
 	public DamageNumber pollDamage() {
 		return this.damageNumbers.poll();
+	}
+
+	// What this player has heard from the others since the last call
+	public List<Noise> takeNoises(int id) {
+		return this.noises.take(id);
 	}
 
 	// True if this player must be told. The thrower always is: it already calculates what it threw.

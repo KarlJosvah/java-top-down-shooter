@@ -77,14 +77,14 @@ public class MatchConfig extends Config {
 
 	private final Map<GunType, GunSettings> guns = new EnumMap<GunType, GunSettings>(GunType.class);
 	// Range, bullet speed, damage, knockback, falloff, fire rate, hold to fire, magazine, reload time, starting ammo,
-	// pellets, spread, recoil, maximum recoil, recoil recovery, color, drop weight, ammo per batch
-	public final GunSettings pistol = this.addGun(new GunSettings(this, GunType.PISTOL, 500, 1200, 25, 30, 50, 5, false, 12, 1.2, 60, 1, 1.5, 1.5, 6, 12, "#C9D1D9", 10, 24));
-	public final GunSettings assaultRifle = this.addGun(new GunSettings(this, GunType.ASSAULT_RIFLE, 750, 1500, 22, 15, 50, 9, true, 30, 2, 90, 1, 2, 1, 7, 6, "#5DBB63", 15, 30));
-	public final GunSettings smg = this.addGun(new GunSettings(this, GunType.SMG, 400, 1200, 14, 8, 50, 14, true, 35, 1.6, 105, 1, 5, 0.6, 8, 6, "#3FC1D6", 20, 30));
-	public final GunSettings marksmanRifle = this.addGun(new GunSettings(this, GunType.MARKSMAN_RIFLE, 1000, 2000, 50, 35, 30, 3, false, 10, 2.2, 30, 1, 0.5, 4, 10, 8, "#FF8A3D", 12, 10));
-	public final GunSettings sniper = this.addGun(new GunSettings(this, GunType.SNIPER, 1200, 2600, 130, 80, 20, 0.8, false, 5, 3, 15, 1, 0.2, 8, 8, 8, "#A987F0", 6, 5));
-	public final GunSettings shotgun = this.addGun(new GunSettings(this, GunType.SHOTGUN, 320, 1100, 14, 10, 80, 1.2, false, 6, 2.4, 24, 8, 12, 4, 6, 6, "#F0605F", 17, 8));
-	public final GunSettings machineGun = this.addGun(new GunSettings(this, GunType.MACHINE_GUN, 800, 1400, 20, 15, 50, 11, true, 80, 4.5, 160, 1, 3, 0.8, 9, 6, "#E573B5", 8, 40));
+	// pellets, spread, recoil, maximum recoil, recoil recovery, color, drop weight, ammo per batch, loudness
+	public final GunSettings pistol = this.addGun(new GunSettings(this, GunType.PISTOL, 500, 1200, 25, 30, 50, 5, false, 12, 1.2, 60, 1, 1.5, 1.5, 6, 12, "#C9D1D9", 10, 24, 700));
+	public final GunSettings assaultRifle = this.addGun(new GunSettings(this, GunType.ASSAULT_RIFLE, 750, 1500, 22, 15, 50, 9, true, 30, 2, 90, 1, 2, 1, 7, 6, "#5DBB63", 15, 30, 1000));
+	public final GunSettings smg = this.addGun(new GunSettings(this, GunType.SMG, 400, 1200, 14, 8, 50, 14, true, 35, 1.6, 105, 1, 5, 0.6, 8, 6, "#3FC1D6", 20, 30, 700));
+	public final GunSettings marksmanRifle = this.addGun(new GunSettings(this, GunType.MARKSMAN_RIFLE, 1000, 2000, 50, 35, 30, 3, false, 10, 2.2, 30, 1, 0.5, 4, 10, 8, "#FF8A3D", 12, 10, 1300));
+	public final GunSettings sniper = this.addGun(new GunSettings(this, GunType.SNIPER, 1200, 2600, 130, 80, 20, 0.8, false, 5, 3, 15, 1, 0.2, 8, 8, 8, "#A987F0", 6, 5, 1600));
+	public final GunSettings shotgun = this.addGun(new GunSettings(this, GunType.SHOTGUN, 320, 1100, 14, 10, 80, 1.2, false, 6, 2.4, 24, 8, 12, 4, 6, 6, "#F0605F", 17, 8, 1100));
+	public final GunSettings machineGun = this.addGun(new GunSettings(this, GunType.MACHINE_GUN, 800, 1400, 20, 15, 50, 11, true, 80, 4.5, 160, 1, 3, 0.8, 9, 6, "#E573B5", 8, 40, 1200));
 
 	private final Map<AccessoryType, AccessorySettings> accessories = new EnumMap<AccessoryType, AccessorySettings>(AccessoryType.class);
 	// Strength, its maximum and description, guns, drop weight
@@ -152,6 +152,18 @@ public class MatchConfig extends Config {
 	public final Setting<Double> memoryDuration = this.addDouble("view.memory-duration", 1.5, 0, 60, "Longest time that what has just been seen stays visible in the dark, in seconds, 0 for never. Each player can make it shorter.");
 	public final Setting<Double> memoryFade = this.addDouble("view.memory-fade", 0.5, 0, 10, "Seconds that it then takes to disappear");
 	public final Setting<Boolean> hideOutsideFov = this.addBoolean("view.hide-outside-fov", true, "Hide enemies, projectiles and items outside the field of view");
+
+	public final Setting<Boolean> noises = this.addBoolean("noise.enabled", true, "Players hear what the others do, even when they do not see it. The loudness of each gun is with the guns.");
+	public final Setting<Double> blastLoudness = this.addDouble("noise.blast-loudness", 1600, 0, 20000, "How far a blast is heard, in pixels, 0 for silent");
+	public final Setting<Double> breakLoudness = this.addDouble("noise.destructible-loudness", 700, 0, 20000, "Same for a destructible that breaks");
+	public final Setting<Double> dodgeLoudness = this.addDouble("noise.dodge-loudness", 350, 0, 20000, "Same for a dodge");
+	public final Setting<Double> reloadLoudness = this.addDouble("noise.reload-loudness", 300, 0, 20000, "Same for the start of a reload");
+	public final Setting<Double> switchLoudness = this.addDouble("noise.switch-loudness", 300, 0, 20000, "Same for a switch to another gun");
+	public final Setting<Double> stepLoudness = this.addDouble("noise.step-loudness", 0, 0, 20000, "Same for the steps of a player who walks");
+	public final Setting<Double> stepLength = this.addDouble("noise.step-length", 100, 10, 2000, "Pixels that a player walks between two steps");
+	public final Setting<Double> noiseError = this.addDouble("noise.place-error", 150, 0, 5000, "The place of a hidden noise is wrong by this many pixels at most, when it is nearly too far to be heard. Less when it is closer.");
+	public final Setting<Double> noiseAreaRadius = this.addDouble("noise.area-radius", 160, 1, 5000, "Radius of the area that shows a hidden noise, in pixels, not less than noise.place-error. The real place is always inside.");
+	public final Setting<Double> noiseAreaDuration = this.addDouble("noise.area-duration", 1, 0, 60, "Seconds that this area takes to disappear. The noises that a player makes in this time only have one area.");
 
 	public final Setting<Integer> viewWidth = this.addInt("view.width", 1280, 320, 7680, "Width of the visible part of the map in pixels, the same on every screen");
 	public final Setting<Integer> viewHeight = this.addInt("view.height", 720, 180, 4320, "Height of the visible part of the map in pixels");
@@ -341,5 +353,6 @@ public class MatchConfig extends Config {
 		this.checkOrder(this.ammoCategoriesMin, this.ammoCategoriesMax);
 		this.checkOrder(this.dropsMin, this.dropsMax);
 		this.checkOrder(this.targetTurnMin, this.targetTurnMax);
+		this.checkOrder(this.noiseError, this.noiseAreaRadius);
 	}
 }

@@ -18,6 +18,8 @@ public class MatchView {
 	// Inputs without an answer. Above this the connection is stuck, and the player stops moving.
 	public static final int MAX_PENDING_INPUTS = 100;
 	private static final int MAX_SNAPSHOTS = 200;
+	// Only the last ones are kept if nobody reads them
+	private static final int MAX_NOISES = 200;
 	// If the clock of the host is further than this, it is not corrected little by little
 	private static final int MAX_CLOCK_ERROR = 50;
 	private static final double CLOCK_CORRECTION = 0.1;
@@ -75,6 +77,7 @@ public class MatchView {
 	private final ProjectileViews projectiles = new ProjectileViews();
 	// From the oldest to the newest
 	private final ArrayDeque<DamageNumber> damages = new ArrayDeque<DamageNumber>();
+	private final ArrayDeque<Noise> noises = new ArrayDeque<Noise>();
 	private List<GroundItem> groundItems = Collections.emptyList();
 	private List<TargetState> targets = Collections.emptyList();
 	// Id of the near gun that the player chose, or 0 for the closest one
@@ -172,6 +175,18 @@ public class MatchView {
 	// Next one that was not read yet, or null. Not before its target is shown at this place.
 	public DamageNumber pollDamage() {
 		return !this.damages.isEmpty() && this.damages.peek().tick <= this.shownTick ? this.damages.poll() : null;
+	}
+
+	public void addNoise(Noise noise) {
+		this.noises.add(noise);
+		if(this.noises.size() > MatchView.MAX_NOISES) {
+			this.noises.poll();
+		}
+	}
+
+	// Next one that was not read yet, or null. Not before the others are shown at the same moment.
+	public Noise pollNoise() {
+		return !this.noises.isEmpty() && this.noises.peek().tick <= this.shownTick ? this.noises.poll() : null;
 	}
 
 	// Returns false if it cannot be there

@@ -302,6 +302,11 @@ class GunSlots {
 		this.switchLeft = state.switchLeft;
 	}
 
+	// It may be empty
+	int getSelectedSlot() {
+		return this.selected;
+	}
+
 	// Null if the player is unarmed
 	Gun getSelected() {
 		return this.guns[this.selected];

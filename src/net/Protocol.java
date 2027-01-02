@@ -9,6 +9,7 @@ import java.io.ByteArrayOutputStream;
 import java.util.Set;
 import java.util.EnumSet;
 
+import game.Weapon;
 import game.PickupType;
 
 import config.GunType;
@@ -28,6 +29,8 @@ public class Protocol {
 	// On UDP: bigger packets can be cut on the way
 	static final int MAX_PACKET_BYTES = 1200;
 	static final int MAX_MESSAGE_BYTES = 100 * 1000;
+
+	private static final int NO_WEAPON = 255;
 
 // ======================================================================================================================================================
 
@@ -122,6 +125,19 @@ public class Protocol {
 			throw new IOException("unknown throwable " + number);
 		}
 		return ThrowableType.values()[number];
+	}
+
+	// weapon: or null
+	static void writeWeapon(DataOutputStream output, Weapon weapon) throws IOException {
+		output.writeByte(weapon == null ? Protocol.NO_WEAPON : weapon.getNumber());
+	}
+
+	static Weapon readWeapon(DataInputStream input) throws IOException {
+		int number = input.readUnsignedByte();
+		if(number != Protocol.NO_WEAPON && Weapon.get(number) == null) {
+			throw new IOException("unknown weapon " + number);
+		}
+		return Weapon.get(number);
 	}
 
 	static PickupType readPickupType(DataInputStream input) throws IOException {

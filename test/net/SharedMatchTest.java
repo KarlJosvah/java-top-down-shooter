@@ -18,6 +18,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import game.Match;
+import game.Noise;
 import game.Player;
 import game.Weapon;
 import game.MapSize;
@@ -128,6 +129,28 @@ public class SharedMatchTest {
 		assertEquals(bob.getMatch().getPlayer().getY(), eve.getMatch().getOthers().get(bob.getPlayerId()).getY(), 0.01);
 		assertEquals("Bob", eve.getPlayer(bob.getPlayerId()).getName());
 		assertEquals(0x123456, eve.getPlayer(bob.getPlayerId()).getColor());
+	}
+
+	@Test
+	public void noisesAreHeardByTheOthers() throws Exception {
+		Client bob = this.join("Bob");
+		Client eve = this.join("Eve");
+		this.config.save(this.config.pistol.loudness, 20000.0);
+		this.config.save(this.config.spawnImmunity, 0.0);
+		this.server.start(this.config, 1);
+		this.waitFor(() -> SharedMatchTest.sees(bob, 1) && SharedMatchTest.sees(eve, 1));
+		for(int i = 0; i < 10; i++) {
+			this.server.tick(Match.TICK_SECOND);
+			bob.tick(Match.TICK_SECOND);
+			eve.tick(Match.TICK_SECOND);
+			bob.play(new PlayerInput(0, 0, 0, false, true, false));
+			eve.play(SharedMatchTest.STILL);
+		}
+		Noise[] heard = new Noise[1];
+		this.waitFor(() -> (heard[0] = eve.getMatch().pollNoise()) != null);
+		assertEquals(Noise.Kind.SHOT, heard[0].kind);
+		assertEquals(Weapon.get(GunType.PISTOL), heard[0].weapon);
+		assertEquals(null, bob.getMatch().pollNoise());
 	}
 
 	@Test

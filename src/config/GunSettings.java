@@ -24,9 +24,10 @@ public class GunSettings {
 	public final Setting<String> color;
 	public final Setting<Double> dropWeight;
 	public final Setting<Integer> ammoPerBatch;
+	public final Setting<Double> loudness;
 
 	// The values are the defaults
-	GunSettings(Config config, GunType type, double range, double bulletSpeed, int damage, double knockback, double falloff, double fireRate, boolean holdToFire, int magazine, double reloadTime, int startingAmmo, int pellets, double spread, double recoil, double maximumRecoil, double recoilRecovery, String color, double dropWeight, int ammoPerBatch) {
+	GunSettings(Config config, GunType type, double range, double bulletSpeed, int damage, double knockback, double falloff, double fireRate, boolean holdToFire, int magazine, double reloadTime, int startingAmmo, int pellets, double spread, double recoil, double maximumRecoil, double recoilRecovery, String color, double dropWeight, int ammoPerBatch, double loudness) {
 		this.type = type;
 		// Like guns.assault-rifle-range
 		String key = "guns." + type.name().toLowerCase(Locale.ROOT).replace('_', '-') + "-";
@@ -49,5 +50,6 @@ public class GunSettings {
 		this.color = config.addColor(key + "color", color, title + "its color");
 		this.dropWeight = config.addDouble(key + "drop-weight", dropWeight, 0, 1000, title + "how often it is found, compared to the other items");
 		this.ammoPerBatch = config.addInt(key + "ammo-per-batch", ammoPerBatch, 0, 10000, title + "its bullets in an ammo batch, 0 to never find them");
+		this.loudness = config.addDouble(key + "loudness", loudness, 0, 20000, title + "how far its shots are heard, in pixels, 0 for silent");
 	}
 }
