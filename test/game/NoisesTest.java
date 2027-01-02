@@ -8,6 +8,7 @@ import static org.junit.Assert.assertNotNull;
 import java.util.Set;
 import java.util.List;
 import java.util.HashSet;
+import java.util.ArrayList;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -105,6 +106,32 @@ public class NoisesTest {
 	}
 
 	@Test
+	public void screenKnowsItsOwnNoisesAtOnce() {
+		MatchView view = new MatchView(2, this.config, this.match.getMap());
+		this.fillMagazine();
+		view.addSnapshot(this.match.createSnapshot(2, 0, null));
+		assertEquals("", this.playOn(view, NoisesTest.NOTHING));
+		assertEquals("SHOT:Pistol ", this.playOn(view, NoisesTest.SHOOT));
+		assertEquals("RELOAD ", this.playOn(view, NoisesTest.RELOAD));
+		// Only its start
+		assertEquals("", this.playOn(view, NoisesTest.RELOAD));
+		assertEquals("DODGE ", this.playOn(view, NoisesTest.DODGE));
+		// The host does the same things again, without another noise
+		view.addSnapshot(this.match.createSnapshot(2, 0, null));
+		assertEquals("", this.playOn(view, NoisesTest.NOTHING));
+	}
+
+	private String playOn(MatchView view, PlayerInput input) {
+		view.tick(input);
+		List<Noise> result = new ArrayList<Noise>();
+		for(Noise noise = view.pollNoise(); noise != null; noise = view.pollNoise()) {
+			assertTrue(noise.isOwn);
+			result.add(noise);
+		}
+		return NoisesTest.describe(result);
+	}
+
+	@Test
 	public void switchIsHeardOnlyIfTheGunChanges() {
 		this.place(2, 800, 600);
 		PlayerInput change = new PlayerInput(0, 0, 0, false, false, false, true, false, 0, 0, 0);
@@ -145,8 +172,10 @@ public class NoisesTest {
 		this.play(2, new PlayerInput(0, 0, 0, false, true, false, false, false, 0, 0, 50));
 		this.play(2, NoisesTest.NOTHING);
 		assertEquals("BLAST:Grenade BREAK ", NoisesTest.describe(this.waitFor(3)));
-		// Not by the one who did it
-		assertTrue(this.match.takeNoises(2).isEmpty());
+		// The one who did it cannot know when it explodes
+		List<Noise> own = this.match.takeNoises(2);
+		assertEquals("BLAST:Grenade BREAK ", NoisesTest.describe(own));
+		assertTrue(own.stream().allMatch(noise -> noise.isOwn));
 	}
 
 	@Test

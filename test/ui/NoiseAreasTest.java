@@ -14,7 +14,10 @@ import java.awt.image.BufferedImage;
 
 import org.junit.Test;
 
+import config.ThrowableType;
+
 import game.Noise;
+import game.Weapon;
 
 public class NoiseAreasTest {
 	private static final double DELTA = 1E-6;
@@ -25,7 +28,7 @@ public class NoiseAreasTest {
 
 	// realPlace: or null
 	private void hear(int areaNumber, double x, Point2D realPlace, boolean isHighlighted) {
-		this.areas.add(new Noise(areaNumber, Noise.Kind.DODGE, null, 1, x, 50, realPlace, isHighlighted), this.view);
+		this.areas.add(new Noise(areaNumber, Noise.Kind.DODGE, null, 1, x, 50, realPlace, isHighlighted, false), this.view);
 	}
 
 // ======================================================================================================================================================
@@ -67,9 +70,15 @@ public class NoiseAreasTest {
 	}
 
 	@Test
+	public void ownNoisesHaveNoArea() {
+		this.areas.add(new Noise(1, Noise.Kind.BLAST, Weapon.get(ThrowableType.MINE), 1, 200, 50, null, false, true), this.view);
+		assertTrue(this.areas.isEmpty());
+	}
+
+	@Test
 	public void areasCanBeDisabled() {
 		NoiseAreas none = new NoiseAreas(0, 40);
-		none.add(new Noise(1, Noise.Kind.DODGE, null, 1, 200, 50, null, false), this.view);
+		none.add(new Noise(1, Noise.Kind.DODGE, null, 1, 200, 50, null, false, false), this.view);
 		assertTrue(none.isEmpty());
 	}
 

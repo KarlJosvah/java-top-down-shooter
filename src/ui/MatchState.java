@@ -182,7 +182,7 @@ public class MatchState extends GameState {
 	private Point2D lastDeath = null;
 	private double lastDeathLeft = 0;
 	private boolean isDead = false;
-	private Sounds sounds = null;
+	private MatchSounds sounds = null;
 	private final Memory memory = new Memory();
 	private final NoiseAreas noiseAreas;
 	// Null on a map without equipment
@@ -226,7 +226,7 @@ public class MatchState extends GameState {
 		__setGameStateHandler(stateHandler);
 		// The rules of the host, not the ones of this computer
 		this.camera = new Camera(this.match.getConfig());
-		this.sounds = new Sounds(stateHandler.getPlayerConfig(), this.match.getConfig());
+		this.sounds = new MatchSounds(new Sounds(stateHandler.getPlayerConfig(), this.match.getConfig()), this.match.getConfig(), this.match.getMap());
 		this.controls = new Controls(stateHandler.getPlayerConfig());
 		this.notifications = new Notifications(stateHandler.getPlayerConfig().notificationDuration.get());
 		this.log = new GameLog(this.controls.getFirstTitle(Control.LOG));
@@ -325,6 +325,7 @@ public class MatchState extends GameState {
 			this.updateZoom(this.match.getPlayer());
 			this.updateMemory(elapsedSecond, this.match.getPlayer());
 			this.tickNoises(elapsedSecond, this.match.getPlayer());
+			this.sounds.tick(this.match.getPlayer());
 			this.updateSelectedName(elapsedSecond, this.match.getPlayer());
 			this.updateLastDeath(elapsedSecond, this.match.getPlayer());
 		}
@@ -369,6 +370,7 @@ public class MatchState extends GameState {
 		while((noise = this.match.pollNoise()) != null) {
 			view = view == null ? this.createView(player, 1).getShape() : view;
 			this.noiseAreas.add(noise, view);
+			this.sounds.play(noise, player);
 		}
 		if(player.getLife().isDead() || player.getLife().spawnNumber != this.lastSpawnNumber || !this.match.getConfig().hideOutsideFov.get()) {
 			this.noiseAreas.clear();
@@ -590,6 +592,9 @@ public class MatchState extends GameState {
 			TextLine text = EventTexts.create(event, this.match.getConfig(), this.stateHandler.getPlayerConfig().killVisuals.get());
 			if(event.getType() == PlayerEvent.Type.KILLED) {
 				this.memory.forget(MatchState.MEMORY_PLAYER + event.getPlayer().getId(), MatchState.DEATH_MEMORY_DELAY);
+				if(event.getKiller() != null && event.getKiller().getId() == this.session.getClient().getPlayerId()) {
+					this.sounds.play(Sound.KILL);
+				}
 			}
 			this.notifications.add(text);
 			this.log.add(this.match.getElapsedSecond(), text);
@@ -610,10 +615,17 @@ public class MatchState extends GameState {
 		Player player = this.match.getPlayer();
 		this.damageFeedback.tick(elapsedSecond);
 		DamageNumber number = null;
+		// Only one for all the pellets
+		boolean isHit = false;
 		while((number = this.match.pollDamage()) != null) {
 			if(this.isDamageShown(number, player)) {
 				this.damageFeedback.add(number);
+				int ownId = this.session.getClient().getPlayerId();
+				isHit |= number.attackerId == ownId && number.targetId != ownId;
 			}
+		}
+		if(isHit) {
+			this.sounds.play(Sound.HIT);
 		}
 		if(player.getLife().isDead()) {
 			// Nothing must be left at the respawn

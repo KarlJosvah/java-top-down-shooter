@@ -82,7 +82,7 @@ class Noises {
 
 // ======================================================================================================================================================
 
-	// Called before each input of a player, to compare with what it does then
+	// Created before each input of a player, to compare with what it does then
 	static class Before {
 		private final boolean isReloading;
 		private final int selectedGun;
@@ -91,21 +91,35 @@ class Noises {
 			this.isReloading = player.getReloadProgress() >= 0;
 			this.selectedGun = player.getSelectedGunSlot();
 		}
+
+		// What the player has just done, without its steps
+		List<Noise.Kind> findNoises(Player player, boolean isShooting) {
+			List<Noise.Kind> result = new ArrayList<Noise.Kind>();
+			if(isShooting) {
+				result.add(Noise.Kind.SHOT);
+			}
+			if(player.hasStartedDodge()) {
+				result.add(Noise.Kind.DODGE);
+			}
+			if(player.getSelectedGunSlot() != this.selectedGun) {
+				result.add(Noise.Kind.SWITCH);
+			}
+			if(player.getReloadProgress() >= 0 && !this.isReloading) {
+				result.add(Noise.Kind.RELOAD);
+			}
+			return result;
+		}
+	}
+
+	static Weapon getWeapon(Noise.Kind kind, Player player) {
+		return kind == Noise.Kind.SHOT ? Weapon.get(player.getGunSettings().type) : null;
 	}
 
 	// What this input did, for a player who is not dead
 	void addPlayer(int id, Player player, Before before, boolean isShooting) {
-		if(isShooting) {
-			this.addPlayer(Noise.Kind.SHOT, Weapon.get(player.getGunSettings().type), id, player, player.getGunSettings().loudness.get());
-		}
-		if(player.hasStartedDodge()) {
-			this.addPlayer(Noise.Kind.DODGE, null, id, player, this.config.dodgeLoudness.get());
-		}
-		if(player.getSelectedGunSlot() != before.selectedGun) {
-			this.addPlayer(Noise.Kind.SWITCH, null, id, player, this.config.switchLoudness.get());
-		}
-		if(player.getReloadProgress() >= 0 && !before.isReloading) {
-			this.addPlayer(Noise.Kind.RELOAD, null, id, player, this.config.reloadLoudness.get());
+		for(Noise.Kind kind: before.findNoises(player, isShooting)) {
+			Weapon weapon = Noises.getWeapon(kind, player);
+			this.addPlayer(kind, weapon, id, player, this.config.getLoudness(kind.name(), weapon == null ? null : weapon.gun));
 		}
 		double distance = this.walked.getOrDefault(id, 0.0) + player.getWalkedDistance();
 		if(distance >= this.config.stepLength.get()) {
@@ -153,16 +167,18 @@ class Noises {
 			Sight sight = null;
 			for(Source source: this.sources) {
 				double distance = Math.hypot(source.x - player.getX(), source.y - player.getY());
-				if(source.playerId != entry.getKey() && distance <= source.loudness) {
+				boolean isOwn = source.playerId == entry.getKey();
+				// The own screen of a player already knows what it does, but not when its grenade explodes
+				if((!isOwn || !source.kind.isFromPlayer()) && distance <= source.loudness) {
 					sight = sight == null ? new Sight(this.config, this.map, player, player.getAngle()) : sight;
-					this.tell(this.listeners.computeIfAbsent(entry.getKey(), id -> new Listener()), source, distance, tick, sight, player.isBlind());
+					this.tell(this.listeners.computeIfAbsent(entry.getKey(), id -> new Listener()), source, distance, tick, sight, player.isBlind(), isOwn);
 				}
 			}
 		}
 		this.sources.clear();
 	}
 
-	private void tell(Listener listener, Source source, double distance, int tick, Sight sight, boolean isBlind) {
+	private void tell(Listener listener, Source source, double distance, int tick, Sight sight, boolean isBlind, boolean isOwn) {
 		Player maker = source.kind.isFromPlayer() ? this.players.get(source.playerId) : null;
 		boolean isHighlighted = maker != null && maker.isHighlighted() && !isBlind;
 		boolean isPlaceKnown = isHighlighted || sight.sees(source.x, source.y, source.size);
@@ -177,7 +193,7 @@ class Noises {
 			this.chooseError(area, source, distance);
 		}
 		area.isErrorKnown = isPlaceKnown;
-		listener.noises.add(new Noise(area.number, source.kind, source.weapon, isPlaceKnown ? tick : tick + area.delayTicks, source.x + area.errorX, source.y + area.errorY, isPlaceKnown ? new Point2D.Double(source.x, source.y) : null, isHighlighted));
+		listener.noises.add(new Noise(area.number, source.kind, source.weapon, isPlaceKnown ? tick : tick + area.delayTicks, source.x + area.errorX, source.y + area.errorY, isPlaceKnown ? new Point2D.Double(source.x, source.y) : null, isHighlighted, isOwn));
 	}
 
 	// More from far away, and anywhere in a circle with the same chance

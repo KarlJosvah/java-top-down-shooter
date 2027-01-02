@@ -236,11 +236,26 @@ public class ProtocolTest {
 
 	@Test
 	public void noiseIsTheSameAfterTheNetwork() throws Exception {
-		Noise noise = ((NoiseMessage) Protocol.decode(Protocol.encode(new NoiseMessage(new Noise(7, Noise.Kind.SHOT, Weapon.get(GunType.SNIPER), 90000, 4.5, 5.5, null, false))))).getNoise();
+		Noise noise = ((NoiseMessage) Protocol.decode(Protocol.encode(new NoiseMessage(new Noise(7, Noise.Kind.SHOT, Weapon.get(GunType.SNIPER), 90000, 4.5, 5.5, null, false, false))))).getNoise();
 		assertEquals("7 SHOT 90000 4.5 5.5 null false", noise.areaNumber + " " + noise.kind + " " + noise.tick + " " + noise.x + " " + noise.y + " " + noise.realPlace + " " + noise.isHighlighted);
 		assertEquals(Weapon.get(GunType.SNIPER), noise.weapon);
-		noise = ((NoiseMessage) Protocol.decode(Protocol.encode(new NoiseMessage(new Noise(7, Noise.Kind.STEP, null, 1, 4, 5, new Point2D.Double(6.5, 7.5), true))))).getNoise();
+		noise = ((NoiseMessage) Protocol.decode(Protocol.encode(new NoiseMessage(new Noise(7, Noise.Kind.STEP, null, 1, 4, 5, new Point2D.Double(6.5, 7.5), true, true))))).getNoise();
+		assertTrue(noise.isOwn);
 		assertEquals("STEP null 6.5 7.5 true", noise.kind + " " + noise.weapon + " " + noise.realPlace.getX() + " " + noise.realPlace.getY() + " " + noise.isHighlighted);
+	}
+
+	@Test
+	public void noiseWithoutItsWeaponIsRefused() throws Exception {
+		for(Noise.Kind kind: new Noise.Kind[] {Noise.Kind.SHOT, Noise.Kind.BLAST}) {
+			for(Weapon weapon: new Weapon[] {null, Weapon.POISON}) {
+				try {
+					Protocol.decode(Protocol.encode(new NoiseMessage(new Noise(1, kind, weapon, 1, 4, 5, null, false, false))));
+				} catch(IOException e) {
+					continue;
+				}
+				throw new AssertionError("" + kind);
+			}
+		}
 	}
 
 	@Test
@@ -312,7 +327,7 @@ public class ProtocolTest {
 
 	@Test
 	public void cutOrTooLongMessagesAreRefused() {
-		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1, true), new ResetScores(1), new AfkWarning(2), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2, Weapon.get(GunType.SMG)), new PlayerRespawned(1), new NoiseMessage(new Noise(1, Noise.Kind.SHOT, Weapon.get(GunType.SMG), 2, 3, 4, new Point2D.Double(5, 6), false)), new DestructibleChange(new DestructibleState(1, 2, 3)), new MatchEnd(MatchEnd.Reason.HOST_QUIT), new GroundItemList(List.of(new GroundGun(1, GunType.SMG, 2, 3), new GroundAmmo(2, List.of(GunType.SMG), 2, 3), new GroundPickup(3, PickupType.HEAL, 2, 3), new GroundAccessory(4, AccessoryType.STABILITY, 2, 3), new GroundEffect(5, EffectType.SPEED, false, 2, 3))), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new FlightList(1, List.of(new Flight(1, 1, GunType.PISTOL, false, 1, 1, 1, 1, true))), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
+		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1, true), new ResetScores(1), new AfkWarning(2), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2, Weapon.get(GunType.SMG)), new PlayerRespawned(1), new NoiseMessage(new Noise(1, Noise.Kind.SHOT, Weapon.get(GunType.SMG), 2, 3, 4, new Point2D.Double(5, 6), false, false)), new DestructibleChange(new DestructibleState(1, 2, 3)), new MatchEnd(MatchEnd.Reason.HOST_QUIT), new GroundItemList(List.of(new GroundGun(1, GunType.SMG, 2, 3), new GroundAmmo(2, List.of(GunType.SMG), 2, 3), new GroundPickup(3, PickupType.HEAL, 2, 3), new GroundAccessory(4, AccessoryType.STABILITY, 2, 3), new GroundEffect(5, EffectType.SPEED, false, 2, 3))), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new FlightList(1, List.of(new Flight(1, 1, GunType.PISTOL, false, 1, 1, 1, 1, true))), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
 			byte[] bytes = Protocol.encode(message);
 			for(int length = 0; length < bytes.length; length++) {
 				ProtocolTest.checkRefused(Arrays.copyOf(bytes, length));

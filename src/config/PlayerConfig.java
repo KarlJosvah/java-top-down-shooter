@@ -64,7 +64,15 @@ public class PlayerConfig extends Config {
 	public final Setting<Double> hitArrowDuration = this.addDouble("display.hit-arrow-duration", 1, 0.1, 10, "Seconds that the red arrow towards the shooter stays");
 	public final Setting<Double> damageNumberDuration = this.addDouble("display.damage-number-duration", 0.9, 0.1, 10, "Seconds that the damage you make stays above your target");
 
+	public final Setting<Double> volume = this.addDouble("sound.volume", 100, 0, 100, "Volume of all the sounds, in percent, 0 for a silent game");
+	public final Setting<Double> gunsVolume = this.addDouble("sound.guns-volume", 100, 0, 100, "Volume of the shots, in percent of all the sounds");
+	public final Setting<Double> blastsVolume = this.addDouble("sound.blasts-volume", 100, 0, 100, "Same for the blasts");
+	public final Setting<Double> actionsVolume = this.addDouble("sound.actions-volume", 100, 0, 100, "Same for the other things that the players do: reload, dodge, switch, throw, steps, hits taken, destructibles");
+	public final Setting<Double> interfaceVolume = this.addDouble("sound.interface-volume", 100, 0, 100, "Same for the menus, and for what only you hear: hits, kills and pickups");
 	public final Setting<Double> flashbangVolume = this.addDouble("sound.flashbang-volume", 25, 0, 100, "Volume of the high-pitched sound of a flashbang, in percent, 0 for no sound");
+
+	public final Setting<Double> sideStrength = this.addDouble("sound.side-strength", 85, 0, 100, "How much a sound on one side is weaker in the other ear, in percent, 0 to hear everything in the middle");
+	public final Setting<Double> soundDelay = this.addDouble("sound.delay", 0.05, 0.02, 0.5, "Seconds between the game and the sound card. Increase it if the sounds crackle.");
 
 	public final Setting<LogLevel> logLevel = this.addChoice("debug.log-level", LogLevel.INFO, "Least important messages to log");
 
@@ -108,7 +116,7 @@ public class PlayerConfig extends Config {
 
 	@Override
 	public String getApplyText(Setting<?> setting) {
-		if(setting == this.windowMode || setting == this.windowWidth || setting == this.windowHeight) {
+		if(setting == this.windowMode || setting == this.windowWidth || setting == this.windowHeight || setting == this.soundDelay) {
 			return "Used after a restart of the game.";
 		}
 		return setting == this.name || setting == this.color ? "Used from your next match." : "";

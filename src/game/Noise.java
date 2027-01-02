@@ -6,7 +6,7 @@ import java.awt.geom.Point2D;
 public class Noise {
 	// To send them by number: see NoiseMessage
 	public enum Kind {
-		SHOT, BLAST, BREAK, DODGE, RELOAD, SWITCH, STEP;
+		SHOT, BLAST, BREAK, DODGE, RELOAD, SWITCH, STEP, THROW;
 
 		// At the place of the player who makes it. If not, it is at the place of something else.
 		boolean isFromPlayer() {
@@ -29,8 +29,10 @@ public class Noise {
 	public final Point2D realPlace;
 	// Made by a player who is seen even outside of the field of view
 	public final boolean isHighlighted;
+	// Made by the player who hears it: it has a sound, but no red area
+	public final boolean isOwn;
 
-	public Noise(int areaNumber, Kind kind, Weapon weapon, int tick, double x, double y, Point2D realPlace, boolean isHighlighted) {
+	public Noise(int areaNumber, Kind kind, Weapon weapon, int tick, double x, double y, Point2D realPlace, boolean isHighlighted, boolean isOwn) {
 		this.areaNumber = areaNumber;
 		this.kind = kind;
 		this.weapon = weapon;
@@ -39,5 +41,11 @@ public class Noise {
 		this.y = y;
 		this.realPlace = realPlace;
 		this.isHighlighted = isHighlighted;
+		this.isOwn = isOwn;
+	}
+
+	// What the player does is heard at once, without waiting for the host
+	static Noise createOwn(Kind kind, Weapon weapon, Player player) {
+		return new Noise(0, kind, weapon, 0, player.getX(), player.getY(), new Point2D.Double(player.getX(), player.getY()), false, true);
 	}
 }

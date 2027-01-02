@@ -42,6 +42,9 @@ class NoiseAreas {
 	// view: what the player sees now
 	void add(Noise noise, Path2D view) {
 		// The host also tells the real place a bit out of the view: there, the player only hears it
+		if(noise.isOwn) {
+			return;
+		}
 		boolean isSeen = noise.isHighlighted || noise.realPlace != null && view.contains(noise.realPlace);
 		this.areas.remove(noise.areaNumber);
 		if(!isSeen && this.duration > 0) {

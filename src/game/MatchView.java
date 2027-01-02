@@ -77,6 +77,10 @@ public class MatchView {
 	// From the oldest to the newest
 	private final ArrayDeque<DamageNumber> damages = new ArrayDeque<DamageNumber>();
 	private final ArrayDeque<Noise> noises = new ArrayDeque<Noise>();
+	// Those of the player itself: the host does not tell them
+	private final ArrayDeque<Noise> ownNoises = new ArrayDeque<Noise>();
+	// Pixels walked since the last step
+	private double walked = 0;
 	private List<GroundItem> groundItems = Collections.emptyList();
 	private List<TargetState> targets = Collections.emptyList();
 	// Id of the near gun that the player chose, or 0 for the closest one
@@ -198,7 +202,17 @@ public class MatchView {
 
 	// Next one that was not read yet, or null. Not before the others are shown at the same moment.
 	public Noise pollNoise() {
+		if(!this.ownNoises.isEmpty()) {
+			return this.ownNoises.poll();
+		}
 		return !this.noises.isEmpty() && this.noises.peek().tick <= this.shownTick ? this.noises.poll() : null;
+	}
+
+	private void addOwnNoise(Noise.Kind kind, Weapon weapon) {
+		this.ownNoises.add(Noise.createOwn(kind, weapon, this.player));
+		if(this.ownNoises.size() > MatchView.MAX_NOISES) {
+			this.ownNoises.poll();
+		}
 	}
 
 	// Returns false if it cannot be there
@@ -239,7 +253,17 @@ public class MatchView {
 			this.pendingInputs.add(input);
 			// Only here: the inputs that are done again have already shot
 			int inputNumber = this.firstPendingInput + this.pendingInputs.size() - 1;
-			if(this.player.tick(Match.TICK_SECOND, input, this.map)) {
+			Noises.Before before = new Noises.Before(this.player);
+			boolean isShooting = this.player.tick(Match.TICK_SECOND, input, this.map);
+			if(!this.player.getLife().isDead()) {
+				before.findNoises(this.player, isShooting).forEach(kind -> this.addOwnNoise(kind, Noises.getWeapon(kind, this.player)));
+				this.walked += this.player.getWalkedDistance();
+				if(this.walked >= this.config.stepLength.get()) {
+					this.walked = 0;
+					this.addOwnNoise(Noise.Kind.STEP, null);
+				}
+			}
+			if(isShooting) {
 				List<BulletView> views = this.createBullets(this.player.createShot(this.playerId, inputNumber, 0));
 				views.forEach(view -> view.isStarted = true);
 				this.ownBullets.put(Shot.getKey(this.playerId, inputNumber), views);
@@ -247,6 +271,7 @@ public class MatchView {
 			Projectile projectile = this.player.createProjectile(this.config, this.map, this.playerId, inputNumber, input);
 			if(projectile != null) {
 				this.projectiles.addOwn(projectile);
+				this.addOwnNoise(Noise.Kind.THROW, null);
 			}
 			this.player.guessEffects();
 		}

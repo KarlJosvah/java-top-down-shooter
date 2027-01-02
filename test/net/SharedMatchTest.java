@@ -150,7 +150,10 @@ public class SharedMatchTest {
 		this.waitFor(() -> (heard[0] = eve.getMatch().pollNoise()) != null);
 		assertEquals(Noise.Kind.SHOT, heard[0].kind);
 		assertEquals(Weapon.get(GunType.PISTOL), heard[0].weapon);
-		assertEquals(null, bob.getMatch().pollNoise());
+		// Only its own, from its screen
+		for(Noise noise = bob.getMatch().pollNoise(); noise != null; noise = bob.getMatch().pollNoise()) {
+			assertTrue(noise.isOwn);
+		}
 	}
 
 	@Test

@@ -31,6 +31,7 @@ class NoiseMessage extends Message {
 		output.writeFloat((float) this.noise.x);
 		output.writeFloat((float) this.noise.y);
 		output.writeBoolean(this.noise.isHighlighted);
+		output.writeBoolean(this.noise.isOwn);
 		output.writeBoolean(this.noise.realPlace != null);
 		if(this.noise.realPlace != null) {
 			output.writeFloat((float) this.noise.realPlace.getX());
@@ -45,12 +46,16 @@ class NoiseMessage extends Message {
 			throw new IOException("unknown noise " + kind);
 		}
 		Weapon weapon = Protocol.readWeapon(input);
+		if(kind == Noise.Kind.SHOT.ordinal() && (weapon == null || weapon.gun == null) || kind == Noise.Kind.BLAST.ordinal() && (weapon == null || weapon.throwable == null)) {
+			throw new IOException("noise without its weapon");
+		}
 		int tick = input.readInt();
 		double x = Protocol.checkFinite(input.readFloat());
 		double y = Protocol.checkFinite(input.readFloat());
 		boolean isHighlighted = input.readBoolean();
+		boolean isOwn = input.readBoolean();
 		Point2D realPlace = input.readBoolean() ? new Point2D.Double(Protocol.checkFinite(input.readFloat()), Protocol.checkFinite(input.readFloat())) : null;
-		return new NoiseMessage(new Noise(areaNumber, Noise.Kind.values()[kind], weapon, tick, x, y, realPlace, isHighlighted));
+		return new NoiseMessage(new Noise(areaNumber, Noise.Kind.values()[kind], weapon, tick, x, y, realPlace, isHighlighted, isOwn));
 	}
 
 	Noise getNoise() {
