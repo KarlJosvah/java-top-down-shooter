@@ -713,7 +713,7 @@ So the second one is chosen: 4 small images are made when the game starts (about
 
 **Controller (waiting):** Java has nothing to read one. On Windows, the system can (`XInput`), but Java 11 cannot call it without an external library. Since Java 22, it can, with the standard library alone. The game stays on Java 11 for now (see D9).
 
-**Keyboard:** Java can give other codes for the number row on AZERTY. To check first, on a real one.
+**Keyboard:** the number row (1 to 6) was checked on a real AZERTY keyboard, and works.
 
 ## 12. Decisions
 

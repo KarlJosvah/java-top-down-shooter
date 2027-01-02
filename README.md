@@ -52,6 +52,8 @@ To practice alone, choose **Training ground**: every item of the game is there, 
 | L | Game log |
 | Esc | Pause menu |
 
+The menus work with the mouse, or with the arrows, Enter and Esc.
+
 ## Settings
 
 The game creates two files at its first start. They are read when the game starts, and each setting has its description. They are in your own folder, so an update keeps them:
@@ -64,6 +66,8 @@ The game creates two files at its first start. They are read when the game start
 
 A line that starts with `#` uses the value of the game. To change a setting, remove the `#` and write your value.
 
+To keep several sets of match rules, choose **Match settings** in the lobby: it saves the current ones with a name, and loads them back. Each one is a file of `config/matches`, that you can give to a friend or delete.
+
 To use another folder, like for a second window on the same computer, start the game with `--folder=` followed by its path.
 
 ## Build from the sources
@@ -73,4 +77,4 @@ You need a JDK, version 11 or later. On Windows:
 - Run the game: `.vscode\run.bat`
 - Run the tests: `.vscode\test.bat`
 
-The rules of the game are in [the specification](docs/lan-shooter-spec.md), and the progress in [the roadmap](docs/lan-shooter-roadmap.md).
+The rules of the game are in [the specification](docs/v1/lan-shooter-spec.md). What comes next is in [the specification of V2](docs/v2/top-down-v2-spec.md) and [its roadmap](docs/v2/top-down-v2-roadmap.md).

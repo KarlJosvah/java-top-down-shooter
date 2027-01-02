@@ -26,7 +26,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [x] Settings and logs in the folder of the user, with a copy of the old ones at the first start
 - [x] Only the changed values are active in the files, so that new defaults reach everyone
 - [x] Movement keys that follow the keyboard (QWERTY, AZERTY)
-- [ ] Number row checked on a real AZERTY keyboard
+- [x] Number row checked on a real AZERTY keyboard
 - [x] List of the players in the waiting room, for everyone
 - [x] AFK players removed after 5 minutes, with a warning, except the host
 - [x] Unlimited duration, and kill goal
@@ -41,7 +41,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [x] Last death on the minimap
 - [x] Kill messages with the colors of the players and what was used: guns, throwables, poison
 - [x] Training ground: arrow towards the equipment area, lifetime of the dropped items for each kind
-- [ ] Release note: how to save the settings of 1.0.0 by hand before the update
+- [x] Release note: how to save the settings of 1.0.0 by hand before the update
 
 **Done when:** an installed 1.1 is updated to a newer build, and keeps its settings.
 
