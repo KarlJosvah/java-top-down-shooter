@@ -4,7 +4,7 @@ import net.Protocol;
 
 // Version of the game, for the players. To change by hand, with the same number as the git tag.
 public class Version {
-	public static final String NAME = "1.1.18";
+	public static final String NAME = "1.2.4";
 
 	private Version() {
 	}
