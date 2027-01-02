@@ -50,12 +50,15 @@ class GroundItems {
 
 	private final MatchConfig config;
 	private final Random random;
+	private final boolean isTraining;
 	private final Map<Integer, Entry> entries = new LinkedHashMap<Integer, Entry>();
 	private int lastId = 0;
 
-	GroundItems(MatchConfig config, Random random) {
+	// isTraining: what is dropped there can be taken again in the equipment area, so it has its own lifetimes
+	GroundItems(MatchConfig config, Random random, boolean isTraining) {
 		this.config = config;
 		this.random = random;
+		this.isTraining = isTraining;
 	}
 
 // ======================================================================================================================================================
@@ -117,8 +120,25 @@ class GroundItems {
 		return false;
 	}
 
+	// In seconds
+	private double getLifetime(GroundItem item) {
+		if(!this.isTraining) {
+			return this.config.dropsLifetime.get();
+		}
+		if(item instanceof GroundGun) {
+			return this.config.trainingGunLifetime.get();
+		}
+		if(item instanceof GroundAmmo) {
+			return this.config.trainingAmmoLifetime.get();
+		}
+		if(item instanceof GroundAccessory) {
+			return this.config.trainingAccessoryLifetime.get();
+		}
+		return (item instanceof GroundThrowable ? this.config.trainingThrowableLifetime : this.config.trainingEffectLifetime).get();
+	}
+
 	private Entry add(GroundItem item) {
-		Entry result = new Entry(item, this.config.dropsLifetime.get());
+		Entry result = new Entry(item, this.getLifetime(item));
 		this.entries.put(item.id, result);
 		return result;
 	}

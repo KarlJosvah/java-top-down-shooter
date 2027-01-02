@@ -179,6 +179,12 @@ public class MatchConfig extends Config {
 	public final Setting<Double> deathRecentHitWindow = this.addDouble("death.recent-hit-window", 5, 0, 60, "A menu respawn counts as a death this many seconds after a hit");
 
 	public final Setting<String> trainingMap = this.addText("training.map", "training-ground", text -> text.matches("[A-Za-z0-9_-]+"), "Name of the map of the training ground, a file of assets/maps without .txt");
+	public final Setting<Boolean> equipmentArrow = this.addBoolean("training.equipment-arrow", true, "An arrow shows where the equipment area is, when it is out of the screen");
+	public final Setting<Double> trainingGunLifetime = this.addTrainingLifetime("gun", "a dropped gun");
+	public final Setting<Double> trainingAmmoLifetime = this.addTrainingLifetime("ammo", "dropped ammo");
+	public final Setting<Double> trainingAccessoryLifetime = this.addTrainingLifetime("accessory", "a dropped accessory");
+	public final Setting<Double> trainingThrowableLifetime = this.addTrainingLifetime("throwable", "a dropped throwable");
+	public final Setting<Double> trainingEffectLifetime = this.addTrainingLifetime("bonus-malus", "a dropped bonus or malus");
 	public final Setting<Integer> targetHp = this.addInt("training.target-hp", 200, 1, 10000, "HP of a target");
 	public final Setting<Double> targetReturnDelay = this.addDouble("training.target-return-delay", 3, 0.1, 600, "Seconds before a broken target comes back");
 	public final Setting<Double> targetSpeed = this.addDouble("training.target-speed", 150, 0, 2000, "Speed of the targets that move, in pixels per second");
@@ -215,6 +221,10 @@ public class MatchConfig extends Config {
 
 	public MatchConfig() {
 		super("Match rules. When you host a game, they apply to every player.");
+	}
+
+	private Setting<Double> addTrainingLifetime(String kind, String title) {
+		return this.addDouble("training." + kind + "-lifetime", 0, 0, 3600, "Seconds before " + title + " disappears on the training ground, 0 for at once");
 	}
 
 	private Setting<String> addTargetColor(String behavior, String color) {

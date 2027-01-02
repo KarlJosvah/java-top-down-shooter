@@ -76,8 +76,18 @@ public class TrainingClientTest {
 		assertEquals(GunType.SNIPER, this.getPlayer().getGunSlots().getGun(1).type);
 	}
 
+	// It can be taken again in the equipment area
+	@Test
+	public void droppedItemsDisappearAtOnce() {
+		this.play(1, new PlayerInput(0, 0, 0, false, false, false, false, true, 0));
+		this.play(1, new PlayerInput(0, 0, 0, false));
+		assertEquals(null, this.getPlayer().getGunState());
+		assertEquals(0, this.client.getMatch().getGroundItems().size());
+	}
+
 	@Test
 	public void playerShootsAndUsesItsBag() {
+		this.config.save(this.config.trainingGunLifetime, 60.0);
 		int magazine = this.getPlayer().getGunState().magazine;
 		Set<Object> bullets = new HashSet<Object>();
 		for(int i = 0; i < 20; i++) {

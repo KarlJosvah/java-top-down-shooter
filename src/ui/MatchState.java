@@ -61,6 +61,7 @@ import net.PlayerInfo;
 import net.PlayerEvent;
 
 import render.Camera;
+import render.Minimap;
 import render.AimRenderer;
 import render.AmmoRenderer;
 import render.GunRenderer;
@@ -156,6 +157,8 @@ public class MatchState extends GameState {
 	private Point2D lastDeath = null;
 	private double lastDeathLeft = 0;
 	private boolean isDead = false;
+	// Null on a map without equipment
+	private Point2D equipmentCenter = null;
 
 	// Size of the last frame
 	private int screenWidth = 0;
@@ -203,6 +206,7 @@ public class MatchState extends GameState {
 		this.hitFeedback = new HitFeedback(stateHandler.getPlayerConfig());
 		this.hud = new Hud(this.match, stateHandler.getPlayerConfig());
 		this.pauseMenu = this.createPauseMenu();
+		this.equipmentCenter = this.match.getMap().getEquipmentCenter();
 		this.notifications.add(MatchState.START_TEXT);
 		stateHandler.setCursorVisible(false);
 	}
@@ -708,22 +712,29 @@ public class MatchState extends GameState {
 		}
 	}
 
-	// Arrows at the border of the screen, for the highlighted players who are farther
+	// Arrows at the border of the screen, for the highlighted players who are farther, and for the equipment area
 	private void renderPointers(Graphics2D g, AffineTransform transform, int renderWidth, int renderHeight, double tickProgress) {
 		for(Map.Entry<Integer, Player> other: this.match.getOthers().entrySet()) {
 			PlayerInfo info = this.session.getClient().getPlayer(other.getKey());
 			Player player = other.getValue();
-			if(info == null || !player.isHighlighted()) {
-				continue;
+			if(info != null && player.isHighlighted()) {
+				Point2D point = new Point2D.Double(player.getX(tickProgress), player.getY(tickProgress));
+				MatchState.renderPointer(g, transform.transform(point, null), new Color(info.getColor()), renderWidth, renderHeight);
 			}
-			Point2D point = transform.transform(new Point2D.Double(player.getX(tickProgress), player.getY(tickProgress)), null);
-			double toX = point.getX() - renderWidth / 2.0;
-			double toY = point.getY() - renderHeight / 2.0;
-			// How many times farther than the border
-			double ratio = Math.max(Math.abs(toX) / (renderWidth / 2.0 - MatchState.POINTER_MARGIN), Math.abs(toY) / (renderHeight / 2.0 - MatchState.POINTER_MARGIN));
-			if(ratio > 1) {
-				AimRenderer.renderPointer(g, renderWidth / 2.0 + toX / ratio, renderHeight / 2.0 + toY / ratio, Math.atan2(toY, toX), new Color(info.getColor()));
-			}
+		}
+		if(this.equipmentCenter != null && this.match.getConfig().equipmentArrow.get()) {
+			MatchState.renderPointer(g, transform.transform(this.equipmentCenter, null), Minimap.EQUIPMENT_COLOR, renderWidth, renderHeight);
+		}
+	}
+
+	// point: on the screen. Nothing if it can be seen
+	private static void renderPointer(Graphics2D g, Point2D point, Color color, int renderWidth, int renderHeight) {
+		double toX = point.getX() - renderWidth / 2.0;
+		double toY = point.getY() - renderHeight / 2.0;
+		// How many times farther than the border
+		double ratio = Math.max(Math.abs(toX) / (renderWidth / 2.0 - MatchState.POINTER_MARGIN), Math.abs(toY) / (renderHeight / 2.0 - MatchState.POINTER_MARGIN));
+		if(ratio > 1) {
+			AimRenderer.renderPointer(g, renderWidth / 2.0 + toX / ratio, renderHeight / 2.0 + toY / ratio, Math.atan2(toY, toX), color);
 		}
 	}
 

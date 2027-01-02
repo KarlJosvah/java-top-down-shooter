@@ -18,7 +18,7 @@ public class Minimap {
 	private static final Color BACKGROUND_COLOR = new Color(0, 0, 0, 160);
 	private static final Color WALL_COLOR = new Color(190, 190, 190);
 	// Same color as on the ground, but not translucent
-	private static final Color EQUIPMENT_COLOR = new Color(46, 160, 140);
+	public static final Color EQUIPMENT_COLOR = new Color(46, 160, 140);
 	private static final Color VIEW_COLOR = new Color(255, 255, 255, 80);
 	private static final int MIN_PLAYER_SIZE = 5;
 	private static final Color DEATH_COLOR = new Color(255, 70, 70);

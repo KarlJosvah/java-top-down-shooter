@@ -1,5 +1,7 @@
 package game;
 
+import java.awt.geom.Point2D;
+
 import java.util.List;
 import java.util.ArrayList;
 
@@ -77,6 +79,23 @@ public class GridMap {
 
 	void addEquipment(int x, int y) {
 		this.equipments[x][y] = true;
+	}
+
+	// Center of the equipment area, or null on a map without it
+	public Point2D getEquipmentCenter() {
+		double sumX = 0;
+		double sumY = 0;
+		int nbTiles = 0;
+		for(int x = 0; x < this.width; x++) {
+			for(int y = 0; y < this.height; y++) {
+				if(this.equipments[x][y]) {
+					sumX += (x + 0.5) * this.tileSize;
+					sumY += (y + 0.5) * this.tileSize;
+					nbTiles++;
+				}
+			}
+		}
+		return nbTiles == 0 ? null : new Point2D.Double(sumX / nbTiles, sumY / nbTiles);
 	}
 
 	// True for the tiles of the equipment area

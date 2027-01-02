@@ -275,7 +275,7 @@ public class GunSlotsTest {
 		this.config.save(this.config.destructiblesIntervalMin, 0.1);
 		this.config.save(this.config.destructiblesIntervalMax, 0.1);
 		GridMap map = new GridMap(40, 30, 40);
-		GroundItems guns = new GroundItems(this.config, new Random(1));
+		GroundItems guns = new GroundItems(this.config, new Random(1), false);
 		for(int i = 0; i < 40; i++) {
 			guns.addGun(new GunState(GunType.SMG, 1, 1, 0, 0, 0, true), 100 + i % 8 * 190, 100 + i / 8 * 220);
 		}

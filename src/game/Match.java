@@ -84,7 +84,7 @@ public class Match {
 		this.map = map;
 		this.spawnFinder = file == null ? new SpawnFinder(map, this.random) : new SpawnFinder(map, this.random, file.getTiles(MapFile.SPAWN));
 		this.destructibles = new Destructibles(config, map, new Random(seed + 1), file == null);
-		this.groundItems = new GroundItems(config, new Random(seed + 2));
+		this.groundItems = new GroundItems(config, new Random(seed + 2), file != null);
 		this.targets = file == null ? new Targets() : new Targets(config, map, file, new Random(seed + 3));
 		this.damageNumbers = new DamageNumbers(config, this.map, this.players);
 	}

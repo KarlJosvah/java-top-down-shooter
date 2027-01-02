@@ -38,7 +38,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [x] Name of the selected item on the screen
 - [x] Last death on the minimap
 - [x] Kill messages with the colors of the players and what was used: guns, throwables, poison
-- [ ] Training ground: arrow towards the equipment area, lifetime of the dropped items for each kind
+- [x] Training ground: arrow towards the equipment area, lifetime of the dropped items for each kind
 - [ ] Release note: how to save the settings of 1.0.0 by hand before the update
 
 **Done when:** an installed 1.1 is updated to a newer build, and keeps its settings.

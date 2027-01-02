@@ -58,7 +58,7 @@ public class DropsTest {
 	}
 
 	private GroundItems drop(int nbBoxes) {
-		GroundItems result = new GroundItems(this.config, new Random(1));
+		GroundItems result = new GroundItems(this.config, new Random(1), false);
 		for(int i = 0; i < nbBoxes; i++) {
 			result.addDrops(100, 100, null);
 		}
@@ -98,7 +98,7 @@ public class DropsTest {
 	}
 
 	private double getGunRatio(Player breaker) {
-		GroundItems items = new GroundItems(this.config, new Random(1));
+		GroundItems items = new GroundItems(this.config, new Random(1), false);
 		for(int i = 0; i < 20000; i++) {
 			items.addDrops(100, 100, breaker);
 		}
