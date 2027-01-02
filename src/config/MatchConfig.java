@@ -88,7 +88,8 @@ public class MatchConfig extends Config {
 
 	private final Map<AccessoryType, AccessorySettings> accessories = new EnumMap<AccessoryType, AccessorySettings>(AccessoryType.class);
 	// Strength, its maximum and description, guns, drop weight
-	public final AccessorySettings aimingLine = this.addAccessory(new AccessorySettings(this, AccessoryType.AIMING_LINE, 100, 100, "length of the line, in percent of the range of the gun", "PISTOL, ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, SNIPER, MACHINE_GUN", 12));
+	public final AccessorySettings aimingLine = this.addAccessory(new AccessorySettings(this, AccessoryType.AIMING_LINE, 100, 100, "length of its full part, in percent of the range of the gun", "PISTOL, ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, SNIPER, MACHINE_GUN", 12));
+	public final Setting<Boolean> aimingLineBeyondRange = this.addBoolean("accessories.aiming-line-beyond-range", true, "Aiming Line: it goes on up to the first obstacle, but fainter where the bullets cannot go");
 	public final AccessorySettings fastReload = this.addAccessory(new AccessorySettings(this, AccessoryType.FAST_RELOAD, 35, 100, "percentage of the reload time that is saved", "PISTOL, ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, SNIPER, SHOTGUN, MACHINE_GUN", 12));
 	public final AccessorySettings bigMagazine = this.addAccessory(new AccessorySettings(this, AccessoryType.BIG_MAGAZINE, 50, 1000, "percentage of bullets added to a full magazine", "PISTOL, ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, SHOTGUN", 12));
 	public final AccessorySettings stability = this.addAccessory(new AccessorySettings(this, AccessoryType.STABILITY, 40, 100, "percentage of the recoil that is removed", "ASSAULT_RIFLE, SMG, MARKSMAN_RIFLE, MACHINE_GUN", 12));

@@ -59,6 +59,7 @@ public class PlayerConfig extends Config {
 	public final Setting<String> noiseAreaColor = this.addColor("display.noise-area-color", "#FF2D2D", "Color of the areas that show what you hear in the dark");
 	public final Setting<Double> noiseAreaOpacity = this.addDouble("display.noise-area-opacity", 35, 0, 100, "Opacity of these areas when they appear, in percent, 0 for none");
 	public final Setting<Double> aimLineOpacity = this.addDouble("display.aim-line-opacity", 78, 0, 100, "Opacity of the white aim line where it starts, in percent, 0 for no line. The red lines do not change.");
+	public final Setting<Double> farLineOpacity = this.addDouble("display.red-line-far-opacity", 25, 0, 100, "Opacity of a red line beyond the range of the gun, in percent of the rest of the line, 0 to hide this part");
 	public final Setting<Double> effectTimerOpacity = this.addDouble("display.effect-timer-opacity", 50, 0, 100, "Opacity of the grey pie that shows the time left of a bonus or a malus, in percent");
 	public final Setting<Double> hitFlashStrength = this.addDouble("display.hit-flash-strength", 35, 0, 100, "Opacity of the red flash when you are hit, in percent, 0 for no flash");
 	public final Setting<Double> hitArrowDuration = this.addDouble("display.hit-arrow-duration", 1, 0.1, 10, "Seconds that the red arrow towards the shooter stays");

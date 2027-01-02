@@ -17,6 +17,7 @@ import java.awt.geom.AffineTransform;
 import java.util.List;
 
 import game.Player;
+import game.AimLine;
 
 // Shows where the player aims
 public class AimRenderer {
@@ -24,7 +25,7 @@ public class AimRenderer {
 	private static final Stroke LINE_STROKE = new BasicStroke(1.5f);
 	private static final Color RED_LINE_COLOR = new Color(255, 40, 40, 210);
 	private static final Color RED_LINE_END_COLOR = new Color(255, 40, 40, 0);
-	private static final Stroke RED_LINE_STROKE = new BasicStroke(2);
+	private static final Stroke RED_LINE_STROKE = new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND);
 	private static final Stroke POINTER_STROKE = new BasicStroke(4);
 
 	// Circle where a throw lands
@@ -68,18 +69,29 @@ public class AimRenderer {
 		g.setStroke(oldStroke);
 	}
 
-	// In world pixels, for the aiming line of a gun: shows where a bullet without spread stops. length: from the center of the player
-	public static void renderRedLine(Graphics2D g, Player player, double angle, double length, double tickProgress) {
-		double start = PlayerRenderer.getPointDistance(player);
-		if(length <= start) {
+	// In world pixels, for the aiming line of a gun. farOpacity: of the part that the bullets cannot reach, in percent of the rest
+	public static void renderAimingLine(Graphics2D g, Player player, double angle, AimLine line, double farOpacity, double tickProgress) {
+		AimRenderer.renderRedLine(g, player, angle, line.fullLength, tickProgress);
+		Color color = new Color(AimRenderer.RED_LINE_COLOR.getRed(), AimRenderer.RED_LINE_COLOR.getGreen(), AimRenderer.RED_LINE_COLOR.getBlue(), (int) Math.round(AimRenderer.RED_LINE_COLOR.getAlpha() * farOpacity / 100));
+		AimRenderer.renderRedPart(g, player, angle, Math.max(line.fullLength, PlayerRenderer.getPointDistance(player)), line.length, color, tickProgress);
+	}
+
+	// In world pixels: shows where something stops. length: from the center of the player
+	private static void renderRedLine(Graphics2D g, Player player, double angle, double length, double tickProgress) {
+		AimRenderer.renderRedPart(g, player, angle, PlayerRenderer.getPointDistance(player), length, AimRenderer.RED_LINE_COLOR, tickProgress);
+	}
+
+	// start, end: from the center of the player
+	private static void renderRedPart(Graphics2D g, Player player, double angle, double start, double end, Color color, double tickProgress) {
+		if(end <= start) {
 			return;
 		}
 		double x = player.getX(tickProgress);
 		double y = player.getY(tickProgress);
 		Stroke oldStroke = g.getStroke();
-		g.setColor(AimRenderer.RED_LINE_COLOR);
+		g.setColor(color);
 		g.setStroke(AimRenderer.RED_LINE_STROKE);
-		g.draw(new Line2D.Double(x + Math.cos(angle) * start, y + Math.sin(angle) * start, x + Math.cos(angle) * length, y + Math.sin(angle) * length));
+		g.draw(new Line2D.Double(x + Math.cos(angle) * start, y + Math.sin(angle) * start, x + Math.cos(angle) * end, y + Math.sin(angle) * end));
 		g.setStroke(oldStroke);
 	}
 

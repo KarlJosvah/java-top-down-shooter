@@ -22,6 +22,7 @@ import tools.AssetsLoader;
 
 import game.Player;
 import game.Bullet;
+import game.AimLine;
 import game.GunState;
 import game.BagAction;
 import game.GroundGun;
@@ -904,10 +905,8 @@ public class MatchState extends GameState {
 		double x = player.getX(tickProgress);
 		double y = player.getY(tickProgress);
 		double angle = MatchState.getAimAngle(player, cursor, x, y);
-		double length = player.getGunSettings().range.get() * this.match.getConfig().aimingLine.strength.get() / 100;
-		boolean isStoppedByAll = this.match.getConfig().destructiblesBlockBullets.get();
-		double freeLength = isStoppedByAll ? this.match.getMap().getFreeDistance(x, y, Math.cos(angle), Math.sin(angle), length) : this.match.getMap().getWallDistance(x, y, Math.cos(angle), Math.sin(angle), length);
-		AimRenderer.renderRedLine(worldG, player, angle, freeLength, tickProgress);
+		AimLine line = AimLine.create(this.match.getConfig(), this.match.getMap(), player.getGunSettings().type, x, y, angle);
+		AimRenderer.renderAimingLine(worldG, player, angle, line, this.stateHandler.getPlayerConfig().farLineOpacity.get(), tickProgress);
 	}
 
 	private void renderNoiseAreas(Graphics2D worldG, FieldOfView view) {

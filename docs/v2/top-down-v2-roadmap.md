@@ -67,7 +67,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [x] Red areas in the dark
 - [x] One class that gives every sound by its name, the only one that knows how they are made
 - [x] Sounds made by the code, distance and side, volumes
-- [ ] Red line up to the first obstacle, fainter beyond the range
+- [x] Red line up to the first obstacle, fainter beyond the range
 - [ ] Red line of the others, limited to the part in view
 
 **Done when:** with closed eyes, a player can tell from which side a shot comes, and nothing that is sent gives the exact place of a hidden player.

@@ -121,7 +121,8 @@ The host decides who hears what. A dead player hears nothing. A player in front 
 **Where they come from:** made by the code for now, like the tone of the flashbang. A single class gives every sound by its name, with its volume and its place. The rest of the game never knows how a sound is made, so recorded files can replace them later by changing only this class. The sound of the menus is already a file.
 
 ### 3.4 Red Aiming Line
-- It goes up to the first wall or destructible, as far as the map allows. Beyond the range of the gun, it is much fainter: the line still tells how far the bullets go.
+- It goes up to the first wall or destructible, as far as the map allows. If the destructibles do not stop the bullets, they do not stop the line either.
+- Beyond the range of the gun, it is much fainter (25 %): the line still tells how far the bullets go. The host can stop it at the range, like in V1.
 - **Everyone sees it.** The part that crosses the field of view of a player is shown, even if the one who holds the gun is not in it.
 - Smoke stops it, like a wall (see 6.7).
 - The host only sends the part that can be seen.
@@ -690,7 +691,7 @@ A kill message shows who, whom, and with what:
 | `controls` | Keyboard (`AUTO`), active skill, quick use, command line |
 | `controller` (waiting, see 9.5) | On, button of each action, speed of the reticle, dead zones, pressure of the triggers |
 | `command` | Number of lines kept (50), time that an answer stays (4 s) |
-| `display` | Duration of the memory (1.5 s) and its opacity (50 %), color and opacity (35 %) of the areas of the noises, strength of the effects on the screen, smooth minimap (on), zoom by itself (on), time of the name of the selected item (1.5 s), time of the last death on the minimap (60 s) and distance that hides it (80 pixels), animated smoke (on), colors and visuals in the kill messages (on) |
+| `display` | Duration of the memory (1.5 s) and its opacity (50 %), color and opacity (35 %) of the areas of the noises, opacity of the red line beyond the range (25 %), strength of the effects on the screen, smooth minimap (on), zoom by itself (on), time of the name of the selected item (1.5 s), time of the last death on the minimap (60 s) and distance that hides it (80 pixels), animated smoke (on), colors and visuals in the kill messages (on) |
 | `sound` | Volume of all sounds, guns, blasts, other actions, interface (100 % each) and flashbang (25 %), strength of the sides (85 %), delay of the sound card (0.05 s) |
 | `skills` | The chosen active skill and passive skills |
 
