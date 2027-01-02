@@ -34,7 +34,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [x] Option for two guns of the same category
 - [x] Own player visible during the white screen of the flashbang
 - [x] More guns from destructibles for players who only have a pistol
-- [ ] Zoom that goes to its maximum by itself
+- [x] Zoom that goes to its maximum by itself
 - [ ] Name of the selected item on the screen
 - [ ] Last death on the minimap
 - [x] Kill messages with the colors of the players and what was used: guns, throwables, poison

@@ -38,6 +38,7 @@ public class PlayerConfig extends Config {
 	public final Setting<Integer> windowHeight = this.addInt("display.window-height", 720, 360, 4320, "Height in pixels, in windowed mode");
 	public final Setting<Double> notificationDuration = this.addDouble("display.notification-duration", 4, 0.5, 60, "Seconds that a message stays on the screen during a match");
 	public final Setting<Boolean> killVisuals = this.addBoolean("display.kill-message-visuals", true, "The messages about kills have the colors of the players and the drawing of what was used. If not, only their text.");
+	public final Setting<Boolean> autoZoom = this.addBoolean("display.auto-zoom", true, "The zoom goes to its maximum when you select a gun with a scope, or when your gun gets one");
 	public final Setting<Double> aimLineOpacity = this.addDouble("display.aim-line-opacity", 78, 0, 100, "Opacity of the white aim line where it starts, in percent, 0 for no line. The red lines do not change.");
 	public final Setting<Double> effectTimerOpacity = this.addDouble("display.effect-timer-opacity", 50, 0, 100, "Opacity of the grey pie that shows the time left of a bonus or a malus, in percent");
 	public final Setting<Double> hitFlashStrength = this.addDouble("display.hit-flash-strength", 35, 0, 100, "Opacity of the red flash when you are hit, in percent, 0 for no flash");

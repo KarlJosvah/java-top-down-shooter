@@ -142,6 +142,10 @@ public class MatchState extends GameState {
 	private EffectsState lastEffects = null;
 	private ThrowableSlotsState lastThrowables = null;
 	private int lastFlashTicks = 0;
+	// The gun of the last zoom: its slot, or -1, its category and its maximum zoom
+	private int lastZoomSlot = -1;
+	private GunType lastZoomGun = null;
+	private double lastMaximumZoom = 1;
 
 	// Size of the last frame
 	private int screenWidth = 0;
@@ -246,6 +250,7 @@ public class MatchState extends GameState {
 			this.tellNewEffects(this.match.getPlayer().getEffects());
 			this.tellNewThrowables(this.match.getPlayer().getThrowables());
 			this.playFlash(this.match.getPlayer().getFlashTicks());
+			this.updateZoom(this.match.getPlayer());
 		}
 		this.isRespawnAsked = false;
 		this.isDodgeAsked = false;
@@ -260,6 +265,23 @@ public class MatchState extends GameState {
 		if(canAim) {
 			this.camera.tick(elapsedSecond, this.aimCursorX, this.aimCursorY, this.screenWidth, this.screenHeight, this.getSelectedRange(), this.getZoom());
 		}
+	}
+
+	// At its maximum for a gun with a scope that was just selected, or for a new scope
+	private void updateZoom(Player player) {
+		if(!player.isGunUsed() || player.getGunState() == null) {
+			return;
+		}
+		int slot = player.getGunSlots().selected;
+		GunType gun = player.getGunState().type;
+		double maximum = player.getMaximumZoom();
+		boolean isNew = slot != this.lastZoomSlot || gun != this.lastZoomGun || maximum > this.lastMaximumZoom;
+		if(isNew && maximum > 1 && this.stateHandler.getPlayerConfig().autoZoom.get()) {
+			this.wantedZoom = maximum;
+		}
+		this.lastZoomSlot = slot;
+		this.lastZoomGun = gun;
+		this.lastMaximumZoom = maximum;
 	}
 
 	private void tickBag(boolean isButtonDown) {
