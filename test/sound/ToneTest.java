@@ -1,4 +1,4 @@
-package tools;
+package sound;
 
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;

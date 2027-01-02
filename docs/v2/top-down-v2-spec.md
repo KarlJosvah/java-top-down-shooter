@@ -117,7 +117,7 @@ The host decides who hears what. A dead player hears nothing. A player in front 
 
 **Volumes:** all sounds, and separately the guns, the blasts and the interface. They are in each player's own settings.
 
-**Where they come from:** made by the code for now, like the tone of the flashbang. A single class gives every sound by its name, with its volume and its place. The rest of the game never knows how a sound is made, so recorded files can replace them later by changing only this class.
+**Where they come from:** made by the code for now, like the tone of the flashbang. A single class gives every sound by its name, with its volume and its place. The rest of the game never knows how a sound is made, so recorded files can replace them later by changing only this class. The sound of the menus is already a file.
 
 ### 3.4 Red Aiming Line
 - It goes up to the first wall or destructible, as far as the map allows. Beyond the range of the gun, it is much fainter: the line still tells how far the bullets go.

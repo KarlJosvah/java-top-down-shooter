@@ -12,12 +12,13 @@ import java.awt.event.MouseEvent;
 import java.util.Map;
 import java.util.HashMap;
 
-import javax.sound.sampled.Clip;
-
 import tools.Function;
 import tools.AssetsLoader;
 
 import render.BoxRenderer;
+
+import sound.Sound;
+import sound.Sounds;
 
 import root.Main;
 
@@ -48,10 +49,10 @@ public abstract class MenuState extends GameState {
 	private static final String BACK_TEXT = "< Back";
 	private static final Rectangle BACK_BOUNDS = new Rectangle(10, 10, 90, 32);
 
-	private static final String COIN_SOUND_FILE_PATH = "pickup-coin-2.wav";
 	private static final String MENU_FONT_FILE_PATH = "Android 101.ttf";
-	// Loaded once and never closed: in Java 11, closing a sound that has just played can block for 2 seconds
-	private static Clip coinSound = null;
+
+	// Null until the menu is open
+	private Sounds sounds = null;
 
 	// Where the options are in the last frame
 	private final Map<String, Rectangle> optionBounds = new HashMap<String, Rectangle>();
@@ -111,14 +112,7 @@ public abstract class MenuState extends GameState {
 		this.selectedIndex = 0;
 		// What is under the cursor is only chosen once it is drawn
 		this.optionBounds.clear();
-
-		if(MenuState.coinSound == null) {
-			try {
-				MenuState.coinSound = AssetsLoader.loadClip(MenuState.COIN_SOUND_FILE_PATH, 80);
-			} catch(Exception e) {
-				Main.throwException(e);
-			}
-		}
+		this.sounds = new Sounds(stateHandler.getPlayerConfig(), stateHandler.getMatchConfig());
 	}
 
 	@Override
@@ -277,11 +271,8 @@ public abstract class MenuState extends GameState {
 // ======================================================================================================================================================
 
 	protected final void playSound() {
-		if(MenuState.coinSound == null) {
-			return;
+		if(this.sounds != null) {
+			this.sounds.play(Sound.MENU);
 		}
-		MenuState.coinSound.stop();
-		MenuState.coinSound.setFramePosition(0);
-		MenuState.coinSound.start();
 	}
 }

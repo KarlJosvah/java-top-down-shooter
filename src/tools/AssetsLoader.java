@@ -17,12 +17,6 @@ import java.nio.charset.StandardCharsets;
 import java.awt.FontFormatException;
 import java.awt.image.BufferedImage;
 
-import javax.sound.sampled.Clip;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.AudioInputStream;
-import javax.sound.sampled.LineUnavailableException;
-import javax.sound.sampled.UnsupportedAudioFileException;
-
 import java.awt.Font;
 
 public class AssetsLoader {
@@ -30,13 +24,13 @@ public class AssetsLoader {
 	public static final String IMG_FILE_PATH = "./assets/img/";
 	public static final String FONT_FILE_PATH = "./assets/fonts/";
 	public static final String TEXT_FILE_PATH = "./assets/text/";
-	public static final String CLIP_FILE_PATH = "./assets/sounds/";
+	public static final String SOUND_FILE_PATH = "./assets/sounds/";
 	public static final String MAP_FILE_PATH = "./assets/maps/";
 
 // ======================================================================================================================================================
 
 	// In a release, the assets are inside the jar. During the development, they are in the folder of the project.
-	private static InputStream open(String path) throws IOException {
+	private static BufferedInputStream open(String path) throws IOException {
 		InputStream result = AssetsLoader.class.getResourceAsStream(path.substring(1));
 		// Buffered: the sounds need to go back to their start
 		return new BufferedInputStream(result == null ? new FileInputStream(path) : result);
@@ -121,21 +115,11 @@ public class AssetsLoader {
 // ======================================================================================================================================================
 
 	/**
-	 * @throws javax.sound.sampled.LineUnavailableException.LineUnavailableException
-	 * @throws javax.sound.sampled.UnsupportedAudioFileException.UnsupportedAudioFileException
-	 * @throws java.io.FileNotFoundException.IOException
+	 * @throws java.io.IOException
 	*/
-	public static Clip loadClip(String filePath, double volume) throws LineUnavailableException, UnsupportedAudioFileException, IOException {
-		Clip result = null;
-
-		result = AudioSystem.getClip();
-		try(InputStream file = AssetsLoader.open(AssetsLoader.CLIP_FILE_PATH + filePath); AudioInputStream inputStream = AudioSystem.getAudioInputStream(file)) {
-			result.open(inputStream);
-		}
-
-		Function.changeClipVolume(result, volume);
-
-		return result;
+	// To be closed after use. What is inside is only read by Sounds.
+	public static BufferedInputStream openSound(String filePath) throws IOException {
+		return AssetsLoader.open(AssetsLoader.SOUND_FILE_PATH + filePath);
 	}
 }
 

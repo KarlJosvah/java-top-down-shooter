@@ -1,4 +1,4 @@
-package tools;
+package sound;
 
 import java.util.logging.Logger;
 
@@ -7,8 +7,10 @@ import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.SourceDataLine;
 import javax.sound.sampled.LineUnavailableException;
 
+import tools.Log;
+
 // Plays a simple sound, without a file
-public class Tone {
+class Tone {
 	private static final Logger LOGGER = Log.get(Tone.class);
 
 	private static final int SAMPLE_RATE = 44100;
@@ -16,7 +18,7 @@ public class Tone {
 	private static final double START_SECOND = 0.01;
 
 	// Does not wait for the end. pitch: in hertz, volume: in percent. Without a sound card, nothing happens.
-	public static void play(double pitch, double seconds, double volume) {
+	static void play(double pitch, double seconds, double volume) {
 		if(volume <= 0 || seconds <= 0) {
 			return;
 		}

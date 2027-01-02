@@ -9,9 +9,6 @@ import java.io.FileNotFoundException;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 
-import javax.sound.sampled.Clip;
-import javax.sound.sampled.FloatControl;
-
 import java.util.Random;
 import java.util.Vector;
 
@@ -153,18 +150,6 @@ public class Function {
 		System.out.println();
 	}
 
-// ======================================================================================================================================================
-
-	public static void changeClipVolume(Clip clip, double volume) {
-		FloatControl gainControl = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
-
-		volume = Math.max(0, volume);
-		volume = Math.min(100, volume);
-
-		volume = Function.mapRange(volume, 0, 100, gainControl.getMinimum(), gainControl.getMaximum());
-		gainControl.setValue((float)volume);
-	}
-	
 // ======================================================================================================================================================
 
 	public static BufferedImage openImage(String filePath) throws IOException {

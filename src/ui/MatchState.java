@@ -17,7 +17,6 @@ import java.util.Set;
 import java.util.HashSet;
 import java.util.ArrayList;
 
-import tools.Tone;
 import tools.Function;
 import tools.AssetsLoader;
 
@@ -78,6 +77,9 @@ import render.AccessoryRenderer;
 import render.PlayerRenderer;
 import render.TargetRenderer;
 import render.ThrowableRenderer;
+
+import sound.Sound;
+import sound.Sounds;
 
 import root.Main;
 import root.gamestate.GameState;
@@ -180,6 +182,7 @@ public class MatchState extends GameState {
 	private Point2D lastDeath = null;
 	private double lastDeathLeft = 0;
 	private boolean isDead = false;
+	private Sounds sounds = null;
 	private final Memory memory = new Memory();
 	private final NoiseAreas noiseAreas;
 	// Null on a map without equipment
@@ -223,6 +226,7 @@ public class MatchState extends GameState {
 		__setGameStateHandler(stateHandler);
 		// The rules of the host, not the ones of this computer
 		this.camera = new Camera(this.match.getConfig());
+		this.sounds = new Sounds(stateHandler.getPlayerConfig(), this.match.getConfig());
 		this.controls = new Controls(stateHandler.getPlayerConfig());
 		this.notifications = new Notifications(stateHandler.getPlayerConfig().notificationDuration.get());
 		this.log = new GameLog(this.controls.getFirstTitle(Control.LOG));
@@ -648,8 +652,7 @@ public class MatchState extends GameState {
 	// The high-pitched sound of a flashbang, only for those who are blinded
 	private void playFlash(int flashTicks) {
 		if(flashTicks > this.lastFlashTicks) {
-			MatchConfig config = this.match.getConfig();
-			Tone.play(config.tonePitch.get(), config.toneDuration.get(), this.stateHandler.getPlayerConfig().flashbangVolume.get());
+			this.sounds.play(Sound.FLASHBANG);
 		}
 		this.lastFlashTicks = flashTicks;
 	}
