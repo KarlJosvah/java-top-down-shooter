@@ -212,9 +212,9 @@ public class Client implements MatchClient {
 	}
 
 	@Override
-	public void resetStats() {
+	public void resetStats(boolean isForAll) {
 		if(this.state == State.JOINED && this.match != null) {
-			this.connection.send(new ResetScores(this.playerId));
+			this.connection.send(new ResetScores(isForAll ? ResetScores.ALL : this.playerId));
 		}
 	}
 

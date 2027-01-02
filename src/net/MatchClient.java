@@ -18,8 +18,8 @@ public interface MatchClient {
 	// The player did something that is not in its inputs, like turning or using a menu. Else the host removes it after a while.
 	void setActive();
 
-	// Asks for the kills, deaths and damage to go back to 0: those of everyone for the host, else the own ones
-	void resetStats();
+	// Asks for the own kills, deaths and damage to go back to 0. isForAll: those of everyone, only for the host
+	void resetStats(boolean isForAll);
 
 	// In the equipment area of the training ground only. slot: see EquipmentItem
 	void take(EquipmentItem item, int slot);

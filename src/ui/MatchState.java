@@ -225,7 +225,7 @@ public class MatchState extends GameState {
 		}
 		String quitText = this.session.getClient().isTraining() ? "Back to the lobby" : this.session.isHost() ? "Ends the match for everyone" : "The match goes on without you";
 		boolean canReset = this.session.isHost() || this.match.getConfig().playersCanResetStats.get();
-		return new PauseMenu(font, this.controls, respawnText, quitText, this.session.isHost(), canReset);
+		return new PauseMenu(font, this.controls, respawnText, quitText, this.session.isHost() && !this.session.getClient().isTraining(), canReset);
 	}
 
 	@Override
@@ -395,8 +395,8 @@ public class MatchState extends GameState {
 			this.isRespawnAsked = true;
 			this.givenUpSpawn = this.match.getPlayer().getLife().spawnNumber;
 			this.setPaused(false);
-		} else if(choice == PauseMenu.Choice.RESET) {
-			this.session.getClient().resetStats();
+		} else if(choice == PauseMenu.Choice.RESET || choice == PauseMenu.Choice.RESET_ALL) {
+			this.session.getClient().resetStats(choice == PauseMenu.Choice.RESET_ALL);
 			this.setPaused(false);
 		} else if(choice == PauseMenu.Choice.QUIT) {
 			this.showResults(this.session.isHost() ? "You ended the match." : "You left the match.");

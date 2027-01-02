@@ -598,15 +598,15 @@ A text line that opens with **/**, in the menus and during a match. **For now, o
 The commands will be added later in one place, each with its name, its help and who can use it.
 
 ### 9.7 Resetting the Statistics
-A new line of the pause menu:
+New lines of the pause menu:
 
 | Who | Line | What goes back to 0 |
 |---|---|---|
-| Host | **Reset everyone's stats** | Kills, deaths, K/D and damage of all the players, and the scores of the teams |
-| Other players | **Reset my stats** | Their own kills, deaths, K/D and damage |
+| Host only | **Reset everyone's stats** | Kills, deaths, K/D and damage of all the players, and the scores of the teams |
+| Every player, the host too | **Reset my stats** | Their own kills, deaths, K/D and damage |
 
 - It asks for a confirmation: choosing the line a second time. The game log tells everyone.
-- The host can forbid it to the other players.
+- The host can forbid it to the other players, never to themself.
 - It restarts the way to the kill goal. The guns of the gun game do not change.
 - The reset of a single player does not change the score of their team.
 

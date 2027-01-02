@@ -249,7 +249,7 @@ public class Server {
 			Message message = null;
 			while((message = player.getConnection().poll()) != null) {
 				if(message instanceof ResetScores && this.match != null) {
-					this.resetScores(player.getId());
+					this.resetScores(player.getId(), ((ResetScores) message).getPlayerId() == ResetScores.ALL);
 					continue;
 				}
 				// The inputs come on UDP: nothing else is expected here
@@ -274,10 +274,9 @@ public class Server {
 		}
 	}
 
-	// The host does it for everyone, the others for themselves. Nothing is told if nothing changes.
-	private void resetScores(int playerId) {
-		boolean isForAll = playerId == this.hostId;
-		if(!isForAll && !this.match.getConfig().playersCanResetStats.get()) {
+	// Everyone can do it for themselves, only the host for everyone. Nothing is told if nothing changes.
+	private void resetScores(int playerId, boolean isForAll) {
+		if(playerId != this.hostId && (isForAll || !this.match.getConfig().playersCanResetStats.get())) {
 			return;
 		}
 		if(isForAll ? this.match.resetScores() : this.match.resetScore(playerId)) {

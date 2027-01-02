@@ -11,7 +11,7 @@ class ResetScores extends Message {
 
 	private final int playerId;
 
-	// playerId: whose scores, or ALL. The host does not read it: it knows who asks.
+	// playerId: whose scores, or ALL. The host only reads if it is ALL: it knows who asks.
 	ResetScores(int playerId) {
 		this.playerId = playerId;
 	}

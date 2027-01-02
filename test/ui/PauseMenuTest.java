@@ -80,9 +80,8 @@ public class PauseMenuTest {
 		this.menu.setOpen(true);
 		assertEquals(null, this.click(PauseMenu.Choice.RESET));
 
-		PauseMenu forbidden = new PauseMenu(new Font(Font.SANS_SERIF, Font.BOLD, 32), new Controls(new PlayerConfig()), "", "", true, false);
+		PauseMenu forbidden = new PauseMenu(new Font(Font.SANS_SERIF, Font.BOLD, 32), new Controls(new PlayerConfig()), "", "", false, false);
 		forbidden.update(640, 360, true);
-		assertEquals("Reset everyone's stats", forbidden.getTitle(PauseMenu.Choice.RESET));
 		Rectangle bounds = forbidden.getBounds(PauseMenu.Choice.RESET);
 		for(int i = 0; i < 3; i++) {
 			assertEquals(null, forbidden.click((int) bounds.getCenterX(), (int) bounds.getCenterY()));
@@ -91,9 +90,35 @@ public class PauseMenuTest {
 
 	@Test
 	public void everythingFitsInTheSmallestWindow() {
-		for(PauseMenu.Choice choice: PauseMenu.Choice.values()) {
-			assertTrue(new Rectangle(0, 0, 640, 360).contains(this.menu.getBounds(choice)));
+		PauseMenu host = this.createHostMenu();
+		assertEquals(PauseMenu.Choice.values().length, host.getChoices().size());
+		for(PauseMenu.Choice choice: host.getChoices()) {
+			assertTrue(new Rectangle(0, 0, 640, 360).contains(host.getBounds(choice)));
 		}
+	}
+
+	private PauseMenu createHostMenu() {
+		PauseMenu result = new PauseMenu(new Font(Font.SANS_SERIF, Font.BOLD, 32), new Controls(new PlayerConfig()), "", "", true, true);
+		result.update(640, 360, true);
+		result.setOpen(true);
+		return result;
+	}
+
+	@Test
+	public void hostHasTwoResets() {
+		assertFalse(this.menu.getChoices().contains(PauseMenu.Choice.RESET_ALL));
+		PauseMenu host = this.createHostMenu();
+		for(int i = 0; i < 3; i++) {
+			host.press(KeyEvent.VK_DOWN);
+		}
+		assertEquals(null, host.press(KeyEvent.VK_ENTER));
+		assertEquals("Are you sure?", host.getTitle(PauseMenu.Choice.RESET));
+		assertEquals("Reset everyone's stats", host.getTitle(PauseMenu.Choice.RESET_ALL));
+		// The confirmation of one is not for the other
+		host.press(KeyEvent.VK_DOWN);
+		assertEquals(null, host.press(KeyEvent.VK_ENTER));
+		assertEquals("Reset my stats", host.getTitle(PauseMenu.Choice.RESET));
+		assertEquals(PauseMenu.Choice.RESET_ALL, host.press(KeyEvent.VK_ENTER));
 	}
 
 	@Test

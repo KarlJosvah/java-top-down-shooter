@@ -59,7 +59,7 @@ public class TrainingClient implements MatchClient {
 	}
 
 	@Override
-	public void resetStats() {
+	public void resetStats(boolean isForAll) {
 		if(this.match.resetScores()) {
 			this.events.add(new PlayerEvent(PlayerEvent.Type.RESET, this.player));
 		}
