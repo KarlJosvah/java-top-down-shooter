@@ -507,10 +507,12 @@ A new screen of the lobby menu with two tabs. The pause menu also has it, with o
 
 - Every setting of the files is there, in the same groups, with its description and its limits. A new setting appears by itself: no screen is written by hand for it.
 - Yes / no: a switch. Numbers: a field with its limits. Choices: a list. Colors: a picker. Keys: press the new key.
-- A key that is already used is shown at once, with the action that has it.
-- A search field, because there are more than 200 match rules.
+- A new key replaces the old ones. Insert or a right click adds one more.
+- A key that is already used is shown at once, with the action that has it. It is not taken: the player frees it first, or presses another one.
+- A value that is not valid is refused, with the reason. It is the same for two rules that do not go together, like a minimum above its maximum.
+- A search field, because there are more than 200 match rules. It looks for all the words in the names, the groups and the descriptions of the open tab.
 - Values that are not the default are marked. One can be reset alone, or a whole group.
-- What can be applied at once is applied at once, like the volumes and the keys. Otherwise the screen tells that it needs a restart.
+- What can be applied at once is applied at once, like the volumes and the keys. Otherwise the screen tells that it needs a restart (mode and size of the window) or the next match (name and color).
 - The match rules cannot change during a match.
 - The files still work, and give the same result.
 

@@ -228,7 +228,7 @@ public class MatchConfig extends Config {
 	}
 
 	private Setting<String> addTargetColor(String behavior, String color) {
-		return this.addText("training.target-" + behavior + "-color", color, text -> text.matches("#[0-9a-fA-F]{6}"), "Color of the targets with this behavior, like " + color);
+		return this.addColor("training.target-" + behavior + "-color", color, "Color of the targets with this behavior");
 	}
 
 	private GunSettings addGun(GunSettings gun) {

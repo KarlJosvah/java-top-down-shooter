@@ -42,7 +42,9 @@ public abstract class MenuState extends GameState {
 	// Around the text of an option, for the mouse
 	private static final int OPTION_MARGIN = 20;
 	// On the side of the mouse. The other one, 5, is to go forward.
-	private static final int BACK_BUTTON = 4;
+	public static final int BACK_BUTTON = 4;
+	// Above and under everything, in a small window
+	private static final int SCREEN_MARGIN = 5;
 	private static final String BACK_TEXT = "< Back";
 	private static final Rectangle BACK_BOUNDS = new Rectangle(10, 10, 90, 32);
 
@@ -129,26 +131,35 @@ public abstract class MenuState extends GameState {
 
 		g.setFont(this.menuFont);
 
-		int fontHeight = g.getFontMetrics().getHeight();
 		int yOffset = this.getTitleY(g, renderHeight);
 
 		g.setColor(MenuState.OPTION_COLOR);
 		MenuState.drawCentered(g, this.title, renderWidth / 2, yOffset);
-		this.renderOptions(g, renderWidth / 2, yOffset + fontHeight * 2);
+		this.renderOptions(g, renderWidth / 2, this.getLineHeight(g, renderHeight), yOffset + this.getLineHeight(g, renderHeight) * 2);
+	}
+
+	// Smaller than the font if there are many options for the window
+	private int getLineHeight(Graphics2D g, int renderHeight) {
+		return Math.min(g.getFontMetrics(this.menuFont).getHeight(), (renderHeight - MenuState.SCREEN_MARGIN * 2) / (this.menuOptions.length + 2));
 	}
 
 	// Centered block: the title, an empty line, then the options
 	protected final int getTitleY(Graphics2D g, int renderHeight) {
 		FontMetrics metrics = g.getFontMetrics(this.menuFont);
-		return (renderHeight - metrics.getHeight() * (this.menuOptions.length + 2)) / 2 + metrics.getAscent();
+		return (renderHeight - this.getLineHeight(g, renderHeight) * (this.menuOptions.length + 2)) / 2 + metrics.getAscent();
 	}
 
 	// y: of the first option
 	protected final void renderOptions(Graphics2D g, int centerX, int y) {
 		g.setFont(this.menuFont);
+		this.renderOptions(g, centerX, g.getFontMetrics().getHeight(), y);
+	}
+
+	private void renderOptions(Graphics2D g, int centerX, int lineHeight, int y) {
+		g.setFont(this.menuFont);
 		for(String option: this.menuOptions) {
 			this.drawOption(g, option, centerX, y);
-			y += g.getFontMetrics().getHeight();
+			y += lineHeight;
 		}
 	}
 

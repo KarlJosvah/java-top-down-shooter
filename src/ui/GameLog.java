@@ -44,14 +44,18 @@ class GameLog {
 	private final List<Row> rows = new ArrayList<Row>();
 	// Rows hidden under the last one that is shown
 	private int scrolled = 0;
-	private final String helpText;
+	private String helpText = "";
 
 	// closeKey: its name
 	GameLog(String closeKey) {
-		this.helpText = String.format(GameLog.HELP_TEXT, closeKey);
+		this.setCloseKey(closeKey);
 	}
 
 // ======================================================================================================================================================
+
+	final void setCloseKey(String closeKey) {
+		this.helpText = String.format(GameLog.HELP_TEXT, closeKey);
+	}
 
 	// seconds: since the start of the match
 	void add(double seconds, TextLine text) {

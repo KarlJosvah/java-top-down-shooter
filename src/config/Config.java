@@ -18,6 +18,7 @@ import java.util.Properties;
 import java.util.LinkedHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
 
@@ -38,6 +39,8 @@ public abstract class Config {
 	private final String title;
 	private Path file = null;
 	private final Map<String, Setting<?>> settings = new LinkedHashMap<String, Setting<?>>();
+	// While the player changes something: a problem between two settings is refused, instead of resetting both
+	private boolean isStrict = false;
 
 	protected Config(String title) {
 		this.title = title;
@@ -46,7 +49,7 @@ public abstract class Config {
 // ======================================================================================================================================================
 
 	protected final Setting<Integer> addInt(String key, int defaultValue, int min, int max, String description) {
-		return this.add(key, defaultValue, description + " (" + min + " to " + max + ")", text -> {
+		return this.add(key, Setting.Kind.NUMBER, null, List.of(), defaultValue, description + " (" + min + " to " + max + ")", text -> {
 			int value = 0;
 			try {
 				value = Integer.parseInt(text);
@@ -61,7 +64,7 @@ public abstract class Config {
 	}
 
 	protected final Setting<Double> addDouble(String key, double defaultValue, double min, double max, String description) {
-		return this.add(key, defaultValue, description + " (" + min + " to " + max + ")", text -> {
+		return this.add(key, Setting.Kind.NUMBER, null, List.of(), defaultValue, description + " (" + min + " to " + max + ")", text -> {
 			double value = 0;
 			try {
 				value = Double.parseDouble(text);
@@ -77,7 +80,7 @@ public abstract class Config {
 	}
 
 	protected final Setting<Boolean> addBoolean(String key, boolean defaultValue, String description) {
-		return this.add(key, defaultValue, description + " (true or false)", text -> {
+		return this.add(key, Setting.Kind.SWITCH, null, List.of(), defaultValue, description + " (true or false)", text -> {
 			if(text.equalsIgnoreCase("true")) {
 				return true;
 			}
@@ -90,7 +93,7 @@ public abstract class Config {
 
 	protected final <E extends Enum<E>> Setting<E> addChoice(String key, E defaultValue, String description) {
 		E[] choices = defaultValue.getDeclaringClass().getEnumConstants();
-		return this.add(key, defaultValue, description + " " + Arrays.toString(choices), text -> {
+		return this.add(key, Setting.Kind.CHOICE, null, Arrays.stream(choices).map(E::name).collect(Collectors.toList()), defaultValue, description + " " + Arrays.toString(choices), text -> {
 			for(E choice: choices) {
 				if(choice.name().equalsIgnoreCase(text)) {
 					return choice;
@@ -102,11 +105,11 @@ public abstract class Config {
 
 	// The keys and buttons of the player
 	protected final Setting<Bindings> addBindings(Control control, String description) {
-		return this.add(control.getKey(), Bindings.parse(control.getDefaultBindings(false), control.isHeld()), description, text -> Bindings.parse(text, control.isHeld()));
+		return this.add(control.getKey(), Setting.Kind.KEYS, control.getTitle(), List.of(), Bindings.parse(control.getDefaultBindings(false), control.isHeld()), description, text -> Bindings.parse(text, control.isHeld()));
 	}
 
 	protected final Setting<String> addText(String key, String defaultValue, Predicate<String> isValid, String description) {
-		return this.add(key, defaultValue, description, text -> {
+		return this.add(key, Setting.Kind.TEXT, null, List.of(), defaultValue, description, text -> {
 			if(!isValid.test(text)) {
 				throw new IllegalArgumentException("is not valid");
 			}
@@ -114,8 +117,18 @@ public abstract class Config {
 		});
 	}
 
-	private <T> Setting<T> add(String key, T defaultValue, String description, java.util.function.Function<String, T> parser) {
-		Setting<T> setting = new Setting<T>(key, defaultValue, description, parser);
+	// Like #37C2FF
+	protected final Setting<String> addColor(String key, String defaultValue, String description) {
+		return this.add(key, Setting.Kind.COLOR, null, List.of(), defaultValue, description + ", like " + defaultValue, text -> {
+			if(!text.matches("#[0-9a-fA-F]{6}")) {
+				throw new IllegalArgumentException("must be a color like " + defaultValue);
+			}
+			return text;
+		});
+	}
+
+	private <T> Setting<T> add(String key, Setting.Kind kind, String title, List<String> choices, T defaultValue, String description, java.util.function.Function<String, T> parser) {
+		Setting<T> setting = new Setting<T>(key, kind, title, choices, defaultValue, description, parser);
 		if(this.settings.put(key, setting) != null) {
 			throw new IllegalStateException("Setting defined twice: " + key);
 		}
@@ -159,6 +172,9 @@ public abstract class Config {
 
 	// problem: written between the two settings, like "is greater than"
 	protected final void resetBoth(Setting<?> first, Setting<?> second, String problem) {
+		if(this.isStrict) {
+			throw new IllegalArgumentException("\"" + first.getTitle() + "\" " + problem + " \"" + second.getTitle() + "\"");
+		}
 		LOGGER.warning(this.title + ": " + first.getKey() + " (" + first.get() + ") " + problem + " " + second.getKey() + " (" + second.get() + "), using the defaults for both");
 		first.reset();
 		second.reset();
@@ -252,7 +268,7 @@ public abstract class Config {
 	// Keeps what the player wrote. unchanged: still active in the file, but with a default of the game
 	private String createText(String text, List<Setting<?>> unchanged, Properties properties) {
 		for(Setting<?> setting: unchanged) {
-			text = Config.createLinePattern(setting).matcher(text).replaceAll("$1" + Matcher.quoteReplacement(Config.createUnchangedLine(setting)));
+			text = Config.resetLine(text, setting);
 		}
 		text = text.replace(Config.OLD_HELP_LINE, Config.HELP_LINE);
 
@@ -283,8 +299,79 @@ public abstract class Config {
 		}
 	}
 
+	// For the options. In the order of the file
+	public final List<Setting<?>> getSettings() {
+		return new ArrayList<Setting<?>>(this.settings.values());
+	}
+
+	// When a change of this setting is used, if it is not at once. Empty for nothing to tell
+	public String getApplyText(Setting<?> setting) {
+		return "";
+	}
+
+	// False for a setting that needs a value of the player
+	public boolean canReset(Setting<?> setting) {
+		return true;
+	}
+
+	// From the options. Nothing changes if it throws an IllegalArgumentException, whose message tells why.
+	// After an IOException, the value is used but it is not in the file.
+	public final void change(Setting<?> setting, String text) throws IOException {
+		if(text.trim().isEmpty() && !this.canReset(setting)) {
+			throw new IllegalArgumentException("cannot be empty");
+		}
+		this.changeTogether(List.of(setting), () -> setting.choose(text));
+		if(this.file != null) {
+			Config.write(this.file, Config.replaceLine(this.readFile(), setting, setting.getText()));
+		}
+	}
+
+	// Same exceptions
+	public final void reset(List<Setting<?>> changed) throws IOException {
+		List<Setting<?>> resettable = new ArrayList<Setting<?>>(changed);
+		resettable.removeIf(setting -> !this.canReset(setting));
+		this.changeTogether(resettable, () -> resettable.forEach(Setting::reset));
+		if(this.file != null) {
+			String text = this.readFile();
+			for(Setting<?> setting: resettable) {
+				text = Config.resetLine(text, setting);
+			}
+			Config.write(this.file, text);
+		}
+	}
+
+	private void changeTogether(List<Setting<?>> changed, Runnable change) {
+		// Null for those that the player did not choose
+		Map<Setting<?>, String> oldTexts = new LinkedHashMap<Setting<?>, String>();
+		changed.forEach(setting -> oldTexts.put(setting, setting.isChosen() ? setting.getText() : null));
+		this.isStrict = true;
+		try {
+			change.run();
+			this.validate();
+			this.updateDefaults();
+			this.validate();
+		} catch(IllegalArgumentException e) {
+			for(Setting<?> setting: changed) {
+				if(oldTexts.get(setting) == null) {
+					setting.reset();
+				} else {
+					setting.choose(oldTexts.get(setting));
+				}
+			}
+			this.updateDefaults();
+			throw e;
+		} finally {
+			this.isStrict = false;
+		}
+	}
+
 	private String readFile() throws IOException {
 		return Files.exists(this.file) ? new String(Files.readAllBytes(this.file), StandardCharsets.UTF_8) : Config.FORMAT_LINE + System.lineSeparator();
+	}
+
+	// The text of a file, with the default of the game for the setting
+	private static String resetLine(String text, Setting<?> setting) {
+		return Config.createLinePattern(setting).matcher(text).replaceAll("$1" + Matcher.quoteReplacement(Config.createUnchangedLine(setting)));
 	}
 
 	// The text of a file, with this value for the setting
@@ -332,7 +419,7 @@ public abstract class Config {
 				if(newSetting.isChosen()) {
 					text = Config.replaceLine(text, setting, newSetting.get().toString());
 				} else {
-					text = Config.createLinePattern(setting).matcher(text).replaceAll("$1" + Matcher.quoteReplacement(Config.createUnchangedLine(setting)));
+					text = Config.resetLine(text, setting);
 				}
 			}
 			Config.write(this.file, text);
@@ -372,7 +459,7 @@ public abstract class Config {
 
 		String section = "";
 		for(Setting<?> setting: missing) {
-			String settingSection = setting.getKey().substring(0, setting.getKey().indexOf('.'));
+			String settingSection = setting.getSection();
 			if(!settingSection.equals(section)) {
 				section = settingSection;
 				result.append(newLine).append("# ===== ").append(section).append(" =====").append(newLine);

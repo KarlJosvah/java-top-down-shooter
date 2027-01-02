@@ -108,7 +108,7 @@ public class PauseMenuTest {
 	public void hostHasTwoResets() {
 		assertFalse(this.menu.getChoices().contains(PauseMenu.Choice.RESET_ALL));
 		PauseMenu host = this.createHostMenu();
-		for(int i = 0; i < 3; i++) {
+		for(int i = 0; i < 4; i++) {
 			host.press(KeyEvent.VK_DOWN);
 		}
 		assertEquals(null, host.press(KeyEvent.VK_ENTER));

@@ -46,7 +46,7 @@ public class GunSettings {
 		this.recoil = config.addDouble(key + "recoil", recoil, 0, 90, title + "degrees that each shot adds to the spread for a while");
 		this.maximumRecoil = config.addDouble(key + "maximum-recoil", maximumRecoil, 0, 90, title + "most degrees that the recoil can add");
 		this.recoilRecovery = config.addDouble(key + "recoil-recovery", recoilRecovery, 0.1, 1000, title + "degrees of recoil that go away per second");
-		this.color = config.addText(key + "color", color, text -> text.matches("#[0-9a-fA-F]{6}"), title + "its color, like " + color);
+		this.color = config.addColor(key + "color", color, title + "its color");
 		this.dropWeight = config.addDouble(key + "drop-weight", dropWeight, 0, 1000, title + "how often it is found, compared to the other items");
 		this.ammoPerBatch = config.addInt(key + "ammo-per-batch", ammoPerBatch, 0, 10000, title + "its bullets in an ammo batch, 0 to never find them");
 	}

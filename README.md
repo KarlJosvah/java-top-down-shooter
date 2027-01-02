@@ -66,6 +66,8 @@ The game creates two files at its first start. They are read when the game start
 
 A line that starts with `#` uses the value of the game. To change a setting, remove the `#` and write your value.
 
+All of them can also be changed in the game: choose **Options** in the lobby, or in the pause menu for your own preferences. Type a word to search.
+
 To keep several sets of match rules, choose **Match settings** in the lobby: it saves the current ones with a name, and loads them back. Each one is a file of `config/matches`, that you can give to a friend or delete.
 
 To use another folder, like for a second window on the same computer, start the game with `--folder=` followed by its path.

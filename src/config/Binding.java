@@ -94,6 +94,15 @@ public class Binding {
 		return new Binding(result.type, result.code, true, Binding.CTRL_PREFIX + result.name, Binding.CTRL_TITLE + title, result.shortTitle);
 	}
 
+	// What the player has just pressed, or null if the game does not know it. Some keys have two names: always the same one is used.
+	public static Binding find(Type type, int code, boolean hasCtrl) {
+		if(type == Type.KEY && code == KeyEvent.VK_CONTROL) {
+			return Binding.BINDINGS.get("CTRL");
+		}
+		String name = Binding.BINDINGS.values().stream().filter(binding -> binding.type == type && binding.code == code).map(Binding::toString).sorted().findFirst().orElse(null);
+		return name == null || type == Type.KEY && Binding.RESERVED_KEYS.contains(code) ? null : Binding.parse((hasCtrl ? Binding.CTRL_PREFIX : "") + name);
+	}
+
 	// code: a key like KeyEvent.VK_SPACE, a button like MouseEvent.BUTTON1, or a direction of the wheel
 	boolean isFor(Type otherType, int otherCode, boolean isWithCtrl) {
 		return this.type == otherType && this.code == otherCode && this.hasCtrl == isWithCtrl;
@@ -118,7 +127,7 @@ public class Binding {
 	}
 
 	// For the players, like "Ctrl + Q"
-	String getTitle() {
+	public String getTitle() {
 		return this.title;
 	}
 

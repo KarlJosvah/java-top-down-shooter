@@ -8,6 +8,7 @@ import static org.junit.Assert.assertArrayEquals;
 import java.nio.file.Path;
 import java.nio.file.Files;
 
+import java.util.Arrays;
 import java.util.Locale;
 
 import org.junit.Rule;
@@ -63,6 +64,57 @@ public class ConfigTest {
 		assertEquals(1, text.split("player\\.hp =", -1).length - 1);
 		new MatchConfig().load(this.folder.getRoot().toPath().resolve("test.properties"));
 		assertEquals(text, this.readFile());
+	}
+
+	// Returns the message of the refusal
+	private static String refuse(Config config, Setting<?> setting, String text) throws Exception {
+		try {
+			config.change(setting, text);
+		} catch(IllegalArgumentException e) {
+			return e.getMessage();
+		}
+		throw new AssertionError("It should be refused: " + text);
+	}
+
+	@Test
+	public void changeKeepsTheRestOfTheFile() throws Exception {
+		MatchConfig config = this.load("# mine\nplayer.hp = 150\n");
+		config.change(config.playerHp, "120");
+		config.change(config.maximumShield, "60");
+		assertEquals(120, (int) config.playerHp.get());
+		assertTrue(this.readFile(), this.readFile().startsWith("# mine\nplayer.hp = 120\n"));
+		assertTrue(this.readFile().contains("\nplayer.maximum-shield = 60"));
+		assertFalse(config.playerHp.isDefault());
+
+		config.reset(Arrays.asList(config.playerHp, config.maximumShield));
+		assertTrue(config.playerHp.isDefault() && config.maximumShield.isDefault());
+		assertTrue(this.readFile(), this.readFile().startsWith("# mine\n#player.hp = 200\n"));
+		assertTrue(this.readFile().contains("\n#player.maximum-shield = "));
+	}
+
+	@Test
+	public void wrongChangeIsRefused() throws Exception {
+		MatchConfig config = this.load("");
+		String text = this.readFile();
+		assertEquals("must be a whole number", ConfigTest.refuse(config, config.playerHp, "many"));
+		assertTrue(ConfigTest.refuse(config, config.playerHp, "0").startsWith("must be from"));
+		// Two settings together: neither of them is reset
+		String message = ConfigTest.refuse(config, config.wallLengthMin, "" + (config.wallLengthMax.get() + 1));
+		assertTrue(message, message.contains("is greater than"));
+		assertTrue(config.wallLengthMin.isDefault() && config.wallLengthMax.isDefault());
+		assertEquals(text, this.readFile());
+	}
+
+	@Test
+	public void everySettingHasWhatTheOptionsNeed() {
+		for(Config config: new Config[] {new MatchConfig(), new PlayerConfig()}) {
+			for(Setting<?> setting: config.getSettings()) {
+				assertFalse(setting.getKey(), setting.getTitle().isEmpty() || setting.getDescription().isEmpty() || setting.getSection().isEmpty());
+				assertEquals(setting.getKey(), setting.getKind() == Setting.Kind.CHOICE, setting.getChoices().contains(setting.getText()));
+			}
+		}
+		assertEquals("HUD size", new PlayerConfig().hudSize.getTitle());
+		assertEquals("Assault rifle fire rate", new MatchConfig().assaultRifle.fireRate.getTitle());
 	}
 
 	@Test

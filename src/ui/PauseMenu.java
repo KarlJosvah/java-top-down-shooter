@@ -23,6 +23,7 @@ class PauseMenu {
 		RESUME("Resume"),
 		RESPAWN("Respawn"),
 		CONTROLS("Controls"),
+		OPTIONS("Options"),
 		RESET("Reset my stats"),
 		// Only for the host
 		RESET_ALL("Reset everyone's stats"),
@@ -57,7 +58,7 @@ class PauseMenu {
 	private static final Font KEY_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 14);
 	private static final int OPTION_WIDTH = 560;
 	// With all the choices, everything fits in the smallest window
-	private static final int OPTION_HEIGHT = 36;
+	private static final int OPTION_HEIGHT = 34;
 	private static final int TITLE_HEIGHT = 84;
 	private static final int HELP_HEIGHT = 30;
 
@@ -267,7 +268,7 @@ class PauseMenu {
 			if(choice == this.choices.get(this.selected)) {
 				BoxRenderer.fill(g, bounds.x, bounds.y, bounds.width, bounds.height, MenuState.SELECTED_OPTION_COLOR);
 			}
-			this.drawCentered(g, this.menuFont, this.isAvailable(choice) ? Color.WHITE : PauseMenu.UNAVAILABLE_COLOR, this.getTitle(choice), bounds.y + 28);
+			this.drawCentered(g, this.menuFont, this.isAvailable(choice) ? Color.WHITE : PauseMenu.UNAVAILABLE_COLOR, this.getTitle(choice), bounds.y + 27);
 		}
 		this.drawCentered(g, PauseMenu.HELP_FONT, Color.LIGHT_GRAY, this.getHelpText(), top + this.getHeight() - 14);
 	}

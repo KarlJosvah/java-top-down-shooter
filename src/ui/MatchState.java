@@ -52,6 +52,7 @@ import config.Controls;
 import config.GunType;
 import config.EffectType;
 import config.MatchConfig;
+import config.PlayerConfig;
 import config.AccessoryType;
 import config.ThrowableType;
 
@@ -128,6 +129,8 @@ public class MatchState extends GameState {
 	private GameLog log = null;
 	private boolean isLogOpen = false;
 	private PauseMenu pauseMenu = null;
+	// Over the pause menu, or null
+	private OptionsPanel options = null;
 	private boolean isRespawnAsked = false;
 	// The life that the player gave up, or -1
 	private int givenUpSpawn = -1;
@@ -200,18 +203,41 @@ public class MatchState extends GameState {
 		__setGameStateHandler(stateHandler);
 		// The rules of the host, not the ones of this computer
 		this.camera = new Camera(this.match.getConfig());
-		this.notifications = new Notifications(stateHandler.getPlayerConfig().notificationDuration.get());
-		this.damageFeedback = new DamageFeedback(stateHandler.getPlayerConfig());
 		this.controls = new Controls(stateHandler.getPlayerConfig());
+		this.notifications = new Notifications(stateHandler.getPlayerConfig().notificationDuration.get());
 		this.log = new GameLog(this.controls.getFirstTitle(Control.LOG));
-		this.bag = new BagPanel(this.match.getConfig(), this.controls);
 		this.equipment = new EquipmentPanel(this.match.getConfig());
-		this.hitFeedback = new HitFeedback(stateHandler.getPlayerConfig());
-		this.hud = new Hud(this.match, stateHandler.getPlayerConfig());
+		this.applyOptions();
 		this.pauseMenu = this.createPauseMenu();
 		this.equipmentCenter = this.match.getMap().getEquipmentCenter();
 		this.notifications.add(MatchState.START_TEXT);
 		stateHandler.setCursorVisible(false);
+	}
+
+	// At the start, and each time that the player changes one
+	private void applyOptions() {
+		PlayerConfig config = this.stateHandler.getPlayerConfig();
+		OptionsState.apply(config);
+		this.notifications.setDuration(config.notificationDuration.get());
+		this.log.setCloseKey(this.controls.getFirstTitle(Control.LOG));
+		this.damageFeedback = new DamageFeedback(config);
+		this.hitFeedback = new HitFeedback(config);
+		this.hud = new Hud(this.match, config);
+		// It is closed during the pause
+		this.bag = new BagPanel(this.match.getConfig(), this.controls);
+	}
+
+	private void openOptions() {
+		// The rules of the match cannot change
+		this.options = new OptionsPanel(this.stateHandler.getPlayerConfig(), null, this.stateHandler::isKeyDown, this::applyOptions, this::closeOptions);
+		this.options.update(this.screenWidth, this.screenHeight);
+	}
+
+	private void closeOptions() {
+		this.options = null;
+		// Its list of the keys can be another one
+		this.pauseMenu = this.createPauseMenu();
+		this.pauseMenu.setOpen(true);
 	}
 
 	private PauseMenu createPauseMenu() {
@@ -239,6 +265,9 @@ public class MatchState extends GameState {
 			return;
 		}
 		this.tickNotifications(elapsedSecond);
+		if(this.options != null) {
+			this.options.tick(elapsedSecond);
+		}
 		// Opposite keys cancel each other
 		int directionX = (this.isHeld(Control.MOVE_RIGHT) ? 1 : 0) - (this.isHeld(Control.MOVE_LEFT) ? 1 : 0);
 		int directionY = (this.isHeld(Control.MOVE_DOWN) ? 1 : 0) - (this.isHeld(Control.MOVE_UP) ? 1 : 0);
@@ -371,6 +400,7 @@ public class MatchState extends GameState {
 			this.setBagOpen(false);
 		}
 		this.pauseMenu.setOpen(isPaused);
+		this.options = null;
 		this.updateMouse();
 	}
 
@@ -398,6 +428,8 @@ public class MatchState extends GameState {
 			this.isRespawnAsked = true;
 			this.givenUpSpawn = this.match.getPlayer().getLife().spawnNumber;
 			this.setPaused(false);
+		} else if(choice == PauseMenu.Choice.OPTIONS) {
+			this.openOptions();
 		} else if(choice == PauseMenu.Choice.RESET || choice == PauseMenu.Choice.RESET_ALL) {
 			this.session.getClient().resetStats(choice == PauseMenu.Choice.RESET_ALL);
 			this.setPaused(false);
@@ -708,7 +740,10 @@ public class MatchState extends GameState {
 		if(this.isLogOpen) {
 			this.log.render(g, renderWidth, renderHeight);
 		}
-		if(this.pauseMenu.isOpen()) {
+		if(this.options != null) {
+			this.options.update(renderWidth, renderHeight);
+			this.options.render(g);
+		} else if(this.pauseMenu.isOpen()) {
 			this.updatePauseMenu();
 			this.pauseMenu.render(g);
 		} else if(this.isHeld(Control.SCOREBOARD)) {
@@ -982,7 +1017,9 @@ public class MatchState extends GameState {
 	public void keyPressed(int keyCode) {
 		this.session.getClient().setActive();
 		boolean isRepeated = !this.heldKeys.add(keyCode);
-		if(this.pauseMenu.isOpen()) {
+		if(this.options != null) {
+			this.options.press(keyCode);
+		} else if(this.pauseMenu.isOpen()) {
 			// Up and down can be held
 			if(!isRepeated || keyCode == KeyEvent.VK_UP || keyCode == KeyEvent.VK_DOWN) {
 				this.updatePauseMenu();
@@ -1002,6 +1039,13 @@ public class MatchState extends GameState {
 			this.setPaused(true);
 		} else {
 			this.use(this.findControl(Binding.Type.KEY, keyCode), 1);
+		}
+	}
+
+	@Override
+	public void keyTyped(char keyChar) {
+		if(this.options != null) {
+			this.options.type(keyChar);
 		}
 	}
 
@@ -1093,7 +1137,9 @@ public class MatchState extends GameState {
 	@Override
 	public void mousePressed(int x, int y, int button) {
 		this.session.getClient().setActive();
-		if(this.pauseMenu.isOpen()) {
+		if(this.options != null) {
+			this.options.press(x, y, button);
+		} else if(this.pauseMenu.isOpen()) {
 			if(button == MouseEvent.BUTTON1) {
 				this.updatePauseMenu();
 				this.choose(this.pauseMenu.click(x, y));
@@ -1114,6 +1160,9 @@ public class MatchState extends GameState {
 
 	@Override
 	public void mouseReleased(int x, int y, int button) {
+		if(this.options != null) {
+			this.options.release();
+		}
 		if(this.isBagOpen && button == MouseEvent.BUTTON1 && this.match.getPlayer() != null) {
 			this.mouseMoved(x, y);
 			this.updateBag();
@@ -1153,7 +1202,9 @@ public class MatchState extends GameState {
 		this.hasCursor = true;
 		this.cursorX = x;
 		this.cursorY = y;
-		if(this.pauseMenu.isOpen()) {
+		if(this.options != null) {
+			this.options.moveCursor(x, y);
+		} else if(this.pauseMenu.isOpen()) {
 			this.updatePauseMenu();
 			this.pauseMenu.moveCursor(x, y);
 		}
@@ -1166,7 +1217,9 @@ public class MatchState extends GameState {
 	@Override
 	public void mouseWheelMoved(int rotation) {
 		this.session.getClient().setActive();
-		if(this.isLogOpen && !this.pauseMenu.isOpen()) {
+		if(this.options != null) {
+			this.options.scroll(rotation);
+		} else if(this.isLogOpen && !this.pauseMenu.isOpen()) {
 			this.log.scroll(rotation);
 		} else if(!this.pauseMenu.isOpen() && rotation != 0) {
 			this.useMouse(this.findControl(Binding.Type.WHEEL, rotation < 0 ? Binding.WHEEL_UP : Binding.WHEEL_DOWN), Math.abs(rotation));

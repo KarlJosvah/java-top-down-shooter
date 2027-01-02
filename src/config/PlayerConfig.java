@@ -28,7 +28,7 @@ public class PlayerConfig extends Config {
 // ======================================================================================================================================================
 
 	public final Setting<String> name = this.addText("profile.name", "", text -> text.isEmpty() || PlayerConfig.isValidName(text), "Your name, up to " + PlayerConfig.MAX_NAME_LENGTH + " characters. Asked at launch if empty.");
-	public final Setting<String> color = this.addText("profile.color", PlayerConfig.DEFAULT_COLOR, text -> text.matches("#[0-9a-fA-F]{6}"), "Your color, like " + PlayerConfig.DEFAULT_COLOR);
+	public final Setting<String> color = this.addColor("profile.color", PlayerConfig.DEFAULT_COLOR, "Your color");
 
 	private final Setting<KeyboardType> keyboard = this.addChoice("controls.keyboard", KeyboardType.AUTO, "Your keyboard, for the default keys: AZERTY moves with Z, Q, S, D. AUTO follows the language of the keyboard when the game starts.");
 	private final Map<Control, Setting<Bindings>> bindings = this.addControls();
@@ -85,6 +85,30 @@ public class PlayerConfig extends Config {
 
 	Setting<Bindings> getBindings(Control control) {
 		return this.bindings.get(control);
+	}
+
+	// Null for a setting that is not about keys
+	public Control getControl(Setting<?> setting) {
+		return this.bindings.keySet().stream().filter(control -> this.getBindings(control) == setting).findFirst().orElse(null);
+	}
+
+	// What already uses this key, or null. Without the one that the player is changing
+	public Control findOther(Control changed, Binding binding) {
+		return this.bindings.keySet().stream().filter(control -> control != changed && this.getBindings(control).get().getAll().stream().anyMatch(binding::isSame)).findFirst().orElse(null);
+	}
+
+	@Override
+	public String getApplyText(Setting<?> setting) {
+		if(setting == this.windowMode || setting == this.windowWidth || setting == this.windowHeight) {
+			return "Used after a restart of the game.";
+		}
+		return setting == this.name || setting == this.color ? "Used from your next match." : "";
+	}
+
+	// Without a name, the game cannot be played
+	@Override
+	public boolean canReset(Setting<?> setting) {
+		return setting != this.name;
 	}
 
 	@Override

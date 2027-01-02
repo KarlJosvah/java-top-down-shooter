@@ -28,7 +28,7 @@ class Notifications {
 		}
 	}
 
-	private final double duration;
+	private double duration;
 	private final ArrayDeque<Notification> notifications = new ArrayDeque<Notification>();
 
 	Notifications(double durationSecond) {
@@ -36,6 +36,11 @@ class Notifications {
 	}
 
 // ======================================================================================================================================================
+
+	// For the next ones
+	void setDuration(double durationSecond) {
+		this.duration = durationSecond;
+	}
 
 	void add(String text) {
 		this.add(new TextLine(text));

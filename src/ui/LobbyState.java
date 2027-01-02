@@ -25,6 +25,7 @@ public class LobbyState extends MenuState {
 	private static final String JOIN_SERVER = "Join server";
 	private static final String TRAINING_GROUND = "Training ground";
 	private static final String MATCH_SETTINGS = "Match settings";
+	private static final String OPTIONS = "Options";
 	private static final String QUIT_GAME = "Quit game";
 	// Under the title
 	private static final int ERROR_SPACE = 20;
@@ -33,7 +34,7 @@ public class LobbyState extends MenuState {
 	private String error = "";
 
 	public LobbyState() {
-		super("Lobby", LobbyState.CREATE_SERVER, LobbyState.JOIN_SERVER, LobbyState.TRAINING_GROUND, LobbyState.MATCH_SETTINGS, LobbyState.QUIT_GAME);
+		super("Lobby", LobbyState.CREATE_SERVER, LobbyState.JOIN_SERVER, LobbyState.TRAINING_GROUND, LobbyState.MATCH_SETTINGS, LobbyState.OPTIONS, LobbyState.QUIT_GAME);
 	}
 
 // ======================================================================================================================================================
@@ -51,6 +52,9 @@ public class LobbyState extends MenuState {
 				break;
 			case LobbyState.MATCH_SETTINGS:
 				this.changeState(new MatchSettingsState());
+				break;
+			case LobbyState.OPTIONS:
+				this.changeState(new OptionsState());
 				break;
 			case LobbyState.QUIT_GAME:
 				this.stateHandler.exit();
