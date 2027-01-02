@@ -76,6 +76,15 @@ class Gun {
 		this.reloadLeft = 0;
 	}
 
+	// Bullets that are not in the magazine
+	int getAmmo() {
+		return this.ammo;
+	}
+
+	void setAmmo(int nbBullets) {
+		this.ammo = nbBullets;
+	}
+
 	void addAmmo(int nbBullets) {
 		this.ammo += nbBullets;
 	}

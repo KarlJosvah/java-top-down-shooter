@@ -174,11 +174,11 @@ class GroundItems {
 			if(this.config.deathDropGuns.get()) {
 				guns.add(this.config.deathDropAccessories.get() ? gun.withoutAmmo() : gun.withoutAmmo().withAccessories(Collections.emptySet()));
 			}
-			int nbBullets = (int) Math.round((gun.magazine + gun.ammo) * this.config.deathAmmoPercentage.get() / 100);
-			if(nbBullets > 0) {
-				ammo.put(gun.type, nbBullets);
-			}
+			// Two guns of the same category have the same reserve
+			ammo.merge(gun.type, gun.magazine + (ammo.containsKey(gun.type) ? 0 : gun.ammo), Integer::sum);
 		}
+		ammo.replaceAll((type, nbBullets) -> (int) Math.round(nbBullets * this.config.deathAmmoPercentage.get() / 100));
+		ammo.values().removeIf(nbBullets -> nbBullets == 0);
 		// One above the other, where the player was: never in a wall
 		int number = guns.size() + (ammo.isEmpty() ? 0 : 1);
 		double space = player.getRadius() * 0.9;
@@ -299,7 +299,7 @@ class GroundItems {
 			return;
 		}
 		GunState left = player.pickUp(entry.gun);
-		if(left != null && left.type == entry.gun.type) {
+		if(left != null && left.type == entry.gun.type && !this.config.sameGunTwice.get()) {
 			entry.gun = left;
 			if(!left.accessories.equals(((GroundGun) entry.item).accessories)) {
 				entry.item = new GroundGun(id, left.type, left.accessories, entry.item.x, entry.item.y);

@@ -31,7 +31,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [x] AFK players removed after 5 minutes, with a warning, except the host
 - [x] Unlimited duration, and kill goal
 - [x] Statistics reset in the pause menu: everyone's for the host, their own for the others
-- [ ] Option for two guns of the same category
+- [x] Option for two guns of the same category
 - [ ] Own player visible during the white screen of the flashbang
 - [ ] More guns from destructibles for players who only have a pistol
 - [ ] Zoom that goes to its maximum by itself

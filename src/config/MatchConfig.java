@@ -202,6 +202,7 @@ public class MatchConfig extends Config {
 
 	public final Setting<GunType> startingGun = this.addChoice("inventory.starting-gun", GunType.PISTOL, "Gun of a player after a spawn");
 	public final Setting<Integer> gunSlots = this.addInt("inventory.gun-slots", 2, 1, 2, "Number of gun slots");
+	public final Setting<Boolean> sameGunTwice = this.addBoolean("inventory.same-gun-twice", false, "Players can hold two guns of the same category, with the same reserve of ammo. If not, the second one only gives its ammo and its accessories.");
 	public final Setting<Integer> throwableSlots = this.addInt("inventory.throwable-slots", 2, 0, 2, "Number of throwable slots");
 	public final Setting<Integer> throwableTotal = this.addInt("inventory.throwable-total", 5, 0, 100, "Maximum throwables carried, all kinds together");
 	public final Setting<Integer> effectSlots = this.addInt("inventory.bonus-malus-slots", 6, 0, 6, "Number of stored bonuses / maluses");

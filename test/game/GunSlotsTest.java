@@ -111,6 +111,53 @@ public class GunSlotsTest {
 	}
 
 	@Test
+	public void twoGunsOfTheSameCategoryShareTheirReserve() {
+		this.config.save(this.config.sameGunTwice, true);
+		this.play(false, false, false, false, this.addGun(GunType.PISTOL, 5, 20, 640));
+		assertEquals("*PISTOL 12/80 PISTOL 5/80", this.getSlots());
+		assertEquals("", this.getGround());
+		this.rest(40);
+		this.play(false, false, true, false, 0);
+		this.rest(40);
+		// The reload of one takes the bullets of both
+		this.play(false, true, false, false, 0);
+		this.rest(130);
+		assertEquals("PISTOL 12/73 *PISTOL 12/73", this.getSlots());
+		// The other category does not change it
+		this.play(false, false, false, false, this.addGun(GunType.SMG, 20, 30, 640));
+		assertEquals("PISTOL 12/73 *SMG 20/30", this.getSlots());
+		assertEquals("PISTOL", this.getGround());
+		int dropped = this.match.getGroundItems().getAll().get(0).id;
+		this.rest(40);
+		this.play(false, false, false, false, dropped);
+		assertEquals("PISTOL 12/73 *PISTOL 12/73", this.getSlots());
+		// Dropped one after the other: the reserve leaves with the last one
+		this.rest(40);
+		this.play(false, false, false, true, 0);
+		assertEquals("*PISTOL 12/73 -", this.getSlots());
+		this.rest(40);
+		this.play(false, false, false, true, 0);
+		assertEquals("- -", this.getSlots());
+		int last = this.match.getGroundItems().getAll().get(this.match.getGroundItems().getAll().size() - 1).id;
+		this.rest(40);
+		this.play(false, false, false, false, last);
+		assertEquals("*PISTOL 12/73 -", this.getSlots());
+	}
+
+	@Test
+	public void sameGunReplacesTheSelectedOneWithoutLosingItsReserve() {
+		this.config.save(this.config.sameGunTwice, true);
+		this.play(false, false, false, false, this.addGun(GunType.SMG, 20, 30, 640));
+		this.rest(40);
+		this.play(false, false, false, false, this.addGun(GunType.PISTOL, 3, 10, 640));
+		assertEquals("*PISTOL 3/70 SMG 20/30", this.getSlots());
+		this.rest(40);
+		this.play(false, false, false, false, this.match.getGroundItems().getAll().get(0).id);
+		// What was replaced had only its magazine
+		assertEquals("*PISTOL 12/70 SMG 20/30", this.getSlots());
+	}
+
+	@Test
 	public void lastGunCanBeDropped() {
 		this.play(false, false, false, true, 0);
 		assertEquals("- -", this.getSlots());

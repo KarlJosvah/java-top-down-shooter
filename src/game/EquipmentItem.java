@@ -110,8 +110,8 @@ public class EquipmentItem {
 	public boolean canGoTo(MatchConfig config, GunSlotsState guns, ThrowableSlotsState throwables, int slot) {
 		switch(this.kind) {
 			case GUN:
-				// Only one of each category
-				return slot >= 0 && slot < guns.getNbSlots() && !EquipmentItem.hasGun(guns, this.getGun());
+				// Only one of each category, unless the host allows two
+				return slot >= 0 && slot < guns.getNbSlots() && (config.sameGunTwice.get() || !EquipmentItem.hasGun(guns, this.getGun()));
 			case ACCESSORY:
 				GunState gun = slot >= 0 && slot < guns.getNbSlots() ? guns.getGun(slot) : null;
 				return gun != null && !gun.accessories.contains(this.getAccessory()) && config.getAccessory(this.getAccessory()).isFor(gun.type);

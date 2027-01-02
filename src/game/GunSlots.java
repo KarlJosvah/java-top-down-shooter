@@ -7,7 +7,8 @@ import config.GunType;
 import config.MatchConfig;
 import config.AccessoryType;
 
-// The guns that a player holds: at most one of each category. Without any, the player is unarmed.
+// The guns that a player holds: at most one of each category, unless the host allows two. They then share the same reserve of ammo.
+// Without any gun, the player is unarmed.
 class GunSlots {
 	private final MatchConfig config;
 	// Null for an empty slot
@@ -58,6 +59,7 @@ class GunSlots {
 			}
 			if(isUsed && i == this.selected) {
 				isShooting = this.guns[i].tick(elapsedSecond, input.isFiring() && canShoot && this.switchLeft == 0, input.isReloading());
+				this.shareAmmo(this.guns[i]);
 			} else {
 				this.guns[i].rest(elapsedSecond);
 			}
@@ -73,9 +75,24 @@ class GunSlots {
 		}
 	}
 
+	// The guns of the same category get the reserve of this one
+	private void shareAmmo(Gun source) {
+		for(Gun gun: this.guns) {
+			if(gun != null && gun.getSettings().type == source.getSettings().type) {
+				gun.setAmmo(source.getAmmo());
+			}
+		}
+	}
+
+	// The reserve stays with the other gun of the same category, if there is one
+	private GunState removeAmmo(GunState dropped) {
+		return this.findGun(dropped.type) == null ? dropped : new GunState(dropped.type, dropped.magazine, 0, dropped.cooldown, dropped.reloadLeft, dropped.recoil, dropped.wasTriggerHeld, dropped.accessories);
+	}
+
 	private void drop(int slot) {
-		this.droppedGun = this.guns[slot].createDroppedState();
+		GunState dropped = this.guns[slot].createDroppedState();
 		this.guns[slot] = null;
+		this.droppedGun = this.removeAmmo(dropped);
 		this.switchLeft = this.config.switchCooldown.get();
 		if(slot == this.selected) {
 			this.selectNext();
@@ -103,6 +120,7 @@ class GunSlots {
 				if(gun.getState().accessories.contains(action.getAccessory())) {
 					this.droppedAccessory = action.getAccessory();
 					gun.changeAccessory(action.getAccessory(), null);
+					this.shareAmmo(gun);
 					this.switchLeft = this.config.switchCooldown.get();
 				}
 				break;
@@ -112,7 +130,9 @@ class GunSlots {
 					Gun other = this.guns[state.getOtherGun(action.slot)];
 					AccessoryType exchanged = GunSlotsState.getExchanged(other.getState(), action.getAccessory());
 					gun.changeAccessory(action.getAccessory(), exchanged);
+					this.shareAmmo(gun);
 					other.changeAccessory(exchanged, action.getAccessory());
+					this.shareAmmo(other);
 					this.switchLeft = this.config.switchCooldown.get();
 				}
 				break;
@@ -162,6 +182,7 @@ class GunSlots {
 			return false;
 		}
 		gun.addAmmo(nbBullets);
+		this.shareAmmo(gun);
 		return true;
 	}
 
@@ -192,7 +213,8 @@ class GunSlots {
 	// In the equipment area. The new gun takes the accessories of the old one, those that it can have.
 	void put(int slot, GunType type) {
 		Gun old = this.guns[slot];
-		this.guns[slot] = this.createGun(this.createGun(type).createNewState());
+		this.guns[slot] = null;
+		this.place(slot, this.createGun(type).createNewState(), old != null && old.getSettings().type == type ? old.getAmmo() : 0);
 		if(old != null) {
 			GunSlots.giveAccessories(this.guns[slot], old.getState().accessories);
 		}
@@ -208,28 +230,37 @@ class GunSlots {
 		this.startSwitch();
 	}
 
-	// Same: a batch for each gun
+	// In an empty slot. Its bullets are added to those of the same category. keptAmmo: of the gun that it replaces, if it is the same
+	private void place(int slot, GunState gun, int keptAmmo) {
+		Gun same = this.findGun(gun.type);
+		this.guns[slot] = this.createGun(gun);
+		this.guns[slot].addAmmo(same == null ? keptAmmo : same.getAmmo());
+		this.shareAmmo(this.guns[slot]);
+	}
+
+	// Same: a batch for each category
 	void addAmmo() {
 		for(Gun gun: this.guns) {
-			if(gun != null) {
+			if(gun != null && this.findGun(gun.getSettings().type) == gun) {
 				gun.addAmmo(gun.getSettings().ammoPerBatch.get());
+				this.shareAmmo(gun);
 			}
 		}
 	}
 
 	// Only the host calls it. Returns what stays on the ground:
-	// - the same gun, without its ammo and the accessories that were missing, if the player already has one
+	// - the same gun, without its ammo and the accessories that were missing, if the player already has one and cannot have two
 	// - nothing (null) if there was an empty slot
 	// - else the selected gun, which is replaced, with only the accessories that the new one does not take
 	GunState pickUp(GunState found) {
 		Gun same = this.findGun(found.type);
-		if(same != null) {
+		if(same != null && !this.config.sameGunTwice.get()) {
 			same.addAmmo(found.magazine + found.ammo);
 			return found.withoutAmmo().withAccessories(GunSlots.giveAccessories(same, found.accessories));
 		}
 		for(int i = 0; i < this.guns.length; i++) {
 			if(this.guns[i] == null) {
-				this.guns[i] = this.createGun(found);
+				this.place(i, found, 0);
 				if(this.guns[this.selected] == null) {
 					this.selected = i;
 				}
@@ -239,8 +270,10 @@ class GunSlots {
 		Gun old = this.guns[this.selected];
 		Set<AccessoryType> accessories = old.getState().accessories;
 		old.removeAccessories();
-		this.guns[this.selected] = this.createGun(found);
-		return old.createDroppedState().withAccessories(GunSlots.giveAccessories(this.guns[this.selected], accessories));
+		this.shareAmmo(old);
+		this.guns[this.selected] = null;
+		this.place(this.selected, found, old.getSettings().type == found.type ? old.getAmmo() : 0);
+		return this.removeAmmo(old.createDroppedState()).withAccessories(GunSlots.giveAccessories(this.guns[this.selected], accessories));
 	}
 
 // ======================================================================================================================================================

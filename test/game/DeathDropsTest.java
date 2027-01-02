@@ -59,6 +59,20 @@ public class DeathDropsTest {
 // ======================================================================================================================================================
 
 	@Test
+	public void sharedReserveOnlyFallsOnce() {
+		this.config.save(this.config.sameGunTwice, true);
+		this.config.save(this.config.deathAmmoPercentage, 100.0);
+		this.give(1, GunType.PISTOL, 8, 0);
+		assertEquals("PISTOL 12/60", this.getGun(1, 0));
+		this.kill(1);
+		assertEquals("PISTOL PISTOL [PISTOL]", this.getGround());
+		// 12 + 8 + 60 more for the other one
+		this.place(2, 600, 600);
+		this.match.tick();
+		assertEquals("PISTOL 12/140", this.getGun(2, 0));
+	}
+
+	@Test
 	public void gunsAndHalfOfTheAmmoFallWhereThePlayerWas() {
 		this.give(1, GunType.SNIPER, 5, 10);
 		this.kill(1);
