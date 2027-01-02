@@ -146,6 +146,7 @@ public class MalusesTest {
 		assertTrue(this.isSent(1, 2));
 		this.give(1, EffectType.BLINDNESS);
 		assertEquals(225, this.get(1).getFovDistance(), MalusesTest.DELTA);
+		assertEquals(22.5, this.get(1).getCircleRadius(), MalusesTest.DELTA);
 		assertFalse(this.isSent(1, 2));
 		this.place(2, 750);
 		assertTrue(this.isSent(1, 2));

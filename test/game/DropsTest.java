@@ -269,9 +269,9 @@ public class DropsTest {
 
 	@Test
 	public void ammoIsOnlyKnownInView() {
-		// The player looks to the right
+		// The player looks to the right. Both are out of the small circle
 		this.match.getGroundItems().addAmmo(Map.of(GunType.SMG, 30), 900, 600);
-		this.match.getGroundItems().addAmmo(Map.of(GunType.SHOTGUN, 8), 535, 600);
+		this.match.getGroundItems().addAmmo(Map.of(GunType.SHOTGUN, 8), 400, 600);
 		List<GroundItem> known = this.match.createSnapshot(1, 0, null).getGroundItems();
 		assertEquals(1, known.size());
 		assertEquals(900, known.get(0).x, 0);

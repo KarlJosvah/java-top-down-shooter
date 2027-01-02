@@ -82,6 +82,11 @@ class Effects {
 		return this.config.fovDistance.get() * (1 - this.getStrength(EffectType.BLINDNESS) / 100);
 	}
 
+	// In pixels, never changed by the scope
+	double getCircleRadius() {
+		return this.config.circleRadius.get() * (1 - this.getStrength(EffectType.BLINDNESS) / 100);
+	}
+
 	boolean isShown(EffectType type) {
 		return this.isActive(type) && this.config.getEffect(type).isShown.get();
 	}

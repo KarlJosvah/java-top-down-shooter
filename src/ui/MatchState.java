@@ -557,7 +557,7 @@ public class MatchState extends GameState {
 	}
 
 	private FieldOfView createView(Player player, double tickProgress) {
-		return new FieldOfView(this.match.getMap(), this.match.getConfig().destructiblesBlockVision.get(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), player.getFovAngle(), player.getFovDistance());
+		return new FieldOfView(this.match.getMap(), this.match.getConfig().destructiblesBlockVision.get(), player.getX(tickProgress), player.getY(tickProgress), player.getAngle(), player.getFovAngle(), player.getFovDistance(), player.getCircleRadius());
 	}
 
 	private void tellNewThrowables(ThrowableSlotsState throwables) {

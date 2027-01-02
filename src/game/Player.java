@@ -517,6 +517,11 @@ public class Player implements Body {
 		return this.effects.getFovDistance() * this.getMaximumZoom();
 	}
 
+	// In pixels, of the small circle where it sees all around, 0 for none
+	public double getCircleRadius() {
+		return this.effects.getCircleRadius();
+	}
+
 	public LifeState getLife() {
 		return this.life.getState();
 	}

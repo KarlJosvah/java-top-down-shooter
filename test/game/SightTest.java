@@ -60,6 +60,27 @@ public class SightTest {
 	}
 
 	@Test
+	public void circleAroundThePlayerIsSent() {
+		// Behind: 90 pixels, a margin of 30, and half of the other player
+		assertTrue(this.sees(270, 600));
+		assertFalse(this.sees(255, 600));
+		assertTrue(this.sees(400, 730));
+		this.config.save(this.config.circleMargin, 0.0);
+		assertTrue(this.sees(300, 600));
+		assertFalse(this.sees(285, 600));
+		// Without the circle, there is no margin either
+		this.config.save(this.config.circleMargin, 30.0);
+		this.config.save(this.config.circleRadius, 0.0);
+		assertFalse(this.sees(350, 600));
+		// Not through a wall
+		this.config.save(this.config.circleRadius, 90.0);
+		for(int y = 1; y < 29; y++) {
+			this.map.addWall(8, y);
+		}
+		assertFalse(this.sees(300, 600));
+	}
+
+	@Test
 	public void nobodyIsSentThroughAWall() {
 		for(int y = 1; y < 29; y++) {
 			this.map.addWall(15, y);
@@ -105,7 +126,9 @@ public class SightTest {
 		Sight sight = new Sight(this.config, this.map, this.createPlayer(400, 600), 0);
 		// From behind the player to its front
 		Bullet bullet = new Bullet(new Shot(2, 1, 0, GunType.PISTOL, 200, 560, 0, 0), 0, this.config, this.map);
-		assertFalse(sight.sees(bullet, 0, 150));
+		assertFalse(sight.sees(bullet, 0, 60));
+		// In the small circle
+		assertTrue(sight.sees(bullet, 0, 150));
 		assertTrue(sight.sees(bullet, 100, 400));
 		// Only seen in the middle of its way
 		assertTrue(sight.sees(new Bullet(new Shot(2, 1, 0, GunType.PISTOL, 430, 200, Math.PI / 2, 0), 0, this.config, this.map), 0, 500));
@@ -239,7 +262,7 @@ public class SightTest {
 				nbTicks += 4;
 				nbSent += filtered.getOthers().size();
 				Player viewer = all.getPlayer();
-				Path2D view = new FieldOfView(match.getMap(), viewer.getX(), viewer.getY(), angle, 100, 900).getShape();
+				Path2D view = new FieldOfView(match.getMap(), true, viewer.getX(), viewer.getY(), angle, 100, 900, 90).getShape();
 				for(Map.Entry<Integer, Player> other: all.getOthers().entrySet()) {
 					Player shown = other.getValue();
 					if(view.intersects(shown.getX() - 15, shown.getY() - 15, 30, 30)) {
@@ -264,13 +287,14 @@ public class SightTest {
 		int nbSeen = 0;
 		for(int i = 0; i < 60; i++) {
 			fullConfig.save(fullConfig.viewMargin, new double[] {0, 30, 130}[i % 3]);
+			fullConfig.save(fullConfig.circleRadius, i % 2 * 300.0);
 			GridMap randomMap = new Match(fullConfig, MapSize.SMALL, i).getMap();
 			double x = 60 + random.nextDouble() * (randomMap.getWidth() * 40 - 120);
 			double y = 60 + random.nextDouble() * (randomMap.getHeight() * 40 - 120);
 			double angle = random.nextDouble() * 20 - 10;
 			Player viewer = Match.createPlayer(fullConfig, x, y);
 			Sight sight = new Sight(fullConfig, randomMap, viewer, angle);
-			FieldOfView view = new FieldOfView(randomMap, x, y, angle, viewer.getFovAngle() + fullConfig.viewMargin.get() * 2, viewer.getFovDistance());
+			FieldOfView view = new FieldOfView(randomMap, true, x, y, angle, viewer.getFovAngle() + fullConfig.viewMargin.get() * 2, viewer.getFovDistance(), i % 2 * 330);
 			for(int j = 0; j < 500; j++) {
 				double size = 1 + random.nextDouble() * 200;
 				double otherX = random.nextDouble() * randomMap.getWidth() * 40;

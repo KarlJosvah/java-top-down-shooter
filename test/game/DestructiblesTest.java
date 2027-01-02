@@ -274,7 +274,7 @@ public class DestructiblesTest {
 	public void theyBlockTheViewUntilDestroyed() {
 		this.map.setDestructible(15, 15, 10);
 		assertFalse(new FieldOfView(this.map, 400, 620, 0, 100, 900).getShape().contains(700, 620));
-		assertTrue(new FieldOfView(this.map, false, 400, 620, 0, 100, 900).getShape().contains(700, 620));
+		assertTrue(new FieldOfView(this.map, false, 400, 620, 0, 100, 900, 0).getShape().contains(700, 620));
 		// The host does not tell who is behind either
 		Player player = Match.createPlayer(this.config, 400, 620);
 		Player hidden = Match.createPlayer(this.config, 663, 620);

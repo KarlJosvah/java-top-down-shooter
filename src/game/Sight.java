@@ -19,9 +19,10 @@ class Sight {
 		private final double angle;
 		private final double width;
 		private final double distance;
+		private final double circleRadius;
 		private FieldOfView exactView = null;
 
-		private View(MatchConfig config, GridMap map, double x, double y, double angle, double width, double distance) {
+		private View(MatchConfig config, GridMap map, double x, double y, double angle, double width, double distance, double circleRadius) {
 			this.config = config;
 			this.map = map;
 			this.x = x;
@@ -29,6 +30,7 @@ class Sight {
 			this.angle = angle;
 			this.width = width;
 			this.distance = distance;
+			this.circleRadius = circleRadius;
 		}
 
 		// Any part of a square around this point
@@ -37,18 +39,18 @@ class Sight {
 				return false;
 			}
 			if(this.exactView == null) {
-				this.exactView = new FieldOfView(this.map, this.config.destructiblesBlockVision.get(), this.x, this.y, this.angle, this.width, this.distance);
+				this.exactView = new FieldOfView(this.map, this.config.destructiblesBlockVision.get(), this.x, this.y, this.angle, this.width, this.distance, this.circleRadius);
 			}
 			return this.exactView.getShape().intersects(centerX - size / 2, centerY - size / 2, size, size);
 		}
 
-		// Too far, or beside the view, without looking at the walls. radius: of the circle around the square
+		// Too far, or beside the view and out of the circle, without looking at the walls. radius: of the circle around the square
 		private boolean isClearlyOutside(double toX, double toY, double radius) {
 			double length = Math.hypot(toX, toY);
-			if(length > this.distance + radius) {
+			if(length > Math.max(this.distance, this.circleRadius) + radius) {
 				return true;
 			}
-			if(length <= radius || this.width >= 360) {
+			if(length <= this.circleRadius + radius || this.width >= 360) {
 				return false;
 			}
 			double turn = Math.abs(Math.IEEEremainder(Math.atan2(toY, toX) - this.angle, Math.PI * 2));
@@ -74,9 +76,10 @@ class Sight {
 		double width = player.getFovAngle() + config.viewMargin.get() * 2;
 		// Also when the player does not zoom: it can at any time
 		double distance = player.getFovDistance();
+		double circleRadius = player.getCircleRadius() > 0 ? player.getCircleRadius() + config.circleMargin.get() : 0;
 		double x = player.getX();
 		double y = player.getY();
-		this.view = new View(config, map, x, y, angle, width, distance);
+		this.view = new View(config, map, x, y, angle, width, distance, circleRadius);
 
 		double moveX = x - player.getX(0);
 		double moveY = y - player.getY(0);
@@ -87,7 +90,7 @@ class Sight {
 			double free = map.cast(x, y, moveX / move, moveY / move, lead + player.getRadius(), true).distance - player.getRadius();
 			lead = Math.max(0, Math.min(lead, free));
 		}
-		this.nextView = lead < 1 ? null : new View(config, map, x + moveX / move * lead, y + moveY / move * lead, angle, width, distance);
+		this.nextView = lead < 1 ? null : new View(config, map, x + moveX / move * lead, y + moveY / move * lead, angle, width, distance, circleRadius);
 	}
 
 // ======================================================================================================================================================

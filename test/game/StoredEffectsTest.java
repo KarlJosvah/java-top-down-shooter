@@ -275,7 +275,8 @@ public class StoredEffectsTest {
 		this.place(2, 700, 600);
 		this.stand(2);
 		assertEquals(1, this.match.createSnapshot(2, 0, null).getProjectiles().size());
-		this.place(2, 800, 600);
+		// Also out of the small circle
+		this.place(2, 900, 600);
 		this.stand(2);
 		assertEquals(0, this.match.createSnapshot(2, 0, null).getProjectiles().size());
 	}

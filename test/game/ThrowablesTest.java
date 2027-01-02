@@ -407,6 +407,8 @@ public class ThrowablesTest {
 
 	@Test
 	public void onlyThoseWhoSeeItAreTold() {
+		// It would be in the small circle
+		this.config.save(this.config.circleRadius, 0.0);
 		this.give(ThrowableType.MINE);
 		this.select(1);
 		this.throwAt(300);

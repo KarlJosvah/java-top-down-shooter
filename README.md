@@ -2,7 +2,7 @@
 
 A 2D top-down shooter for up to 10 players on the same local network. Made in plain Java, without any engine or library.
 
-You only see what is in front of you, and walls hide the rest. Start with a pistol, break boxes, and find guns, accessories, throwables and bonuses. The player with the most kills at the end of the match wins.
+You only see what is in front of you or very close, and walls hide the rest. Start with a pistol, break boxes, and find guns, accessories, throwables and bonuses. The player with the most kills at the end of the match wins.
 
 ## Install
 

@@ -147,6 +147,7 @@ public class MatchConfig extends Config {
 
 	public final Setting<Double> fovAngle = this.addDouble("view.fov-angle", 100, 10, 360, "Width of the field of view in degrees, 360 to see all around");
 	public final Setting<Double> fovDistance = this.addDouble("view.fov-distance", 900, 50, 10000, "How far a player sees, in pixels");
+	public final Setting<Double> circleRadius = this.addDouble("view.circle-radius", 90, 0, 2000, "Radius of the small circle around a player where it also sees behind itself, in pixels, 0 for none");
 	public final Setting<Double> darkness = this.addDouble("view.darkness", 60, 0, 100, "How dark it is outside the field of view, in percent, 100 for black");
 	public final Setting<Boolean> hideOutsideFov = this.addBoolean("view.hide-outside-fov", true, "Hide enemies, projectiles and items outside the field of view");
 
@@ -205,6 +206,7 @@ public class MatchConfig extends Config {
 	public final Setting<Integer> snapshotRate = this.addInt("network.tick-rate", 50, 10, 100, "Times per second that the host sends the positions of the players");
 	public final Setting<Double> smoothingDelay = this.addDouble("network.smoothing-delay", 0.08, 0, 1, "Seconds of delay to show the other players: more is smoother on a bad network");
 	public final Setting<Double> viewMargin = this.addDouble("network.view-margin", 30, 0, 180, "Degrees around the field of view where the enemies are already sent, but not shown: more is better for fast turns, less is safer against cheaters");
+	public final Setting<Double> circleMargin = this.addDouble("network.circle-margin", 30, 0, 500, "Same around the small circle, in pixels");
 	public final Setting<Double> viewLead = this.addDouble("network.view-lead", 0.1, 0, 1, "Same with the movements: seconds in advance to send what a moving player will see");
 	public final Setting<Double> connectionTimeout = this.addDouble("network.connection-timeout", 5, 1, 60, "Seconds without an answer before giving up");
 
