@@ -10,6 +10,8 @@ public class Setting<T> {
 	private final Function<String, T> parser;
 
 	private volatile T value;
+	// By the player, in the file. It can be the same as the default.
+	private boolean isChosen = false;
 
 	// parser: must throw an IllegalArgumentException, with a readable message, when the text is not valid
 	Setting(String key, T defaultValue, String description, Function<String, T> parser) {
@@ -44,7 +46,18 @@ public class Setting<T> {
 		this.value = this.parser.apply(text.trim());
 	}
 
+	// From the file
+	void choose(String text) {
+		this.parse(text);
+		this.isChosen = true;
+	}
+
 	void reset() {
 		this.value = this.defaultValue;
+		this.isChosen = false;
+	}
+
+	boolean isChosen() {
+		return this.isChosen;
 	}
 }

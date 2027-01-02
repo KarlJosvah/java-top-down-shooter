@@ -10,6 +10,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - **Measure at the end of each phase:** time of a host tick with 10 players (about 2 ms today, 10 ms at most) and the biggest snapshot (about 490 bytes today, 1200 at most).
 - **Own bullets and throws stay predicted** by the client, as in V1.
 - **New rules can be turned off** in the config, and every value, state or behavior is a setting.
+- **A default value that changes** reaches the files of 1.1 and later by itself. For a file of V1, its V1 value must still count as not changed.
 - **Each new action gets its key** when it is written, and its line in section 9.4 of the spec.
 - **Training ground first:** every new item can be tried there as soon as it exists.
 
@@ -23,7 +24,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 ## Phase 1: Solid Base (1.1)
 
 - [x] Settings and logs in the folder of the user, with a copy of the old ones at the first start
-- [ ] Only the changed values are active in the files, so that new defaults reach everyone
+- [x] Only the changed values are active in the files, so that new defaults reach everyone
 - [ ] Movement keys that follow the keyboard (QWERTY, AZERTY), number row checked on a real AZERTY keyboard
 - [ ] List of the players in the waiting room, for everyone
 - [ ] AFK players removed after 5 minutes, with a warning, except the host

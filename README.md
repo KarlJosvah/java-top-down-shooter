@@ -62,6 +62,8 @@ The game creates two files at its first start. They are read when the game start
 - **`player.properties`:** your name, your color, your keys, the window and other preferences. Only for you.
 - **`match.properties`:** the rules: guns, damage, map, drops and more. Those of the host are used by everyone.
 
+A line that starts with `#` uses the value of the game. To change a setting, remove the `#` and write your value.
+
 To use another folder, like for a second window on the same computer, start the game with `--folder=` followed by its path.
 
 ## Build from the sources

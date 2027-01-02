@@ -6,11 +6,12 @@ import java.io.StringReader;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.nio.charset.StandardCharsets;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Properties;
@@ -25,6 +26,14 @@ import tools.Log;
 // A .properties file. The first part of a key is its section: "match.respawn-delay" is in the section "match"
 public abstract class Config {
 	private static final Logger LOGGER = Log.get(Config.class);
+
+	// Only the settings that the player changed are active in the file. The others are written like "#player.hp = 200",
+	// so that a new version can change their defaults. Up to 1.0.0 all of them were active: those files do not have this line.
+	private static final String FORMAT_LINE = "# file-format = 2";
+	private static final String HELP_LINE = "# To change a setting, delete the # before its name and write your value. Put the # back to get the default.";
+	private static final String OLD_HELP_LINE = "# Delete a line, or the whole file, to get the default back";
+	// Without a space, unlike the texts
+	private static final Pattern UNCHANGED_LINE = Pattern.compile("(?m)^#([a-z0-9.-]+)[ \\t]*=[^\\r\\n]*");
 
 	private final String title;
 	private Path file = null;
@@ -165,33 +174,33 @@ public abstract class Config {
 		}
 
 		Properties properties = new Properties();
-		boolean isNewFile = !Files.exists(file);
 		String text = "";
-		if(!isNewFile) {
+		if(Files.exists(file)) {
 			try {
 				text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-				if(text.startsWith("\uFEFF")) {
-					// Mark that some editors, like Notepad, put at the start of the file
-					text = text.substring(1);
-				}
-				properties.load(new StringReader(text));
+				properties.load(new StringReader(Config.removeMark(text)));
 			} catch(IOException | IllegalArgumentException e) {
 				LOGGER.warning("Could not read " + file + ", using all the defaults: " + e);
 				return;
 			}
 		}
 
-		List<Setting<?>> missing = new ArrayList<Setting<?>>();
+		boolean isOldFile = !text.contains(Config.FORMAT_LINE);
+		List<Setting<?>> unchanged = new ArrayList<Setting<?>>();
 		for(Setting<?> setting: this.settings.values()) {
 			String value = properties.getProperty(setting.getKey());
 			if(value == null) {
-				missing.add(setting);
 				continue;
 			}
 			try {
-				setting.parse(value);
+				setting.choose(value);
 			} catch(IllegalArgumentException e) {
 				LOGGER.warning(file + ": " + setting.getKey() + " = " + value + " " + e.getMessage() + ", using the default " + setting.getDefaultText());
+			}
+			if(isOldFile && setting.isChosen() && setting.get().toString().equals(setting.getDefaultText())) {
+				// Written by the game, not by the player
+				setting.reset();
+				unchanged.add(setting);
 			}
 		}
 		for(String key: properties.stringPropertyNames()) {
@@ -201,48 +210,102 @@ public abstract class Config {
 		}
 		this.validate();
 
-		if(!missing.isEmpty()) {
-			this.writeMissing(file, isNewFile, text, missing);
+		String newText = this.createText(text, unchanged, properties);
+		if(!newText.equals(text)) {
+			try {
+				Config.write(file, newText);
+			} catch(IOException e) {
+				LOGGER.warning("Could not write " + file + ": " + e);
+			}
 		}
+	}
+
+	// Mark that some editors, like Notepad, put at the start of the file
+	private static String removeMark(String text) {
+		return text.startsWith("\uFEFF") ? text.substring(1) : text;
+	}
+
+	// The line can use = or : or a space, and a \ at its end continues it on the next one
+	private static Pattern createLinePattern(Setting<?> setting) {
+		return Pattern.compile("(?m)^(\uFEFF?)[ \\t\\f]*" + Pattern.quote(setting.getKey()) + "(?=[ \\t\\f=:\\r\\n]|$)(?:\\\\(?:\\r?\\n|.)|[^\\\\\\r\\n])*");
+	}
+
+	// For a setting that the player did not change
+	private static String createUnchangedLine(Setting<?> setting) {
+		return "#" + setting.getKey() + " = " + setting.getDefaultText().replace("\\", "\\\\");
+	}
+
+	// Written next to the file first: the settings are not lost if the game stops in the middle
+	private static void write(Path file, String text) throws IOException {
+		Path newFile = file.resolveSibling(file.getFileName() + ".tmp");
+		Files.createDirectories(file.toAbsolutePath().getParent());
+		Files.write(newFile, text.getBytes(StandardCharsets.UTF_8));
+		Files.move(newFile, file, StandardCopyOption.REPLACE_EXISTING);
+	}
+
+	// Keeps what the player wrote. unchanged: still active in the file, but with a default of the game
+	private String createText(String text, List<Setting<?>> unchanged, Properties properties) {
+		for(Setting<?> setting: unchanged) {
+			text = Config.createLinePattern(setting).matcher(text).replaceAll("$1" + Matcher.quoteReplacement(Config.createUnchangedLine(setting)));
+		}
+		text = text.replace(Config.OLD_HELP_LINE, Config.HELP_LINE);
+
+		// The defaults can be new ones
+		Set<String> found = new HashSet<String>();
+		unchanged.forEach(setting -> found.add(setting.getKey()));
+		text = Config.UNCHANGED_LINE.matcher(text).replaceAll(match -> {
+			Setting<?> setting = this.settings.get(match.group(1));
+			found.add(match.group(1));
+			return Matcher.quoteReplacement(setting == null ? match.group() : Config.createUnchangedLine(setting));
+		});
+		List<Setting<?>> missing = new ArrayList<Setting<?>>(this.settings.values());
+		missing.removeIf(setting -> found.contains(setting.getKey()) || properties.containsKey(setting.getKey()));
+		return text + this.createEnd(text, missing);
 	}
 
 	// Changes a setting, and only its line in the file, to keep what the user wrote.
 	// If the file cannot be written, the value is still used until the game closes.
 	public final <T> void save(Setting<T> setting, T value) {
-		setting.parse(value.toString());
+		setting.choose(value.toString());
 		if(this.file == null) {
 			return;
 		}
 		String line = setting.getKey() + " = " + setting.get().toString().replace("\\", "\\\\");
-		// The line can use = or : or a space, and a \ at its end continues it on the next one
-		Pattern oldLine = Pattern.compile("(?m)^(\uFEFF?)[ \\t\\f]*" + Pattern.quote(setting.getKey()) + "(?=[ \\t\\f=:\\r\\n]|$)(?:\\\\(?:\\r?\\n|.)|[^\\\\\\r\\n])*");
-		Path newFile = this.file.resolveSibling(this.file.getFileName() + ".tmp");
+		Pattern unchangedLine = Pattern.compile("(?m)^()#" + Pattern.quote(setting.getKey()) + "[ \\t]*=[^\\r\\n]*");
 		try {
-			String text = Files.exists(this.file) ? new String(Files.readAllBytes(this.file), StandardCharsets.UTF_8) : "";
+			String text = Files.exists(this.file) ? new String(Files.readAllBytes(this.file), StandardCharsets.UTF_8) : Config.FORMAT_LINE + System.lineSeparator();
+			Pattern oldLine = Config.createLinePattern(setting);
+			if(!oldLine.matcher(text).find()) {
+				oldLine = unchangedLine;
+			}
 			Matcher matcher = oldLine.matcher(text);
 			if(matcher.find()) {
 				text = matcher.replaceAll("$1" + Matcher.quoteReplacement(line));
 			} else {
 				text += (text.isEmpty() || text.endsWith("\n") ? "" : System.lineSeparator()) + line + System.lineSeparator();
 			}
-			// Written next to it first: the settings are not lost if the game stops in the middle
-			Files.createDirectories(this.file.toAbsolutePath().getParent());
-			Files.write(newFile, text.getBytes(StandardCharsets.UTF_8));
-			Files.move(newFile, this.file, StandardCopyOption.REPLACE_EXISTING);
+			Config.write(this.file, text);
 		} catch(IOException e) {
 			LOGGER.warning("Could not save " + setting.getKey() + " in " + this.file + ": " + e);
 		}
 	}
 
-	// Only adds to the end of the file, to keep what the user wrote
-	private void writeMissing(Path file, boolean isNewFile, String currentText, List<Setting<?>> missing) {
+	// What the file does not have yet. Can be empty.
+	private String createEnd(String text, List<Setting<?>> missing) {
 		String newLine = System.lineSeparator();
 		StringBuilder result = new StringBuilder();
-		if(isNewFile) {
-			result.append("# ").append(this.title).append(newLine);
-			result.append("# Delete a line, or the whole file, to get the default back").append(newLine);
-		} else if(!currentText.isEmpty() && !currentText.endsWith("\n")) {
+		boolean isFormatMissing = !text.contains(Config.FORMAT_LINE);
+		if(!text.isEmpty() && !text.endsWith("\n") && (isFormatMissing || !missing.isEmpty())) {
 			result.append(newLine);
+		}
+		if(text.isEmpty()) {
+			result.append("# ").append(this.title).append(newLine);
+		}
+		if(!text.contains(Config.HELP_LINE)) {
+			result.append(Config.HELP_LINE).append(newLine);
+		}
+		if(isFormatMissing) {
+			result.append("# The next line is for the game: keep it").append(newLine).append(Config.FORMAT_LINE).append(newLine);
 		}
 
 		String section = "";
@@ -253,16 +316,8 @@ public abstract class Config {
 				result.append(newLine).append("# ===== ").append(section).append(" =====").append(newLine);
 			}
 			result.append("# ").append(setting.getDescription()).append(newLine);
-			result.append(setting.getKey()).append(" = ").append(setting.getDefaultText()).append(newLine);
+			result.append(Config.createUnchangedLine(setting)).append(newLine);
 		}
-
-		try {
-			if(file.getParent() != null) {
-				Files.createDirectories(file.getParent());
-			}
-			Files.write(file, result.toString().getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-		} catch(IOException e) {
-			LOGGER.warning("Could not write " + file + ": " + e);
-		}
+		return result.toString();
 	}
 }

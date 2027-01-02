@@ -46,7 +46,47 @@ public class ConfigTest {
 		config.load(file);
 
 		assertEquals(200, (int) config.playerHp.get());
-		assertTrue(Files.readString(file).contains("player.hp = 200"));
+		// Not active: a new version can change it
+		assertTrue(Files.readString(file).contains("\n#player.hp = 200"));
+	}
+
+	@Test
+	public void oldFileOnlyKeepsWhatThePlayerChanged() throws Exception {
+		// The first versions wrote all the settings
+		MatchConfig config = this.load("# Rules\n# HP of a player\nplayer.hp = 200\n# mine\nplayer.maximum-shield = 60\nunknown.key = 1\n");
+
+		assertEquals(60, (int) config.maximumShield.get());
+		String text = this.readFile();
+		assertTrue(text, text.startsWith("# Rules\n# HP of a player\n#player.hp = 200\n# mine\nplayer.maximum-shield = 60\nunknown.key = 1\n"));
+		assertEquals(1, text.split("player\\.hp =", -1).length - 1);
+		new MatchConfig().load(this.folder.getRoot().toPath().resolve("test.properties"));
+		assertEquals(text, this.readFile());
+	}
+
+	@Test
+	public void newDefaultsReachThePlayer() throws Exception {
+		// As if 150 was the default of the last version
+		this.load("");
+		MatchConfig config = this.load(this.readFile().replace("#player.hp = 200", "#player.hp = 150"));
+		assertEquals(200, (int) config.playerHp.get());
+		assertTrue(this.readFile().contains("#player.hp = 200"));
+		// The same value as the default, but chosen by the player in a new file
+		config = this.load(this.readFile().replace("#player.hp = 200", "player.hp = 200"));
+		assertEquals(200, (int) config.playerHp.get());
+		assertTrue(this.readFile().contains("\nplayer.hp = 200"));
+	}
+
+	@Test
+	public void savingMakesTheLineActive() throws Exception {
+		PlayerConfig config = this.loadPlayer("");
+		config.save(config.windowWidth, 900);
+		assertTrue(this.readFile().contains("\ndisplay.window-width = 900"));
+		assertFalse(this.readFile().contains("#display.window-width"));
+		assertEquals(900, (int) this.loadPlayer(this.readFile()).windowWidth.get());
+		// Also with the default: the player chose it
+		config.save(config.windowWidth, 1280);
+		this.loadPlayer(this.readFile());
+		assertTrue(this.readFile().contains("\ndisplay.window-width = 1280"));
 	}
 
 	@Test
