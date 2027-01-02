@@ -54,10 +54,15 @@ To practice alone, choose **Training ground**: every item of the game is there, 
 
 ## Settings
 
-The game creates two files in a `config` folder at its first start. They are read when the game starts, and each setting has its description.
+The game creates two files at its first start. They are read when the game starts, and each setting has its description. They are in your own folder, so an update keeps them:
+
+- **Windows:** `%APPDATA%\java-top-down-shooter\config`
+- **Other systems:** `~/.java-top-down-shooter/config`
 
 - **`player.properties`:** your name, your color, your keys, the window and other preferences. Only for you.
 - **`match.properties`:** the rules: guns, damage, map, drops and more. Those of the host are used by everyone.
+
+To use another folder, like for a second window on the same computer, start the game with `--folder=` followed by its path.
 
 ## Build from the sources
 

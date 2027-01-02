@@ -35,6 +35,7 @@ import config.PlayerConfig;
 import config.PlayerConfig.WindowMode;
 
 import tools.Log;
+import tools.GameFolder;
 
 public class Main extends JFrame {
 	public static final String TITLE = "Top Down Shooter";
@@ -63,7 +64,9 @@ public class Main extends JFrame {
 // ======================================================================================================================================================
 
 	public static void main(String[] args){
+		GameFolder.readArguments(args);
 		Log.start();
+		GameFolder.copyOldConfig();
 		new Main();
 	}
 

@@ -1,14 +1,14 @@
 package config;
 
-import java.nio.file.Path;
-
 import java.util.Map;
 import java.util.Arrays;
 import java.util.EnumMap;
 
+import tools.GameFolder;
+
 // Rules of a match. The host's ones are used by everyone.
 public class MatchConfig extends Config {
-	public static final Path FILE = Path.of("config", "match.properties");
+	private static final String FILE_NAME = "match.properties";
 
 // ======================================================================================================================================================
 
@@ -280,7 +280,7 @@ public class MatchConfig extends Config {
 
 	public static MatchConfig load() {
 		MatchConfig result = new MatchConfig();
-		result.load(MatchConfig.FILE);
+		result.load(GameFolder.getConfig().resolve(MatchConfig.FILE_NAME));
 		return result;
 	}
 

@@ -33,7 +33,6 @@ public class Log {
 		}
 	}
 
-	private static final Path FOLDER = Path.of("logs");
 	private static final int MAX_FILE_BYTES = 5 * 1000 * 1000;
 	private static final int MAX_FILES = 5;
 
@@ -56,10 +55,11 @@ public class Log {
 		Log.setLevel(LogLevel.INFO);
 		Log.addHandler(new ConsoleHandler());
 		try {
-			Files.createDirectories(Log.FOLDER);
-			// %u: another number if a second game is already using the file, %g: 0 for the newest
-			Log.addHandler(new FileHandler(Log.FOLDER + "/game-%u.%g.log", Log.MAX_FILE_BYTES, Log.MAX_FILES, false));
-		} catch(IOException e) {
+			Path folder = GameFolder.getLogs();
+			Files.createDirectories(folder);
+			// %u: another number if a second game is already using the file, %g: 0 for the newest. A % in the folder is written twice.
+			Log.addHandler(new FileHandler(folder.toString().replace("%", "%%") + "/game-%u.%g.log", Log.MAX_FILE_BYTES, Log.MAX_FILES, false));
+		} catch(IOException | RuntimeException e) {
 			Log.get(Log.class).log(Level.WARNING, "No log file, only the console is used", e);
 		}
 		Thread.setDefaultUncaughtExceptionHandler((thread, e) -> Log.get(Log.class).log(Level.SEVERE, "Unexpected error", e));

@@ -1,15 +1,14 @@
 package config;
 
-import java.nio.file.Path;
-
 import java.util.Map;
 import java.util.EnumMap;
 
+import tools.GameFolder;
 import tools.Log.LogLevel;
 
 // Preferences of the player on this computer. They never change the rules of a match.
 public class PlayerConfig extends Config {
-	public static final Path FILE = Path.of("config", "player.properties");
+	private static final String FILE_NAME = "player.properties";
 
 	public static final int MAX_NAME_LENGTH = 16;
 	public static final String DEFAULT_COLOR = "#37C2FF";
@@ -94,7 +93,7 @@ public class PlayerConfig extends Config {
 
 	public static PlayerConfig load() {
 		PlayerConfig result = new PlayerConfig();
-		result.load(PlayerConfig.FILE);
+		result.load(GameFolder.getConfig().resolve(PlayerConfig.FILE_NAME));
 		return result;
 	}
 }
