@@ -16,7 +16,7 @@ public class FovRenderer {
 		g.fill(FovRenderer.getOutside(g, view));
 	}
 
-	// The whole screen, with a hole
+	// The whole screen, with a hole. It can be set as the clip: adding it to the current one is much slower
 	public static Path2D getOutside(Graphics2D g, FieldOfView view) {
 		Rectangle clip = g.getClipBounds();
 		Path2D result = new Path2D.Double(Path2D.WIND_EVEN_ODD);

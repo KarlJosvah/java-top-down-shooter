@@ -56,6 +56,8 @@ public class PlayerConfig extends Config {
 	public final Setting<Double> lastDeathDistance = this.addDouble("display.last-death-distance", 80, 0, 2000, "The cross disappears when you come back this close to it, in pixels");
 	public final Setting<Double> memoryDuration = this.addDouble("display.memory-duration", 1.5, 0, 60, "Seconds that what you have just seen stays visible in the dark, 0 for never. Never longer than the host allows.");
 	public final Setting<Double> memoryOpacity = this.addDouble("display.memory-opacity", 50, 0, 100, "Opacity of what you have just seen, in percent");
+	public final Setting<String> noiseAreaColor = this.addColor("display.noise-area-color", "#FF2D2D", "Color of the areas that show what you hear in the dark");
+	public final Setting<Double> noiseAreaOpacity = this.addDouble("display.noise-area-opacity", 35, 0, 100, "Opacity of these areas when they appear, in percent, 0 for none");
 	public final Setting<Double> aimLineOpacity = this.addDouble("display.aim-line-opacity", 78, 0, 100, "Opacity of the white aim line where it starts, in percent, 0 for no line. The red lines do not change.");
 	public final Setting<Double> effectTimerOpacity = this.addDouble("display.effect-timer-opacity", 50, 0, 100, "Opacity of the grey pie that shows the time left of a bonus or a malus, in percent");
 	public final Setting<Double> hitFlashStrength = this.addDouble("display.hit-flash-strength", 35, 0, 100, "Opacity of the red flash when you are hit, in percent, 0 for no flash");

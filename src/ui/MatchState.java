@@ -7,6 +7,7 @@ import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
+import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.AffineTransform;
 
@@ -36,6 +37,7 @@ import game.GroundAccessory;
 import game.GunSlotsState;
 import game.LifeState;
 import game.MatchView;
+import game.Noise;
 import game.FieldOfView;
 import game.DamageNumber;
 import game.PlayerInput;
@@ -179,6 +181,7 @@ public class MatchState extends GameState {
 	private double lastDeathLeft = 0;
 	private boolean isDead = false;
 	private final Memory memory = new Memory();
+	private final NoiseAreas noiseAreas;
 	// Null on a map without equipment
 	private Point2D equipmentCenter = null;
 
@@ -211,6 +214,7 @@ public class MatchState extends GameState {
 	MatchState(Session session) {
 		this.session = session;
 		this.match = session.getClient().getMatch();
+		this.noiseAreas = new NoiseAreas(this.match.getConfig().noiseAreaDuration.get(), this.match.getConfig().noiseAreaRadius.get());
 	}
 
 // ======================================================================================================================================================
@@ -316,6 +320,7 @@ public class MatchState extends GameState {
 			this.playFlash(this.match.getPlayer().getFlashTicks());
 			this.updateZoom(this.match.getPlayer());
 			this.updateMemory(elapsedSecond, this.match.getPlayer());
+			this.tickNoises(elapsedSecond, this.match.getPlayer());
 			this.updateSelectedName(elapsedSecond, this.match.getPlayer());
 			this.updateLastDeath(elapsedSecond, this.match.getPlayer());
 		}
@@ -349,6 +354,21 @@ public class MatchState extends GameState {
 		this.lastZoomSlot = slot;
 		this.lastZoomGun = gun;
 		this.lastMaximumZoom = maximum;
+	}
+
+	// Before updateSelectedName too
+	private void tickNoises(double elapsedSecond, Player player) {
+		this.noiseAreas.tick(elapsedSecond);
+		// Slow to calculate, and most of the time there is no noise
+		Path2D view = null;
+		Noise noise = null;
+		while((noise = this.match.pollNoise()) != null) {
+			view = view == null ? this.createView(player, 1).getShape() : view;
+			this.noiseAreas.add(noise, view);
+		}
+		if(player.getLife().isDead() || player.getLife().spawnNumber != this.lastSpawnNumber || !this.match.getConfig().hideOutsideFov.get()) {
+			this.noiseAreas.clear();
+		}
 	}
 
 	// Before updateSelectedName, which knows the last life
@@ -721,6 +741,7 @@ public class MatchState extends GameState {
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), null);
 		FieldOfView view = this.createView(player, tickProgress);
 		FovRenderer.render(worldG, view, config.darkness.get());
+		this.renderNoiseAreas(worldG, view);
 		this.renderMemory(worldG, view);
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), view);
 		this.renderSeen(worldG, view, tickProgress);
@@ -873,11 +894,21 @@ public class MatchState extends GameState {
 		AimRenderer.renderRedLine(worldG, player, angle, freeLength, tickProgress);
 	}
 
+	private void renderNoiseAreas(Graphics2D worldG, FieldOfView view) {
+		if(!this.noiseAreas.isEmpty()) {
+			PlayerConfig config = this.stateHandler.getPlayerConfig();
+			Graphics2D g = (Graphics2D) worldG.create();
+			g.setClip(FovRenderer.getOutside(worldG, view));
+			this.noiseAreas.render(g, Function.getColorFromHex(config.noiseAreaColor.get()), config.noiseAreaOpacity.get() / 100);
+			g.dispose();
+		}
+	}
+
 	private void renderMemory(Graphics2D worldG, FieldOfView view) {
 		if(!this.memory.isEmpty()) {
 			Graphics2D g = (Graphics2D) worldG.create();
 			// What is seen now is drawn by renderSeen
-			g.clip(FovRenderer.getOutside(worldG, view));
+			g.setClip(FovRenderer.getOutside(worldG, view));
 			this.memory.render(g, this.stateHandler.getPlayerConfig().memoryOpacity.get() / 100);
 			g.dispose();
 		}

@@ -105,6 +105,8 @@ The host decides who hears what. A dead player hears nothing. A player in front 
 **Sound:** weaker with the distance, and on the left or right side according to its direction. Walls do not stop it, but make it weaker. Hits, kills, pickups, menus and the player's own actions also have a sound, only for this player.
 
 **Trace:** a noise that is heard but not seen leaves a translucent **red area** in the dark, which fades out in 1 second.
+- It has the same color everywhere, with a soft border: its center is not a better guess than the rest.
+- Only the part in the dark is drawn, under the memory. A dead player has none.
 - It tells roughly where it was: its center is moved at random, more with the distance (up to 150 pixels). It always contains the real place.
 - Its size is always the same (160 pixels of radius): a size that changes would tell the distance.
 - While a hidden player stays around the same place, the error of their noises stays the same. With a new one for each shot, the average of a few shots would give the real place. It changes when they move by more than the radius of the area, or after they were seen.
@@ -687,7 +689,7 @@ A kill message shows who, whom, and with what:
 | `controls` | Keyboard (`AUTO`), active skill, quick use, command line |
 | `controller` (waiting, see 9.5) | On, button of each action, speed of the reticle, dead zones, pressure of the triggers |
 | `command` | Number of lines kept (50), time that an answer stays (4 s) |
-| `display` | Duration of the memory (1.5 s) and its opacity (50 %), strength of the effects on the screen, smooth minimap (on), zoom by itself (on), time of the name of the selected item (1.5 s), time of the last death on the minimap (60 s) and distance that hides it (80 pixels), animated smoke (on), colors and visuals in the kill messages (on) |
+| `display` | Duration of the memory (1.5 s) and its opacity (50 %), color and opacity (35 %) of the areas of the noises, strength of the effects on the screen, smooth minimap (on), zoom by itself (on), time of the name of the selected item (1.5 s), time of the last death on the minimap (60 s) and distance that hides it (80 pixels), animated smoke (on), colors and visuals in the kill messages (on) |
 | `sound` | Volume of all sounds, guns, blasts and interface |
 | `skills` | The chosen active skill and passive skills |
 

@@ -64,7 +64,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [x] Small circle of view around the player, on the screen and for what the host sends
 - [x] Memory of what has just been seen
 - [x] Noises decided by the host, with a place that is already wrong when it is sent
-- [ ] Red areas in the dark
+- [x] Red areas in the dark
 - [ ] One class that gives every sound by its name, the only one that knows how they are made
 - [ ] Sounds made by the code, distance and side, volumes
 - [ ] Red line up to the first obstacle, fainter beyond the range
