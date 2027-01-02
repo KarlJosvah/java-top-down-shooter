@@ -71,7 +71,8 @@ public class TrainingClient implements MatchClient {
 	private void tellEvents() {
 		MatchEvent event = null;
 		while((event = this.match.pollEvent()) != null) {
-			this.events.add(new PlayerEvent(event.type == MatchEvent.Type.KILLED ? PlayerEvent.Type.KILLED : PlayerEvent.Type.RESPAWNED, this.player, null));
+			boolean isKill = event.type == MatchEvent.Type.KILLED;
+			this.events.add(isKill ? new PlayerEvent(this.player, null, event.weapon, true) : new PlayerEvent(PlayerEvent.Type.RESPAWNED, this.player));
 		}
 		Explosion explosion = null;
 		while((explosion = this.match.pollExplosion()) != null) {

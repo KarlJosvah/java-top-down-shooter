@@ -19,6 +19,7 @@ import org.junit.Test;
 import game.Hit;
 import game.Shot;
 import game.Score;
+import game.Weapon;
 import game.Match;
 import game.GunState;
 import game.GroundGun;
@@ -182,8 +183,13 @@ public class ProtocolTest {
 
 		Score score = ((ScoreList) Protocol.decode(Protocol.encode(new ScoreList(Map.of(3, new Score(4, 5, 600)))))).getScores().get(3);
 		assertEquals("4 5 600", score.kills + " " + score.deaths + " " + score.damage);
-		PlayerKilled kill = (PlayerKilled) Protocol.decode(Protocol.encode(new PlayerKilled(1, 2)));
-		assertEquals("1 2", kill.getId() + " " + kill.getKillerId());
+		PlayerKilled kill = (PlayerKilled) Protocol.decode(Protocol.encode(new PlayerKilled(1, 2, Weapon.get(GunType.SMG))));
+		assertEquals("1 2 SMG", kill.getId() + " " + kill.getKillerId() + " " + kill.getWeapon().getTitle());
+		for(int i = 0; Weapon.get(i) != null; i++) {
+			assertEquals(i, Weapon.get(i).getNumber());
+			assertEquals(Weapon.get(i), ((PlayerKilled) Protocol.decode(Protocol.encode(new PlayerKilled(1, 2, Weapon.get(i))))).getWeapon());
+		}
+		assertEquals(null, ((PlayerKilled) Protocol.decode(Protocol.encode(new PlayerKilled(1, 2, null)))).getWeapon());
 		assertEquals(3, ((PlayerRespawned) Protocol.decode(Protocol.encode(new PlayerRespawned(3)))).getId());
 
 		MatchConfig config = new MatchConfig();
@@ -286,7 +292,7 @@ public class ProtocolTest {
 
 	@Test
 	public void cutOrTooLongMessagesAreRefused() {
-		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2), new PlayerRespawned(1), new DestructibleChange(new DestructibleState(1, 2, 3)), new MatchEnd(MatchEnd.Reason.HOST_QUIT), new GroundItemList(List.of(new GroundGun(1, GunType.SMG, 2, 3), new GroundAmmo(2, List.of(GunType.SMG), 2, 3), new GroundPickup(3, PickupType.HEAL, 2, 3), new GroundAccessory(4, AccessoryType.STABILITY, 2, 3), new GroundEffect(5, EffectType.SPEED, false, 2, 3))), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
+		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2, Weapon.get(GunType.SMG)), new PlayerRespawned(1), new DestructibleChange(new DestructibleState(1, 2, 3)), new MatchEnd(MatchEnd.Reason.HOST_QUIT), new GroundItemList(List.of(new GroundGun(1, GunType.SMG, 2, 3), new GroundAmmo(2, List.of(GunType.SMG), 2, 3), new GroundPickup(3, PickupType.HEAL, 2, 3), new GroundAccessory(4, AccessoryType.STABILITY, 2, 3), new GroundEffect(5, EffectType.SPEED, false, 2, 3))), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
 			byte[] bytes = Protocol.encode(message);
 			for(int length = 0; length < bytes.length; length++) {
 				ProtocolTest.checkRefused(Arrays.copyOf(bytes, length));

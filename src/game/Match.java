@@ -34,10 +34,12 @@ public class Match {
 	private static class Attack {
 		private final int attackerId;
 		private final int tick;
+		private final Weapon weapon;
 
-		private Attack(int attackerId, int tick) {
+		private Attack(int attackerId, int tick, Weapon weapon) {
 			this.attackerId = attackerId;
 			this.tick = tick;
+			this.weapon = weapon;
 		}
 	}
 
@@ -161,7 +163,7 @@ public class Match {
 		player.giveUp();
 		if(attack != null && (this.tick - attack.tick) * Match.TICK_SECOND < this.config.deathRecentHitWindow.get()) {
 			this.addScore(attack.attackerId, 1, 0, 0);
-			this.addDeath(id, attack.attackerId);
+			this.addDeath(id, attack.attackerId, attack.weapon);
 		} else {
 			this.groundItems.addLoot(player);
 		}
@@ -192,7 +194,7 @@ public class Match {
 			if(player.tickLife(Match.TICK_SECOND)) {
 				Point2D place = this.findSpawn(new Point2D.Double(player.getX(), player.getY()));
 				player.respawn(place.getX(), place.getY());
-				this.events.add(new MatchEvent(MatchEvent.Type.RESPAWNED, entry.getKey(), 0));
+				this.events.add(new MatchEvent(MatchEvent.Type.RESPAWNED, entry.getKey(), 0, null));
 			}
 		}
 		this.targets.getAll().forEach(this::tickTargetEffects);
@@ -223,11 +225,11 @@ public class Match {
 		int takenDamage = oldTotal - player.getLife().getTotal();
 		if(poisonerId != id) {
 			this.addScore(poisonerId, isKilled ? 1 : 0, 0, takenDamage);
-			this.rememberAttack(id, poisonerId, takenDamage);
+			this.rememberAttack(id, poisonerId, takenDamage, Weapon.POISON);
 		}
 		this.damageNumbers.addPoison(id, player, isPoisoned && poisonerId != id ? poisonerId : 0, this.tick, takenDamage, wasHighlighted);
 		if(isKilled) {
-			this.addDeath(id, poisonerId);
+			this.addDeath(id, poisonerId, Weapon.POISON);
 		}
 	}
 
@@ -275,7 +277,7 @@ public class Match {
 			this.damageDestructible(obstacle.tileX, obstacle.tileY, bullet.getDamage());
 		} else if(hitDistance < Double.POSITIVE_INFINITY) {
 			this.stop(bullet, hitDistance);
-			this.hit(targetId, shot.shooterId, shot.inputNumber, bullet.getDamage(), Match.getKnockback(bullet.getGun(), hitDistance), bullet.getAngle());
+			this.hit(targetId, shot.shooterId, shot.inputNumber, bullet.getDamage(), Match.getKnockback(bullet.getGun(), hitDistance), bullet.getAngle(), Weapon.get(shot.gun));
 		}
 	}
 
@@ -302,7 +304,7 @@ public class Match {
 			double knockback = settings.knockback.get() * strength;
 			boolean isAllowed = entry.getKey() != projectile.getThrowerId() || this.config.selfDamage.get();
 			if(isAllowed && (damage > 0 || knockback > 0)) {
-				this.hit(entry.getKey(), projectile.getThrowerId(), projectile.getState().inputNumber, damage, knockback, Math.atan2(target.getY() - projectile.getY(), target.getX() - projectile.getX()));
+				this.hit(entry.getKey(), projectile.getThrowerId(), projectile.getState().inputNumber, damage, knockback, Math.atan2(target.getY() - projectile.getY(), target.getX() - projectile.getX()), Weapon.get(settings.type));
 			}
 		}
 		for(Target target: this.targets.getAll()) {
@@ -350,8 +352,8 @@ public class Match {
 		this.lastHits.add(new Hit(bullet.getShot().shooterId, bullet.getShot().inputNumber, bullet.getPellet(), this.tick, distance));
 	}
 
-	// The shooter may have left the match, or be the target itself. inputNumber: of the shot or the throw
-	void hit(int targetId, int shooterId, int inputNumber, int damage, double knockback, double angle) {
+	// The shooter may have left the match, or be the target itself. inputNumber: of the shot or the throw, weapon: or null
+	void hit(int targetId, int shooterId, int inputNumber, int damage, double knockback, double angle, Weapon weapon) {
 		if(this.targets.get(targetId) != null) {
 			this.hitTarget(this.targets.get(targetId), shooterId, inputNumber, damage);
 			return;
@@ -363,20 +365,20 @@ public class Match {
 		int takenDamage = oldTotal - target.getLife().getTotal();
 		if(shooterId != targetId) {
 			this.addScore(shooterId, isKilled ? 1 : 0, 0, takenDamage);
-			this.rememberAttack(targetId, shooterId, takenDamage);
+			this.rememberAttack(targetId, shooterId, takenDamage, weapon);
 		}
 		// Not for a flashbang
 		if(damage > 0) {
 			this.damageNumbers.add(shooterId, inputNumber, targetId, target, this.tick, takenDamage, wasHighlighted);
 		}
 		if(isKilled) {
-			this.addDeath(targetId, shooterId);
+			this.addDeath(targetId, shooterId, weapon);
 		}
 	}
 
-	private void rememberAttack(int id, int attackerId, int takenDamage) {
+	private void rememberAttack(int id, int attackerId, int takenDamage, Weapon weapon) {
 		if(takenDamage > 0) {
-			this.lastAttacks.put(id, new Attack(attackerId, this.tick));
+			this.lastAttacks.put(id, new Attack(attackerId, this.tick, weapon));
 		}
 	}
 
@@ -386,11 +388,11 @@ public class Match {
 		this.damageNumbers.add(shooterId, inputNumber, target.getId(), target, this.tick, takenDamage, false);
 	}
 
-	// killerId: the same one if nobody else killed it
-	private void addDeath(int id, int killerId) {
+	// killerId: the same one if nobody else killed it, weapon: of the damage, even if the killer holds something else now
+	private void addDeath(int id, int killerId, Weapon weapon) {
 		this.lastAttacks.remove(id);
 		this.addScore(id, 0, 1, 0);
-		this.events.add(new MatchEvent(MatchEvent.Type.KILLED, id, killerId));
+		this.events.add(new MatchEvent(MatchEvent.Type.KILLED, id, killerId, this.config.tellWeapons.get() ? weapon : null));
 		this.groundItems.addLoot(this.players.get(id));
 	}
 

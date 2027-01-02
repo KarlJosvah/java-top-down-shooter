@@ -57,7 +57,7 @@ public class PickupsTest {
 
 	@Test
 	public void healGivesHpUpToTheMaximum() {
-		this.match.hit(1, 2, 1, 80, 0, 0);
+		this.match.hit(1, 2, 1, 80, 0, 0, null);
 		this.check(1, 140, 0);
 		this.add(PickupType.HEAL, 640);
 		this.tick(1);
@@ -84,12 +84,12 @@ public class PickupsTest {
 
 	@Test
 	public void unbreakableShieldTakesEverythingThenTheOldOneIsBack() {
-		this.match.hit(1, 2, 1, 8, 0, 0);
+		this.match.hit(1, 2, 1, 8, 0, 0, null);
 		this.add(PickupType.UNBREAKABLE_SHIELD, 600);
 		this.tick(1);
 		assertTrue(this.match.getPlayer(1).getLife().isUnbreakable());
 		int hitNumber = this.match.getPlayer(1).getLife().hitNumber;
-		this.match.hit(1, 2, 1, 100000, 30, 0);
+		this.match.hit(1, 2, 1, 100000, 30, 0, null);
 		this.check(1, 200, 12);
 		// The hit is still felt, but it does not count as damage
 		assertEquals(hitNumber + 1, this.match.getPlayer(1).getLife().hitNumber);
@@ -102,7 +102,7 @@ public class PickupsTest {
 		assertTrue(this.match.getPlayer(1).getLife().isUnbreakable());
 		this.tick(1);
 		assertFalse(this.match.getPlayer(1).getLife().isUnbreakable());
-		this.match.hit(1, 2, 1, 20, 0, 0);
+		this.match.hit(1, 2, 1, 20, 0, 0, null);
 		this.check(1, 192, 0);
 	}
 
@@ -128,13 +128,13 @@ public class PickupsTest {
 	@Test
 	public void closestPlayerWhoNeedsItGetsIt() {
 		this.place(2, 660);
-		this.match.hit(2, 1, 1, 100, 0, 0);
+		this.match.hit(2, 1, 1, 100, 0, 0, null);
 		// The player 1 is closer, but has all its HP
 		this.add(PickupType.HEAL, 625);
 		this.tick(1);
 		this.check(1, 200, 20);
 		this.check(2, 160, 0);
-		this.match.hit(1, 2, 1, 100, 0, 0);
+		this.match.hit(1, 2, 1, 100, 0, 0, null);
 		this.add(PickupType.HEAL, 625);
 		this.tick(1);
 		this.check(1, 160, 0);
@@ -143,7 +143,7 @@ public class PickupsTest {
 
 	@Test
 	public void deadOrFarPlayersGetNothing() {
-		this.match.hit(1, 2, 1, 100000, 0, 0);
+		this.match.hit(1, 2, 1, 100000, 0, 0, null);
 		for(PickupType type: PickupType.values()) {
 			this.add(type, 600);
 			this.add(type, 859);

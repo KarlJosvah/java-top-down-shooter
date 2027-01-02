@@ -53,7 +53,7 @@ public class TargetsTest {
 	}
 
 	private void hit(Target target, int damage) {
-		this.match.hit(target.getId(), TargetsTest.ID, ++this.inputNumber, damage, 50, 0);
+		this.match.hit(target.getId(), TargetsTest.ID, ++this.inputNumber, damage, 50, 0, null);
 	}
 
 	private void explode(ThrowableType type, double x, double y) {

@@ -39,7 +39,7 @@ public class DeathDropsTest {
 	}
 
 	private void kill(int id) {
-		this.match.hit(id, 3 - id, 1, 100000, 0, 0);
+		this.match.hit(id, 3 - id, 1, 100000, 0, 0, null);
 	}
 
 	private List<GroundItem> getItems() {
@@ -124,7 +124,7 @@ public class DeathDropsTest {
 
 	@Test
 	public void ownDeathDropsToo() {
-		this.match.hit(1, 1, 1, 100000, 0, 0);
+		this.match.hit(1, 1, 1, 100000, 0, 0, null);
 		assertEquals("PISTOL [PISTOL]", this.getGround());
 	}
 

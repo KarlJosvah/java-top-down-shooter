@@ -89,7 +89,7 @@ public class MalusesTest {
 		assertEquals(charges, this.get(1).getDodgeCharges());
 		assertEquals(11, this.get(1).getGunState().magazine);
 		// A hit still pushes it
-		this.match.hit(1, 2, 1, 1, 30, 0);
+		this.match.hit(1, 2, 1, 1, 30, 0, null);
 		this.play(false, false);
 		assertTrue(this.get(1).getX() > x);
 		this.tick(200);
@@ -121,7 +121,7 @@ public class MalusesTest {
 
 	@Test
 	public void poisonKillsWithoutAKiller() {
-		this.match.hit(1, 2, 1, 210, 0, 0);
+		this.match.hit(1, 2, 1, 210, 0, 0, null);
 		while(this.match.pollEvent() != null) {
 			// Nothing to check yet
 		}
@@ -166,7 +166,7 @@ public class MalusesTest {
 		// Also for a blind one, but not for a dead one
 		this.give(1, EffectType.BLINDNESS);
 		assertTrue(this.isSent(1, 2));
-		this.match.hit(1, 2, 1, 1000, 0, 0);
+		this.match.hit(1, 2, 1, 1000, 0, 0, null);
 		assertFalse(this.isSent(1, 2));
 		this.tick(1100);
 		this.place(1, 900);

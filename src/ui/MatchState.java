@@ -385,7 +385,7 @@ public class MatchState extends GameState {
 		this.notifications.tick(elapsedSecond);
 		PlayerEvent event = null;
 		while((event = this.session.getClient().pollEvent()) != null) {
-			String text = MatchState.getText(event);
+			TextLine text = EventTexts.create(event, this.match.getConfig(), this.stateHandler.getPlayerConfig().killVisuals.get());
 			this.notifications.add(text);
 			this.log.add(this.match.getElapsedSecond(), text);
 		}
@@ -482,19 +482,6 @@ public class MatchState extends GameState {
 		return result;
 	}
 
-	private static String getText(PlayerEvent event) {
-		String name = event.getPlayer().getName();
-		switch(event.getType()) {
-			case JOINED:
-				return name + " joined";
-			case LEFT:
-				return name + " left";
-			case RESPAWNED:
-				return name + " respawned";
-			default:
-				return event.getKiller() == null ? name + " died" : event.getKiller().getName() + " killed " + name;
-		}
-	}
 
 	private void updateAimAngle() {
 		Player player = this.match.getPlayer();

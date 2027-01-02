@@ -71,7 +71,7 @@ public class MenuRespawnTest {
 
 	@Test
 	public void recentHitGivesTheKill() {
-		this.match.hit(1, 2, 1, 30, 0, 0);
+		this.match.hit(1, 2, 1, 30, 0, 0, null);
 		this.wait(499);
 		this.giveUp(1);
 		this.check(1, "0 1 0");
@@ -82,7 +82,7 @@ public class MenuRespawnTest {
 
 	@Test
 	public void oldHitDoesNotCount() {
-		this.match.hit(1, 2, 1, 30, 0, 0);
+		this.match.hit(1, 2, 1, 30, 0, 0, null);
 		this.wait(500);
 		this.giveUp(1);
 		this.check(1, "0 0 0");
@@ -93,10 +93,10 @@ public class MenuRespawnTest {
 	@Test
 	public void lastAttackerGetsTheKill() {
 		this.match.addPlayer(3);
-		this.match.hit(1, 2, 1, 30, 0, 0);
-		this.match.hit(1, 3, 1, 10, 0, 0);
+		this.match.hit(1, 2, 1, 30, 0, 0, null);
+		this.match.hit(1, 3, 1, 10, 0, 0, null);
 		// Hurting itself changes nothing
-		this.match.hit(1, 1, 1, 10, 0, 0);
+		this.match.hit(1, 1, 1, 10, 0, 0, null);
 		this.giveUp(1);
 		this.check(2, "0 0 30");
 		this.check(3, "1 0 10");
@@ -106,7 +106,7 @@ public class MenuRespawnTest {
 	@Test
 	public void hitOfTheLastLifeDoesNotCount() {
 		this.config.save(this.config.respawnDelay, 1.0);
-		this.match.hit(1, 2, 1, 1000, 0, 0);
+		this.match.hit(1, 2, 1, 1000, 0, 0, null);
 		this.wait(101);
 		assertFalse(this.match.getPlayer(1).getLife().isDead());
 		this.giveUp(1);
@@ -125,7 +125,7 @@ public class MenuRespawnTest {
 
 	@Test
 	public void attackerWhoLeftStillMakesItADeath() {
-		this.match.hit(1, 2, 1, 30, 0, 0);
+		this.match.hit(1, 2, 1, 30, 0, 0, null);
 		this.match.removePlayer(2);
 		this.giveUp(1);
 		this.check(1, "0 1 0");
@@ -135,7 +135,7 @@ public class MenuRespawnTest {
 	@Test
 	public void windowOfZeroNeverCounts() {
 		this.config.save(this.config.deathRecentHitWindow, 0.0);
-		this.match.hit(1, 2, 1, 30, 0, 0);
+		this.match.hit(1, 2, 1, 30, 0, 0, null);
 		this.giveUp(1);
 		this.check(1, "0 0 0");
 	}

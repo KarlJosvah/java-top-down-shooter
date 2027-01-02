@@ -116,7 +116,7 @@ public class MatchRulesTest {
 		assertEquals(100, this.get(1).getLife().hp);
 		// A full time again after a loss
 		this.wait(150);
-		this.match.hit(1, 2, 1, 10, 0, 0);
+		this.match.hit(1, 2, 1, 10, 0, 0, null);
 		this.wait(199);
 		assertEquals(40, this.get(1).getLife().shield);
 		this.wait(1);
@@ -127,7 +127,7 @@ public class MatchRulesTest {
 	public void deadPlayerHasNoShieldBack() {
 		this.config.save(this.config.shieldRegeneration, true);
 		this.config.save(this.config.shieldRegenerationInterval, 0.5);
-		this.match.hit(1, 2, 1, 1000, 0, 0);
+		this.match.hit(1, 2, 1, 1000, 0, 0, null);
 		this.wait(200);
 		assertTrue(this.get(1).getLife().isDead());
 		assertEquals(0, this.get(1).getLife().shield);
@@ -344,7 +344,7 @@ public class MatchRulesTest {
 		this.poison(10, 0);
 		assertEquals(1, this.get(1).getLife().hp);
 		assertEquals(null, this.match.pollEvent());
-		this.match.hit(1, 2, 1, 1, 0, 0);
+		this.match.hit(1, 2, 1, 1, 0, 0, null);
 		assertTrue(this.get(1).getLife().isDead());
 	}
 
@@ -368,7 +368,7 @@ public class MatchRulesTest {
 		this.config.save(this.config.deathEffectCount, 0);
 		this.match.getGroundItems().addStoredEffect(EffectType.SPEED, 400, 600, null);
 		this.wait(1);
-		this.match.hit(1, 2, 1, 1000, 0, 0);
+		this.match.hit(1, 2, 1, 1000, 0, 0, null);
 		assertTrue(this.match.getGroundItems().getAll().stream().noneMatch(item -> item instanceof GroundEffect));
 	}
 }

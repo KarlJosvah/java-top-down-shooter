@@ -37,7 +37,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [ ] Zoom that goes to its maximum by itself
 - [ ] Name of the selected item on the screen
 - [ ] Last death on the minimap
-- [ ] Kill messages with the colors of the players and what was used: guns, throwables, poison
+- [x] Kill messages with the colors of the players and what was used: guns, throwables, poison
 - [ ] Training ground: arrow towards the equipment area, lifetime of the dropped items for each kind
 - [ ] Release note: how to save the settings of 1.0.0 by hand before the update
 

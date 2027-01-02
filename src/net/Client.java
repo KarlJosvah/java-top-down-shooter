@@ -126,22 +126,20 @@ public class Client implements MatchClient {
 	private void handleJoined(Message message) {
 		if(message instanceof PlayerInfo) {
 			this.players.put(((PlayerInfo) message).getId(), (PlayerInfo) message);
-			this.addEvent(PlayerEvent.Type.JOINED, (PlayerInfo) message, null);
+			this.addEvent(PlayerEvent.Type.JOINED, (PlayerInfo) message);
 		} else if(message instanceof PlayerLeft) {
 			PlayerInfo player = this.players.remove(((PlayerLeft) message).getId());
 			if(player != null) {
-				this.addEvent(PlayerEvent.Type.LEFT, player, null);
+				this.addEvent(PlayerEvent.Type.LEFT, player);
 			}
 		} else if(message instanceof PingList) {
 			this.pings = ((PingList) message).getPings();
 		} else if(message instanceof ScoreList) {
 			this.scores = ((ScoreList) message).getScores();
 		} else if(message instanceof PlayerKilled) {
-			PlayerKilled kill = (PlayerKilled) message;
-			PlayerInfo killer = kill.getKillerId() == kill.getId() ? null : this.players.get(kill.getKillerId());
-			this.addEvent(PlayerEvent.Type.KILLED, this.players.get(kill.getId()), killer);
+			this.addKill((PlayerKilled) message);
 		} else if(message instanceof PlayerRespawned) {
-			this.addEvent(PlayerEvent.Type.RESPAWNED, this.players.get(((PlayerRespawned) message).getId()), null);
+			this.addEvent(PlayerEvent.Type.RESPAWNED, this.players.get(((PlayerRespawned) message).getId()));
 		} else if(message instanceof DestructibleChange && this.match != null && this.match.setDestructible(((DestructibleChange) message).getState())) {
 			// Nothing more to do
 			return;
@@ -170,9 +168,17 @@ public class Client implements MatchClient {
 	}
 
 	// Only during the match: those who are already here are told before it
-	private void addEvent(PlayerEvent.Type type, PlayerInfo player, PlayerInfo killer) {
+	private void addEvent(PlayerEvent.Type type, PlayerInfo player) {
 		if(this.match != null && player != null) {
-			this.events.add(new PlayerEvent(type, player, killer));
+			this.events.add(new PlayerEvent(type, player));
+		}
+	}
+
+	private void addKill(PlayerKilled kill) {
+		PlayerInfo player = this.players.get(kill.getId());
+		boolean isOwnKill = kill.getKillerId() == kill.getId();
+		if(this.match != null && player != null) {
+			this.events.add(new PlayerEvent(player, isOwnKill ? null : this.players.get(kill.getKillerId()), kill.getWeapon(), isOwnKill));
 		}
 	}
 

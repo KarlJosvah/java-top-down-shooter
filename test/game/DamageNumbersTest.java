@@ -67,7 +67,7 @@ public class DamageNumbersTest {
 	}
 
 	private void hit(int targetId, int attackerId, int damage) {
-		this.match.hit(targetId, attackerId, ++this.inputNumber, damage, 0, 0);
+		this.match.hit(targetId, attackerId, ++this.inputNumber, damage, 0, 0, null);
 	}
 
 // ======================================================================================================================================================

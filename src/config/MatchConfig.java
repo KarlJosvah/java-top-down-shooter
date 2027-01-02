@@ -14,6 +14,7 @@ public class MatchConfig extends Config {
 
 	public final Setting<Integer> playerLimit = this.addInt("match.player-limit", 10, 2, 10, "Maximum number of players");
 	public final Setting<String> durationChoices = this.addText("match.duration-choices", "5, 10, 15, 20, 30", text -> MatchConfig.areDurations(text), "Durations that the host can choose, in minutes (1 to 600)");
+	public final Setting<Boolean> tellWeapons = this.addBoolean("match.kill-messages-tell-weapons", true, "The messages about kills tell what was used");
 	public final Setting<Double> respawnDelay = this.addDouble("match.respawn-delay", 5, 0, 60, "Seconds before a dead player respawns");
 	public final Setting<Double> spawnImmunity = this.addDouble("match.spawn-immunity", 2, 0, 60, "Seconds without taking damage after a spawn");
 	public final Setting<Double> spawnDeathWeight = this.addDouble("match.spawn-death-weight", 1, 0, 1, "A respawn is far from the other players and from the death: 1 if both count the same, 0 to ignore the death");

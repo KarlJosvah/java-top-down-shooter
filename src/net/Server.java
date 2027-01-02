@@ -326,7 +326,7 @@ public class Server {
 		MatchEvent event = null;
 		while((event = this.match.pollEvent()) != null) {
 			if(event.type == MatchEvent.Type.KILLED) {
-				this.sendToAll(new PlayerKilled(event.playerId, event.killerId));
+				this.sendToAll(new PlayerKilled(event.playerId, event.killerId, event.weapon));
 				this.scoreSecond = Server.SCORE_INTERVAL_SECOND;
 			} else {
 				this.sendToAll(new PlayerRespawned(event.playerId));

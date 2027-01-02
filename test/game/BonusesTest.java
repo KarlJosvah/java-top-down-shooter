@@ -121,7 +121,7 @@ public class BonusesTest {
 		this.give(EffectType.HEALTH_BOOST);
 		assertEquals(250, this.getHp(1));
 		assertEquals(250, this.get(1).getMaximumHp());
-		this.match.hit(1, 2, 1, 30, 0, 0);
+		this.match.hit(1, 2, 1, 30, 0, 0, null);
 		// Another one only starts the time again
 		this.give(EffectType.HEALTH_BOOST);
 		assertEquals(220, this.getHp(1));
@@ -134,14 +134,14 @@ public class BonusesTest {
 
 		// Below the normal maximum, nothing is lost
 		this.give(EffectType.HEALTH_BOOST);
-		this.match.hit(1, 2, 1, 100, 0, 0);
+		this.match.hit(1, 2, 1, 100, 0, 0, null);
 		this.tick(1500);
 		assertEquals(150, this.getHp(1));
 	}
 
 	@Test
 	public void regenerationGivesHpLittleByLittle() {
-		this.match.hit(1, 2, 1, 100, 0, 0);
+		this.match.hit(1, 2, 1, 100, 0, 0, null);
 		this.give(EffectType.REGENERATION);
 		this.tick(200);
 		assertEquals(110, this.getHp(1));
@@ -152,7 +152,7 @@ public class BonusesTest {
 		assertEquals(hp, this.getHp(1));
 		// Not above the maximum
 		this.give(EffectType.REGENERATION);
-		this.match.hit(1, 2, 1, 1, 0, 0);
+		this.match.hit(1, 2, 1, 1, 0, 0, null);
 		this.tick(600);
 		this.give(EffectType.REGENERATION);
 		this.tick(1000);
@@ -207,7 +207,7 @@ public class BonusesTest {
 	@Test
 	public void invulnerablePlayerIsNotHurtAndCannotShoot() {
 		this.give(EffectType.INVULNERABILITY);
-		this.match.hit(1, 2, 1, 100, 50, 0);
+		this.match.hit(1, 2, 1, 100, 50, 0, null);
 		assertEquals(200, this.getHp(1));
 		assertEquals(0, this.get(1).getState().pushX, 0);
 		for(int i = 0; i < 50; i++) {
@@ -223,7 +223,7 @@ public class BonusesTest {
 		this.play(0, false);
 		this.play(0, true);
 		assertEquals(11, this.get(1).getGunState().magazine);
-		this.match.hit(1, 2, 1, 100, 0, 0);
+		this.match.hit(1, 2, 1, 100, 0, 0, null);
 		assertEquals(100, this.getHp(1));
 	}
 
@@ -233,7 +233,7 @@ public class BonusesTest {
 		this.give(EffectType.SPEED);
 		this.give(EffectType.HEALTH_BOOST);
 		this.give(EffectType.FULL_VIEW);
-		this.match.hit(1, 2, 1, 1000, 0, 0);
+		this.match.hit(1, 2, 1, 1000, 0, 0, null);
 		// A dead player finds nothing
 		this.match.getGroundItems().addEffect(EffectType.POWER_UP, 600, 600);
 		this.tick(1);

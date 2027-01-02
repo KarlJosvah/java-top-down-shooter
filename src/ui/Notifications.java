@@ -18,10 +18,10 @@ class Notifications {
 	private static final Color BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
 	private static class Notification {
-		private final String text;
+		private final TextLine text;
 		private double secondsLeft;
 
-		private Notification(String text, double secondsLeft) {
+		private Notification(TextLine text, double secondsLeft) {
 			this.text = text;
 			this.secondsLeft = secondsLeft;
 		}
@@ -37,6 +37,10 @@ class Notifications {
 // ======================================================================================================================================================
 
 	void add(String text) {
+		this.add(new TextLine(text));
+	}
+
+	void add(TextLine text) {
 		this.notifications.add(new Notification(text, this.duration));
 		if(this.notifications.size() > Notifications.MAX_SHOWN) {
 			this.notifications.poll();
@@ -56,12 +60,12 @@ class Notifications {
 		Composite oldComposite = g.getComposite();
 		g.setFont(Notifications.FONT);
 		for(Notification notification: this.notifications) {
-			int width = g.getFontMetrics().stringWidth(notification.text);
+			int width = notification.text.getWidth(g.getFontMetrics());
 			g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.max(0, Math.min(1, notification.secondsLeft / Notifications.FADE_SECONDS))));
 			g.setColor(Notifications.BACKGROUND_COLOR);
 			g.fillRect(centerX - width / 2 - Notifications.MARGIN, y, width + Notifications.MARGIN * 2, Notifications.ROW_HEIGHT - 4);
 			g.setColor(Color.WHITE);
-			g.drawString(notification.text, centerX - width / 2, y + 16);
+			notification.text.render(g, centerX - width / 2, y + 16);
 			y += Notifications.ROW_HEIGHT;
 		}
 		g.setComposite(oldComposite);

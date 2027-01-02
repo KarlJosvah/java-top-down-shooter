@@ -2,6 +2,7 @@ package render;
 
 import java.awt.Color;
 import java.awt.Stroke;
+import java.awt.Rectangle;
 import java.awt.Graphics2D;
 import java.awt.BasicStroke;
 
@@ -52,6 +53,11 @@ public class GunRenderer {
 			shape.add(new Area(path));
 		}
 		GunRenderer.SHAPES.put(type, shape);
+	}
+
+	// The part of the full size that this one really uses
+	public static Rectangle getBounds(GunType type) {
+		return GunRenderer.SHAPES.get(type).getBounds();
 	}
 
 	// x and y: top left corner, scale: 1 for the full size

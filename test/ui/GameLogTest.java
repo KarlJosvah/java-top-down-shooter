@@ -11,15 +11,15 @@ public class GameLogTest {
 
 	private void add(int nbLines) {
 		for(int i = 1; i <= nbLines; i++) {
-			this.log.add(i, "line " + i);
+			this.log.add(i, new TextLine("line " + i));
 		}
 	}
 
 	@Test
 	public void linesHaveTheirTime() {
 		assertEquals(List.of(), this.log.getShown(5));
-		this.log.add(0.4, "Bob joined");
-		this.log.add(65.9, "Ana killed Bob");
+		this.log.add(0.4, new TextLine("Bob joined"));
+		this.log.add(65.9, new TextLine("Ana killed Bob"));
 		assertEquals(List.of("0:00 Bob joined", "1:05 Ana killed Bob"), this.log.getShown(5));
 		assertEquals(List.of("1:05 Ana killed Bob"), this.log.getShown(1));
 	}
@@ -41,7 +41,7 @@ public class GameLogTest {
 	public void newLinesDoNotMoveTheOldOnes() {
 		this.add(10);
 		this.log.scroll(-1);
-		this.log.add(11, "line 11");
+		this.log.add(11, new TextLine("line 11"));
 		assertEquals(List.of("0:07 line 7"), this.log.getShown(1));
 		this.log.resetScroll();
 		assertEquals(List.of("0:11 line 11"), this.log.getShown(1));

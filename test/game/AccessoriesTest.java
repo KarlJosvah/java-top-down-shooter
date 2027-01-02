@@ -254,12 +254,12 @@ public class AccessoriesTest {
 	public void deathRemovesTheAccessoriesUnlessAsked() {
 		this.config.save(this.config.deathAmmoPercentage, 0.0);
 		this.find(AccessoryType.FAST_RELOAD);
-		this.match.hit(1, 1, 1, 100000, 0, 0);
+		this.match.hit(1, 1, 1, 100000, 0, 0, null);
 		assertEquals("PISTOL []", this.getGround());
 		this.createMatch();
 		this.config.save(this.config.deathDropAccessories, true);
 		this.find(AccessoryType.FAST_RELOAD);
-		this.match.hit(1, 1, 1, 100000, 0, 0);
+		this.match.hit(1, 1, 1, 100000, 0, 0, null);
 		assertEquals("PISTOL [FAST_RELOAD]", this.getGround());
 		this.player.respawn(900, 600);
 		assertEquals("*PISTOL 12/60 [] -", this.getSlots());

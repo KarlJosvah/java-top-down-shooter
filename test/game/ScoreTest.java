@@ -7,7 +7,9 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Before;
 import org.junit.Test;
 
+import config.GunType;
 import config.MatchConfig;
+import config.ThrowableType;
 
 public class ScoreTest {
 	private final MatchConfig config = new MatchConfig();
@@ -34,17 +36,36 @@ public class ScoreTest {
 
 // ======================================================================================================================================================
 
+	private String pollKill() {
+		MatchEvent event = this.match.pollEvent();
+		return event.playerId + " " + event.killerId + " " + (event.weapon == null ? "-" : event.weapon.getArticle() + " " + event.weapon.getTitle());
+	}
+
+	@Test
+	public void killTellsWhatWasUsed() {
+		this.match.addPlayer(3);
+		this.match.hit(2, 1, 1, 500, 0, 0, Weapon.get(GunType.SMG));
+		assertEquals("2 1 an SMG", this.pollKill());
+		// Credited to the last one who hit it, with what it used
+		this.match.hit(3, 1, 1, 10, 0, 0, Weapon.get(ThrowableType.GRENADE));
+		this.match.tickPlayer(3, 1, PlayerInput.respawn(0));
+		assertEquals("3 1 a Grenade", this.pollKill());
+		this.config.save(this.config.tellWeapons, false);
+		this.match.hit(1, 1, 1, 500, 0, 0, Weapon.get(ThrowableType.MINE));
+		assertEquals("1 1 -", this.pollKill());
+	}
+
 	@Test
 	public void onlyRealDamageCounts() {
-		this.match.hit(2, 1, 1, 50, 0, 0);
+		this.match.hit(2, 1, 1, 50, 0, 0, null);
 		this.check(1, 0, 0, 50);
 		this.check(2, 0, 0, 0);
 		// 170 were left
-		this.match.hit(2, 1, 1, 500, 0, 0);
+		this.match.hit(2, 1, 1, 500, 0, 0, null);
 		this.check(1, 1, 0, 220);
 		this.check(2, 0, 1, 0);
 		// Already dead
-		this.match.hit(2, 1, 1, 500, 0, 0);
+		this.match.hit(2, 1, 1, 500, 0, 0, null);
 		this.check(1, 1, 0, 220);
 		this.check(2, 0, 1, 0);
 	}
@@ -52,7 +73,7 @@ public class ScoreTest {
 	@Test
 	public void killsAndRespawnsAreTold() {
 		assertEquals(null, this.match.pollEvent());
-		this.match.hit(2, 1, 1, 500, 0, 0);
+		this.match.hit(2, 1, 1, 500, 0, 0, null);
 		this.checkEvent(MatchEvent.Type.KILLED, 2, 1);
 		assertEquals(null, this.match.pollEvent());
 		for(int i = 0; i < 500; i++) {
@@ -64,7 +85,7 @@ public class ScoreTest {
 
 	@Test
 	public void killingYourselfIsOnlyADeath() {
-		this.match.hit(1, 1, 1, 500, 0, 0);
+		this.match.hit(1, 1, 1, 500, 0, 0, null);
 		this.check(1, 0, 1, 0);
 		this.checkEvent(MatchEvent.Type.KILLED, 1, 1);
 	}
@@ -72,7 +93,7 @@ public class ScoreTest {
 	@Test
 	public void bulletOfAPlayerWhoLeftStillKills() {
 		this.match.removePlayer(1);
-		this.match.hit(2, 1, 1, 500, 0, 0);
+		this.match.hit(2, 1, 1, 500, 0, 0, null);
 		this.check(2, 0, 1, 0);
 		assertFalse(this.match.getScores().containsKey(1));
 		this.checkEvent(MatchEvent.Type.KILLED, 2, 1);
@@ -83,7 +104,7 @@ public class ScoreTest {
 		this.config.save(this.config.spawnImmunity, 5.0);
 		this.match.addPlayer(3);
 		this.match.takeScoreChange();
-		this.match.hit(3, 1, 1, 500, 0, 0);
+		this.match.hit(3, 1, 1, 500, 0, 0, null);
 		this.check(1, 0, 0, 0);
 		this.check(3, 0, 0, 0);
 		assertFalse(this.match.takeScoreChange());
@@ -92,7 +113,7 @@ public class ScoreTest {
 	@Test
 	public void changesAreToldOnce() {
 		assertFalse(this.match.takeScoreChange());
-		this.match.hit(2, 1, 1, 10, 0, 0);
+		this.match.hit(2, 1, 1, 10, 0, 0, null);
 		assertTrue(this.match.takeScoreChange());
 		assertFalse(this.match.takeScoreChange());
 		// Also someone who comes or leaves
