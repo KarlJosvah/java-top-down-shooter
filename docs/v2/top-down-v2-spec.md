@@ -595,14 +595,15 @@ Ctrl + Q becomes Ctrl + A on AZERTY because Q is used to move there.
 
 ### 9.6 Command Line
 A text line that opens with **/**, in the menus and during a match. **For now, only the interface exists: there is no command yet.**
-- It opens at the bottom of the screen, with `/` already written.
+- It opens at the bottom of the screen, above the life and the guns during a match, with `/` already written.
+- It stays open if the screen changes, like when the host starts the match. Clicks and the wheel do nothing while it is open.
 - **Enter** sends the line and closes it. **Esc** closes it without sending, and so does deleting the `/`.
 - **Up** and **Down** bring back the previous lines, until the game is closed.
-- Left, Right, Home, End, Backspace, Delete and Ctrl + V work as in every text field. The longest line has 100 characters.
-- Any line gives the answer `Unknown command: /...` above the field for a few seconds.
+- Left, Right, Home, End, Backspace, Delete and Ctrl + V work as in every text field. Only the first line of a longer text is pasted. The longest line has 100 characters.
+- Any line gives the answer `Unknown command: /...` above the field for a few seconds, or at its place once it is closed. An empty line only closes it.
 - During a match, the game goes on. The player stands still and cannot shoot, as with the pause menu.
 - It does not open while a name or an address is being typed.
-- The key is found from the typed character, since `/` is not at the same place on every keyboard (Shift + : on AZERTY).
+- The key is found from the typed character, since `/` is not at the same place on every keyboard (Shift + : on AZERTY). The player can choose another sign, but not a letter or a number. In a match, a key that already has an action does not open it.
 - It is not a chat: nothing is sent to the other players.
 
 The commands will be added later in one place, each with its name, its help and who can use it.

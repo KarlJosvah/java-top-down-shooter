@@ -139,6 +139,10 @@ public class MatchState extends GameState {
 	private DamageFeedback damageFeedback = null;
 	private BagPanel bag = null;
 	private boolean isBagOpen = false;
+	// At its last key
+	private boolean wasCommandLineOpen = false;
+	// The last key that was pressed did something
+	private boolean isKeyUsed = false;
 	private EquipmentPanel equipment = null;
 	private BagAction askedBagAction = null;
 	// What was held in the bag or in the menu must be released before the player shoots
@@ -211,7 +215,9 @@ public class MatchState extends GameState {
 		this.pauseMenu = this.createPauseMenu();
 		this.equipmentCenter = this.match.getMap().getEquipmentCenter();
 		this.notifications.add(MatchState.START_TEXT);
-		stateHandler.setCursorVisible(false);
+		// It can be open since the waiting room
+		this.wasCommandLineOpen = stateHandler.isCommandLineOpen();
+		stateHandler.setCursorVisible(this.isMouseFree());
 	}
 
 	// At the start, and each time that the player changes one
@@ -284,8 +290,8 @@ public class MatchState extends GameState {
 		PlayerInput input = new PlayerInput(directionX, directionY, this.aimAngle, this.isDodgeAsked, isFiring, this.isReloadAsked, this.isSwitchAsked, this.isDropAsked, this.askedGun, this.askedThrowableSlot, isFiring && isThrowing ? this.getCursorDistance(1) : 0, this.askedBagAction);
 		if(this.isRespawnAsked) {
 			input = PlayerInput.respawn(this.aimAngle);
-		} else if(this.pauseMenu.isOpen()) {
-			// Its keys are the ones of the menu
+		} else if(this.pauseMenu.isOpen() || this.stateHandler.isCommandLineOpen()) {
+			// The keys are for them
 			input = new PlayerInput(0, 0, this.aimAngle, false);
 		}
 		this.session.getClient().play(input);
@@ -406,7 +412,7 @@ public class MatchState extends GameState {
 
 	// True when it controls something else than the player
 	private boolean isMouseFree() {
-		return this.isBagOpen || this.pauseMenu.isOpen();
+		return this.isBagOpen || this.pauseMenu.isOpen() || this.stateHandler.isCommandLineOpen();
 	}
 
 	// After it changed
@@ -629,7 +635,7 @@ public class MatchState extends GameState {
 	}
 
 	private boolean isHeld(Control control) {
-		return this.controls.isHeld(control, this.isKeyDown(KeyEvent.VK_CONTROL), binding -> binding.getType() == Binding.Type.KEY ? this.isKeyDown(binding.getCode()) : this.stateHandler.isButtonDown(binding.getCode()));
+		return !this.stateHandler.isCommandLineOpen() && this.controls.isHeld(control, this.isKeyDown(KeyEvent.VK_CONTROL), binding -> binding.getType() == Binding.Type.KEY ? this.isKeyDown(binding.getCode()) : this.stateHandler.isButtonDown(binding.getCode()));
 	}
 
 	// What this key or button does now, or null
@@ -1017,6 +1023,7 @@ public class MatchState extends GameState {
 	public void keyPressed(int keyCode) {
 		this.session.getClient().setActive();
 		boolean isRepeated = !this.heldKeys.add(keyCode);
+		this.isKeyUsed = !this.pauseMenu.isOpen() && this.findControl(Binding.Type.KEY, keyCode) != null;
 		if(this.options != null) {
 			this.options.press(keyCode);
 		} else if(this.pauseMenu.isOpen()) {
@@ -1040,6 +1047,28 @@ public class MatchState extends GameState {
 		} else {
 			this.use(this.findControl(Binding.Type.KEY, keyCode), 1);
 		}
+	}
+
+	@Override
+	protected boolean canOpenCommandLine() {
+		return !this.isKeyUsed && (this.options == null || this.options.canOpenCommandLine());
+	}
+
+	@Override
+	protected void commandLineUsed() {
+		this.session.getClient().setActive();
+		if(this.wasCommandLineOpen != this.stateHandler.isCommandLineOpen()) {
+			this.wasCommandLineOpen = !this.wasCommandLineOpen;
+			this.bag.cancelDrag();
+			this.equipment.cancelDrag();
+			this.updateMouse();
+		}
+	}
+
+	// Above the life and the guns
+	@Override
+	protected int getCommandLineBottom(int renderWidth, int renderHeight) {
+		return Hud.getBottomHeight(renderWidth, renderHeight);
 	}
 
 	@Override

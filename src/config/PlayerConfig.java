@@ -33,6 +33,11 @@ public class PlayerConfig extends Config {
 	private final Setting<KeyboardType> keyboard = this.addChoice("controls.keyboard", KeyboardType.AUTO, "Your keyboard, for the default keys: AZERTY moves with Z, Q, S, D. AUTO follows the language of the keyboard when the game starts.");
 	private final Map<Control, Setting<Bindings>> bindings = this.addControls();
 
+	public final Setting<String> commandKey = this.addText("controls.command-line", "/", PlayerConfig::isCommandKey, "The sign that opens the command line, found from what your keyboard writes. Only one, and not a letter or a number. During a match, it does not open it if its key already does something else.");
+
+	public final Setting<Integer> commandHistory = this.addInt("command.history", 50, 0, 1000, "Number of previous lines that Up brings back in the command line");
+	public final Setting<Double> commandAnswerDuration = this.addDouble("command.answer-duration", 4, 0.5, 60, "Seconds that the answer to a command stays on the screen");
+
 	public final Setting<WindowMode> windowMode = this.addChoice("display.window-mode", WindowMode.FULLSCREEN, "How the game is shown");
 	public final Setting<Integer> windowWidth = this.addInt("display.window-width", 1280, 640, 7680, "Width in pixels, in windowed mode");
 	public final Setting<Integer> windowHeight = this.addInt("display.window-height", 720, 360, 4320, "Height in pixels, in windowed mode");
@@ -158,6 +163,10 @@ public class PlayerConfig extends Config {
 	// Letters of any language, numbers, spaces and a few signs
 	public static boolean isNameCharacter(char character) {
 		return Character.isLetterOrDigit(character) || " _-.'".indexOf(character) >= 0;
+	}
+
+	private static boolean isCommandKey(String text) {
+		return text.length() == 1 && text.charAt(0) > ' ' && !Character.isLetterOrDigit(text.charAt(0)) && !Character.isISOControl(text.charAt(0));
 	}
 
 	// 0xRRGGBB

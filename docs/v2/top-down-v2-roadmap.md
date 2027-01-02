@@ -55,7 +55,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [x] Options screen made from the list of settings: player tab and match tab
 - [x] Key capture, color picker, search, reset
 - [x] Values that are applied at once, and message for those that need a restart
-- [ ] Command line, interface only: opening, typing, history, answer
+- [x] Command line, interface only: opening, typing, history, answer
 
 **Done when:** every setting of both files can be changed in the menu, and the match is readable from 640 × 360 to full screen.
 

@@ -238,6 +238,12 @@ public class MatchSettingsState extends MenuState {
 // ======================================================================================================================================================
 
 	// From any line: writing is always for the name to save
+	// A name is always being written here
+	@Override
+	protected boolean canOpenCommandLine() {
+		return false;
+	}
+
 	@Override
 	public void keyTyped(char keyChar) {
 		if(PlayerConfig.isNameCharacter(keyChar)) {

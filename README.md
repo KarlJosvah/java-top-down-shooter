@@ -50,6 +50,7 @@ To practice alone, choose **Training ground**: every item of the game is there, 
 | B | Bag |
 | Tab (hold) | Scoreboard |
 | L | Game log |
+| / | Command line: it has no command yet |
 | Esc | Pause menu |
 
 The menus work with the mouse, or with the arrows, Enter and Esc.

@@ -75,7 +75,12 @@ public class Controls {
 		return this.getBindings(control).get(0).getTitle();
 	}
 
-	// Same, with 1 or 2 letters
+	// The sign that opens the command line
+	public String getCommandKey() {
+		return this.config.commandKey.get();
+	}
+
+	// Same as getFirstTitle, with 1 or 2 letters
 	public String getShortTitle(Control control) {
 		return this.getBindings(control).get(0).getShortTitle();
 	}

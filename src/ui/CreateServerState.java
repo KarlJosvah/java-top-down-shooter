@@ -111,6 +111,12 @@ public class CreateServerState extends MenuState {
 // ======================================================================================================================================================
 
 	// From any line: the mouse can select another one while the player writes
+	// A name is always being written here
+	@Override
+	protected boolean canOpenCommandLine() {
+		return false;
+	}
+
 	@Override
 	public void keyTyped(char keyChar) {
 		this.nameField.type(keyChar);

@@ -52,6 +52,11 @@ public class OptionsState extends MenuState {
 // ======================================================================================================================================================
 
 	@Override
+	protected boolean canOpenCommandLine() {
+		return this.panel.canOpenCommandLine();
+	}
+
+	@Override
 	public void keyTyped(char keyChar) {
 		this.panel.type(keyChar);
 	}

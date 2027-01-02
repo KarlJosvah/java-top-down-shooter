@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.awt.Font;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.event.KeyEvent;
 import java.util.logging.Logger;
 
 import root.Version;
@@ -15,6 +16,8 @@ import config.PlayerConfig;
 
 import tools.Log;
 
+import ui.CommandLine;
+
 public class GameStateHandler {
 	private static final Logger LOGGER = Log.get(GameStateHandler.class);
 
@@ -24,6 +27,8 @@ public class GameStateHandler {
 
 	private GameState activeState = null;
 	private GameLoop gameLoop = null;
+	// Over every screen. While it is open, the keys, the clicks and the wheel are not for the state.
+	private final CommandLine commandLine = new CommandLine(this::getPlayerConfig);
 
 	private HashMap<Integer, Boolean> keyUsed = new HashMap<Integer, Boolean>();
 	// Keys still held since a previous state: holding Enter or Esc must not go through several screens
@@ -71,11 +76,7 @@ public class GameStateHandler {
 
 	public void changeState(GameState newState)	 {
 		this.closeState();
-		for(Integer keyCode: this.keyUsed.keySet()) {
-			if(this.isKeyDown(keyCode)) {
-				this.keyIgnored.add(keyCode);
-			}
-		}
+		this.ignoreHeldKeys();
 		this.isChangedByClick = this.isPressing;
 		this.changeTime = System.nanoTime();
 		this.activeState = newState;
@@ -85,6 +86,19 @@ public class GameStateHandler {
 		if(this.hasCursor) {
 			this.activeState.mouseMoved(this.cursorX, this.cursorY);
 		}
+	}
+
+	// Until they are released
+	private void ignoreHeldKeys() {
+		for(Integer keyCode: this.keyUsed.keySet()) {
+			if(this.isKeyDown(keyCode)) {
+				this.keyIgnored.add(keyCode);
+			}
+		}
+	}
+
+	public boolean isCommandLineOpen() {
+		return this.commandLine.isOpen();
 	}
 
 	private void saveCursor(int x, int y) {
@@ -110,6 +124,7 @@ public class GameStateHandler {
 
 	public void tick(double elapsedSecond, long loopID) {
 		this.activeState.tick(elapsedSecond, loopID);
+		this.commandLine.tick(elapsedSecond);
 	}
 
 	public void render(Graphics2D g, int renderWidth, int renderHeight) {
@@ -119,19 +134,37 @@ public class GameStateHandler {
 			g.setColor(GameStateHandler.VERSION_COLOR);
 			g.drawString(Version.getText(), GameStateHandler.VERSION_MARGIN, renderHeight - GameStateHandler.VERSION_MARGIN);
 		}
+		this.commandLine.render(g, renderWidth, renderHeight, this.activeState.getCommandLineBottom(renderWidth, renderHeight));
 	}
 
 // ======================================================================================================================================================
 
 	public void keyPressed(int keyCode) {
 		this.keyUsed.put(keyCode, true);
-		if(!this.keyIgnored.contains(keyCode)) {
-			this.activeState.keyPressed(keyCode);
+		if(this.keyIgnored.contains(keyCode)) {
+			return;
 		}
+		if(!this.commandLine.isOpen()) {
+			this.activeState.keyPressed(keyCode);
+			return;
+		}
+		this.commandLine.press(keyCode, this.isKeyDown(KeyEvent.VK_CONTROL));
+		if(!this.commandLine.isOpen()) {
+			// Holding Enter or Esc must not choose something behind it
+			this.ignoreHeldKeys();
+		}
+		this.activeState.commandLineUsed();
 	}
 
 	public void keyTyped(char keyChar) {
-		this.activeState.keyTyped(keyChar);
+		if(this.commandLine.isOpen()) {
+			this.commandLine.type(keyChar);
+		} else if(this.activeState.canOpenCommandLine() && this.commandLine.isOpenedBy(keyChar)) {
+			this.commandLine.open();
+			this.activeState.commandLineUsed();
+		} else {
+			this.activeState.keyTyped(keyChar);
+		}
 	}
 
 	public void keyReleased(int keyCode) {
@@ -164,7 +197,7 @@ public class GameStateHandler {
 
 	public void mousePressed(int x, int y, int button) {
 		this.buttonsDown.add(button);
-		if(this.isChangedByClick && System.nanoTime() - this.changeTime < GameStateHandler.DOUBLE_CLICK_NANOS) {
+		if(this.commandLine.isOpen() || this.isChangedByClick && System.nanoTime() - this.changeTime < GameStateHandler.DOUBLE_CLICK_NANOS) {
 			return;
 		}
 		this.isPressing = true;
@@ -188,6 +221,8 @@ public class GameStateHandler {
 	}
 
 	public void mouseWheelMoved(int rotation) {
-		this.activeState.mouseWheelMoved(rotation);
+		if(!this.commandLine.isOpen()) {
+			this.activeState.mouseWheelMoved(rotation);
+		}
 	}
 }

@@ -48,11 +48,11 @@ public class PauseMenuTest {
 			text += row[0] + "=" + row[1] + ";";
 		}
 		assertTrue(text, text.startsWith("W / Up=Move up;"));
-		for(String row: new String[] {"Scroll=Switch gun;", "Ctrl + scroll=Zoom, with a scope;", "Ctrl + Q=Drop what is selected;", "1 2 3 4 5 6=Stored bonus / malus;", "Esc=This menu;"}) {
+		for(String row: new String[] {"Scroll=Switch gun;", "Ctrl + scroll=Zoom, with a scope;", "Ctrl + Q=Drop what is selected;", "1 2 3 4 5 6=Stored bonus / malus;", "/=Command line;", "Esc=This menu;"}) {
 			assertTrue(row, text.contains(row));
 		}
-		// Two columns of 10 lines: more would not fit in the smallest window
-		assertEquals(20, this.menu.getControls().length);
+		// Two columns of 11 lines: more would not fit in the smallest window
+		assertEquals(21, this.menu.getControls().length);
 	}
 
 	@Test

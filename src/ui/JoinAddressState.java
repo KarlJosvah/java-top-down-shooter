@@ -58,6 +58,12 @@ public class JoinAddressState extends MenuState {
 
 // ======================================================================================================================================================
 
+	// An address is always being written here
+	@Override
+	protected boolean canOpenCommandLine() {
+		return false;
+	}
+
 	@Override
 	public void keyTyped(char keyChar) {
 		this.addressField.type(keyChar);

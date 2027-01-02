@@ -38,7 +38,7 @@ class PauseMenu {
 
 	private static final int CONTROLS_WIDTH = 610;
 	private static final int CONTROLS_KEY_WIDTH = 120;
-	private static final int CONTROLS_ROW_HEIGHT = 24;
+	private static final int CONTROLS_ROW_HEIGHT = 23;
 	private static final String CONTROLS_HELP_TEXT = "Esc or click: back";
 
 	private static final String TITLE = "Paused";
@@ -112,6 +112,7 @@ class PauseMenu {
 				result.add(new String[] {controls.getTitle(control), control.getTitle()});
 			}
 		}
+		result.add(new String[] {controls.getCommandKey(), "Command line"});
 		result.add(new String[] {"Mouse", "Look and aim"});
 		result.add(new String[] {"Esc", "This menu"});
 		return result.toArray(new String[0][]);

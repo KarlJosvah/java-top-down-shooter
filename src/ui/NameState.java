@@ -109,6 +109,12 @@ public class NameState extends MenuState {
 
 // ======================================================================================================================================================
 
+	// A name is always being written here
+	@Override
+	protected boolean canOpenCommandLine() {
+		return false;
+	}
+
 	@Override
 	public void keyTyped(char keyChar) {
 		this.nameField.type(keyChar);

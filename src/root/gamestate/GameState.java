@@ -24,6 +24,17 @@ public abstract class GameState {
 	protected boolean isVersionShown() {
 		return true;
 	}
+	// False while a name, an address... is written: its sign can be a part of it
+	protected boolean canOpenCommandLine() {
+		return true;
+	}
+	// Called each time that the command line opens, closes or gets a key
+	protected void commandLineUsed() {
+	}
+	// Height in pixels to leave free under the command line
+	protected int getCommandLineBottom(int renderWidth, int renderHeight) {
+		return 0;
+	}
 	// Called when leaving this state, and on every kind of exit: close sockets, files... here, without blocking
 	public abstract void closeState();
 

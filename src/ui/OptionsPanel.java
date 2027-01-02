@@ -346,6 +346,11 @@ class OptionsPanel {
 		return this.edit == Edit.NEW_KEY || this.edit == Edit.MORE_KEY;
 	}
 
+	// Not while a value, a key or a search is written
+	boolean canOpenCommandLine() {
+		return this.edit == Edit.NONE && !this.isSearching() && this.ignoredKey == 0;
+	}
+
 	void type(char character) {
 		if(this.ignoredKey != 0 || this.isCapturing()) {
 			return;
