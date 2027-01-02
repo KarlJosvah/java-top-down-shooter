@@ -34,6 +34,8 @@ import config.MatchConfig;
 import config.PlayerConfig;
 import config.PlayerConfig.WindowMode;
 
+import ui.Layout;
+
 import tools.Log;
 import tools.GameFolder;
 
@@ -76,6 +78,7 @@ public class Main extends JFrame {
 		int exitCode = 0;
 		try {
 			Log.setLevel(this.playerConfig.logLevel.get());
+			Layout.setStyle(this.playerConfig);
 			LOGGER.info("Starting on Java " + System.getProperty("java.version") + ", " + System.getProperty("os.name") + ", " + this.playerConfig.windowMode.get());
 			this.gameLoop = new GameLoop(this);
 			Runtime.getRuntime().addShutdownHook(new Thread(this::closeOnShutdown, "Shutdown"));

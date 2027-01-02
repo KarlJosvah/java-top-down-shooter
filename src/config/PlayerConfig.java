@@ -36,6 +36,10 @@ public class PlayerConfig extends Config {
 	public final Setting<WindowMode> windowMode = this.addChoice("display.window-mode", WindowMode.FULLSCREEN, "How the game is shown");
 	public final Setting<Integer> windowWidth = this.addInt("display.window-width", 1280, 640, 7680, "Width in pixels, in windowed mode");
 	public final Setting<Integer> windowHeight = this.addInt("display.window-height", 720, 360, 4320, "Height in pixels, in windowed mode");
+	public final Setting<Double> hudSize = this.addDouble("display.hud-size", 100, 50, 200, "Size of what is over the match, in percent. It also grows with the window.");
+	public final Setting<Double> hudMargin = this.addDouble("display.hud-margin", 16, 0, 60, "Space between it and the sides of the screen, in pixels in a window of 1280 x 720");
+	public final Setting<Double> boxOpacity = this.addDouble("display.box-opacity", 85, 0, 100, "Opacity of its boxes, in percent");
+	public final Setting<Double> boxCorners = this.addDouble("display.box-corners", 6, 0, 20, "Radius of the corners of the boxes, in pixels, 0 for square ones");
 	public final Setting<Double> notificationDuration = this.addDouble("display.notification-duration", 4, 0.5, 60, "Seconds that a message stays on the screen during a match");
 	public final Setting<Double> selectedNameDuration = this.addDouble("display.selected-name-duration", 1.5, 0, 60, "Seconds that the name of the gun or of the item that you have just selected stays on the screen, 0 to never show it");
 	public final Setting<Boolean> killVisuals = this.addBoolean("display.kill-message-visuals", true, "The messages about kills have the colors of the players and the drawing of what was used. If not, only their text.");

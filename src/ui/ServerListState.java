@@ -19,6 +19,8 @@ import net.ServerSettings;
 
 import tools.Log;
 
+import render.BoxRenderer;
+
 import root.gamestate.MenuState;
 import root.gamestate.GameStateHandler;
 
@@ -118,8 +120,7 @@ public class ServerListState extends MenuState {
 		}
 
 		Rectangle addressBounds = this.list.getLastBounds();
-		g.setColor(selected == servers.size() ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
-		g.fill(addressBounds);
+		BoxRenderer.renderSolid(g, addressBounds, selected == servers.size() ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
 		g.setFont(MenuState.TEXT_FONT);
 		g.setColor(MenuState.OPTION_COLOR);
 		MenuState.drawCentered(g, ServerListState.ADDRESS_TEXT, centerX, addressBounds.y + 28);
@@ -131,8 +132,7 @@ public class ServerListState extends MenuState {
 
 	private void renderServer(Graphics2D g, FoundServer server, boolean isSelected, Rectangle bounds) {
 		ServerInfo info = server.getInfo();
-		g.setColor(isSelected ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
-		g.fill(bounds);
+		BoxRenderer.renderSolid(g, bounds, isSelected ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
 		g.setColor(info.isSameVersion() ? MenuState.OPTION_COLOR : MenuState.HELP_COLOR);
 		g.setFont(MenuState.TEXT_FONT);
 		g.drawString(info.getSettings().getName(), bounds.x + 12, bounds.y + 28);

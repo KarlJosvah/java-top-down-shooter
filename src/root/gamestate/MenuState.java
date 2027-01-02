@@ -17,6 +17,8 @@ import javax.sound.sampled.Clip;
 import tools.Function;
 import tools.AssetsLoader;
 
+import render.BoxRenderer;
+
 import root.Main;
 
 // A title and a list of options: base of the menu screens
@@ -30,7 +32,7 @@ public abstract class MenuState extends GameState {
 	public static final Color SELECTED_OPTION_COLOR = Function.getColorFromHex("#0206BA");
 	protected static final Color HELP_COLOR = Color.LIGHT_GRAY;
 	protected static final Color ERROR_COLOR = Function.getColorFromHex("#FA5252");
-	protected static final Color BOX_COLOR = new Color(40, 40, 40);
+	protected static final Color BOX_COLOR = BoxRenderer.SOLID_COLOR;
 
 	// The font of the menus has no small letters: these are for names and longer texts
 	protected static final Font BIG_TEXT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 30);
@@ -163,8 +165,7 @@ public abstract class MenuState extends GameState {
 	protected final void renderBack(Graphics2D g) {
 		this.isBackShown = true;
 		Rectangle bounds = MenuState.BACK_BOUNDS;
-		g.setColor(bounds.contains(this.getMousePosition()) ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
-		g.fill(bounds);
+		BoxRenderer.renderSolid(g, bounds, bounds.contains(this.getMousePosition()) ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
 		g.setFont(MenuState.TEXT_FONT);
 		g.setColor(MenuState.OPTION_COLOR);
 		MenuState.drawCentered(g, MenuState.BACK_TEXT, (int) bounds.getCenterX(), bounds.y + 23);

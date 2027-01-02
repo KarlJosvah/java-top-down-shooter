@@ -47,10 +47,10 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 
 ## Phase 2: New Look and Options (1.2)
 
-- [ ] Drawing of the rounded boxes, shared by the HUD, the panels and the menus
-- [ ] HUD like the mock-up, with margins
+- [x] Drawing of the rounded boxes, shared by the HUD, the panels and the menus
+- [x] HUD like the mock-up, with margins
 - [ ] Minimap with a smooth field of view
-- [ ] Bag, equipment panel, game log, scoreboard and pause menu in the same style
+- [x] Bag, equipment panel, game log, scoreboard and pause menu in the same style
 - [ ] Options screen made from the list of settings: player tab and match tab
 - [ ] Key capture, color picker, search, reset
 - [ ] Values that are applied at once, and message for those that need a restart

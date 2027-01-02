@@ -4,14 +4,16 @@ import java.awt.Font;
 import java.awt.Color;
 import java.awt.Shape;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 
 import java.util.function.Predicate;
 
 import config.PlayerConfig;
 
+import render.BoxRenderer;
+
 // A box to write a short text in
 class TextField {
-	private static final Color BOX_COLOR = new Color(40, 40, 40);
 	private static final Color TEXT_COLOR = Color.WHITE;
 	private static final double BLINK_SECONDS = 0.5;
 	private static final int MARGIN = 8;
@@ -38,8 +40,7 @@ class TextField {
 	}
 
 	void render(Graphics2D g, int x, int y, int width, int height, Font font, boolean isSelected) {
-		g.setColor(TextField.BOX_COLOR);
-		g.fillRect(x, y, width, height);
+		BoxRenderer.renderSolid(g, new Rectangle(x, y, width, height), BoxRenderer.SOLID_COLOR);
 		g.setFont(font);
 		g.setColor(TextField.TEXT_COLOR);
 		int textWidth = g.getFontMetrics().stringWidth(this.text);

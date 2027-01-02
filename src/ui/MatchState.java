@@ -63,6 +63,7 @@ import net.PlayerEvent;
 import render.Camera;
 import render.Minimap;
 import render.AimRenderer;
+import render.BoxRenderer;
 import render.AmmoRenderer;
 import render.GunRenderer;
 import render.FovRenderer;
@@ -86,8 +87,9 @@ public class MatchState extends GameState {
 	// In degrees
 	private static final double MAX_SHOWN_SPREAD = 45;
 	private static final double GROUND_GUN_SCALE = 0.5;
-	private static final Color SLOT_COLOR = new Color(0, 0, 0, 170);
-	private static final Color OTHER_SLOT_COLOR = new Color(0, 0, 0, 90);
+	// The gun that the key picks up
+	private static final Color PROMPT_CHOSEN_COLOR = new Color(255, 255, 255, 48);
+	private static final int PROMPT_PADDING = 4;
 	private static final Font PROMPT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 15);
 	private static final Font PROMPT_HELP_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
 	// After a key
@@ -692,9 +694,9 @@ public class MatchState extends GameState {
 
 	// Also for a dead player
 	private void renderCommonHud(Graphics2D g, int renderWidth, int renderHeight) {
-		Hud.renderPing(g, this.session.getClient());
+		Hud.renderPing(g, this.session.getClient(), renderWidth, renderHeight);
 		this.hud.renderCounters(g, this.session.getClient(), renderWidth, renderHeight);
-		this.notifications.render(g, renderWidth / 2, Hud.getNotificationsTop(this.match.getPlayer()));
+		Hud.renderNotifications(g, this.notifications, this.match.getPlayer(), renderWidth, renderHeight);
 	}
 
 	// Over everything else
@@ -706,7 +708,7 @@ public class MatchState extends GameState {
 			this.updatePauseMenu();
 			this.pauseMenu.render(g);
 		} else if(this.isHeld(Control.SCOREBOARD)) {
-			new Scoreboard(this.session.getClient()).renderPanel(g, renderWidth / 2, renderHeight / 2);
+			new Scoreboard(this.session.getClient()).renderPanel(g, renderWidth, renderHeight);
 		}
 		if(this.session.getClient().getAfkSecondsLeft() >= 0) {
 			Hud.renderAfkWarning(g, this.session.getClient().getAfkSecondsLeft(), renderWidth, renderHeight);
@@ -870,7 +872,7 @@ public class MatchState extends GameState {
 	}
 
 	// All the near guns, next to the player, in world pixels. It also works for a gun behind the player.
-	// The one that F picks up has a border. The list grows upwards, to never hide what the player aims at on the side.
+	// The one that F picks up is lighter. The list grows upwards, to never hide what the player aims at on the side.
 	private void renderPrompt(Graphics2D g, Player player, double tickProgress) {
 		List<GroundGun> guns = this.match.getGunsToPickUp();
 		if(guns.isEmpty()) {
@@ -882,17 +884,19 @@ public class MatchState extends GameState {
 		String promptKey = this.controls.getFirstTitle(Control.PICK_UP) + MatchState.KEY_SPACE;
 		String helpText = String.format(MatchState.PROMPT_HELP_TEXT, this.controls.getFirstTitle(Control.NEXT_GUN));
 		int keyWidth = g.getFontMetrics().stringWidth(promptKey);
-		int width = 0;
+		int width = guns.size() > 1 ? g.getFontMetrics(MatchState.PROMPT_HELP_FONT).stringWidth(helpText) + MatchState.PROMPT_MARGIN * 2 : 0;
 		for(GroundGun gun: guns) {
 			width = Math.max(width, keyWidth + g.getFontMetrics().stringWidth(gun.type.getTitle()) + MatchState.PROMPT_ACCESSORY_WIDTH * gun.accessories.size() + MatchState.PROMPT_MARGIN * 2);
 		}
 		int x = (int) (player.getX(tickProgress) + player.getRadius()) + 7;
 		int height = guns.size() * MatchState.PROMPT_ROW_HEIGHT + (guns.size() > 1 ? MatchState.PROMPT_HELP_HEIGHT : 0);
 		int y = (int) (player.getY(tickProgress) - player.getRadius()) - 7 - height;
+		BoxRenderer.render(g, x - MatchState.PROMPT_PADDING, y - MatchState.PROMPT_PADDING, width + MatchState.PROMPT_PADDING * 2, height + MatchState.PROMPT_PADDING * 2);
 		for(GroundGun gun: guns) {
 			boolean isChosen = gun == chosenGun;
-			g.setColor(isChosen ? MatchState.SLOT_COLOR : MatchState.OTHER_SLOT_COLOR);
-			g.fillRect(x, y, width, MatchState.PROMPT_ROW_HEIGHT);
+			if(isChosen && guns.size() > 1) {
+				BoxRenderer.fill(g, x, y, width, MatchState.PROMPT_ROW_HEIGHT, MatchState.PROMPT_CHOSEN_COLOR);
+			}
 			g.setColor(this.getColor(gun.type));
 			g.drawString(gun.type.getTitle(), x + MatchState.PROMPT_MARGIN + keyWidth, y + 16);
 			int accessoryX = x + MatchState.PROMPT_MARGIN + keyWidth + g.getFontMetrics().stringWidth(gun.type.getTitle()) + MatchState.PROMPT_ACCESSORY_WIDTH * 2 / 3;
@@ -901,10 +905,6 @@ public class MatchState extends GameState {
 				accessoryX += MatchState.PROMPT_ACCESSORY_WIDTH;
 			}
 			if(isChosen) {
-				if(guns.size() > 1) {
-					g.setColor(this.getColor(gun.type));
-					g.drawRect(x, y, width - 1, MatchState.PROMPT_ROW_HEIGHT - 1);
-				}
 				g.setColor(Color.WHITE);
 				g.drawString(promptKey, x + MatchState.PROMPT_MARGIN, y + 16);
 			}
@@ -912,9 +912,7 @@ public class MatchState extends GameState {
 		}
 		if(guns.size() > 1) {
 			g.setFont(MatchState.PROMPT_HELP_FONT);
-			g.setColor(MatchState.SLOT_COLOR);
-			g.fillRect(x, y, g.getFontMetrics().stringWidth(helpText) + MatchState.PROMPT_MARGIN * 2, MatchState.PROMPT_HELP_HEIGHT);
-			g.setColor(Color.WHITE);
+			g.setColor(Color.LIGHT_GRAY);
 			g.drawString(helpText, x + MatchState.PROMPT_MARGIN, y + 13);
 		}
 		g.setFont(oldFont);
@@ -928,8 +926,7 @@ public class MatchState extends GameState {
 		int keyWidth = g.getFontMetrics().stringWidth(equipmentKey);
 		int x = (int) (player.getX(tickProgress) + player.getRadius()) + 7;
 		int y = (int) (player.getY(tickProgress) + player.getRadius()) + 7;
-		g.setColor(MatchState.SLOT_COLOR);
-		g.fillRect(x, y, keyWidth + g.getFontMetrics().stringWidth(MatchState.EQUIPMENT_TEXT) + MatchState.PROMPT_MARGIN * 2, MatchState.PROMPT_ROW_HEIGHT);
+		BoxRenderer.render(g, x, y, keyWidth + g.getFontMetrics().stringWidth(MatchState.EQUIPMENT_TEXT) + MatchState.PROMPT_MARGIN * 2, MatchState.PROMPT_ROW_HEIGHT);
 		g.setColor(Color.WHITE);
 		g.drawString(equipmentKey + MatchState.EQUIPMENT_TEXT, x + MatchState.PROMPT_MARGIN, y + 16);
 		g.setFont(oldFont);

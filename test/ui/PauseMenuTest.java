@@ -122,6 +122,15 @@ public class PauseMenuTest {
 	}
 
 	@Test
+	public void mouseFollowsTheSizeOfTheWindow() {
+		// Everything is twice as big, and the middle of the lines stays in the middle of the screen
+		this.menu.update(2560, 1440, true);
+		Rectangle bounds = this.menu.getBounds(PauseMenu.Choice.QUIT);
+		assertEquals(PauseMenu.Choice.QUIT, this.menu.click(1280, (int) bounds.getCenterY() * 2));
+		assertEquals(null, this.menu.click(1280, 5));
+	}
+
+	@Test
 	public void deadPlayerCannotRespawn() {
 		this.menu.update(640, 360, false);
 		assertEquals(null, this.click(PauseMenu.Choice.RESPAWN));

@@ -1,6 +1,5 @@
 package ui;
 
-import java.awt.Font;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.FontMetrics;
@@ -9,6 +8,8 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
 
+import render.BoxRenderer;
+
 // Everything that was told during the match, with its time. The newest is at the bottom.
 class GameLog {
 	static final int MAX_LINES = 1000;
@@ -16,8 +17,6 @@ class GameLog {
 	private static final int WIDTH = 400;
 	// The rest of a narrow window is needed to play
 	private static final double MAX_WIDTH = 0.45;
-	// Above the life of the player, which is beside it only in a wide window
-	private static final int BOTTOM = 88;
 	private static final int TITLE_HEIGHT = 28;
 	private static final int ROW_HEIGHT = 18;
 	private static final int TEXT_X = 62;
@@ -25,7 +24,6 @@ class GameLog {
 	private static final String TITLE = "Game log";
 	private static final String HELP_TEXT = "Scroll, %s to close";
 	private static final String EMPTY_TEXT = "Nothing yet";
-	private static final Color BACKGROUND_COLOR = new Color(16, 19, 26, 200);
 
 	// A message, or a part of it: a long one needs several rows
 	private static class Row {
@@ -115,19 +113,23 @@ class GameLog {
 	}
 
 	// On the left side of the screen, like the bag
-	void render(Graphics2D g, int renderWidth, int renderHeight) {
-		int width = (int) Math.min(GameLog.WIDTH, renderWidth * GameLog.MAX_WIDTH);
-		int height = renderHeight - BagPanel.TOP - GameLog.BOTTOM;
-		Font oldFont = g.getFont();
-		g.setColor(GameLog.BACKGROUND_COLOR);
-		g.fillRect(0, BagPanel.TOP, width, height);
+	void render(Graphics2D screenG, int renderWidth, int renderHeight) {
+		double scale = Layout.getPanelScale(renderWidth, renderHeight);
+		int width = (int) Math.min(GameLog.WIDTH, renderWidth * GameLog.MAX_WIDTH / scale);
+		int top = Layout.getPanelTop(renderWidth, renderHeight);
+		// Above the life of the player, which is beside it only in a wide window
+		int height = (int) ((renderHeight - top - Hud.getBottomHeight(renderWidth, renderHeight)) / scale);
+		Graphics2D g = (Graphics2D) screenG.create();
+		g.translate(Layout.getPixelMargin(renderWidth, renderHeight), top);
+		g.scale(scale, scale);
+		BoxRenderer.render(g, 0, 0, width, height);
 		g.setColor(Color.WHITE);
 		g.setFont(BagPanel.TITLE_FONT);
-		g.drawString(GameLog.TITLE, BagPanel.MARGIN, BagPanel.TOP + 20);
+		g.drawString(GameLog.TITLE, BagPanel.MARGIN, 20);
 		g.setFont(BagPanel.TEXT_FONT);
 		g.setColor(BagPanel.TEXT_COLOR);
-		g.drawString(this.helpText, width - BagPanel.MARGIN - g.getFontMetrics().stringWidth(this.helpText), BagPanel.TOP + 20);
-		int y = BagPanel.TOP + GameLog.TITLE_HEIGHT + 14;
+		g.drawString(this.helpText, width - BagPanel.MARGIN - g.getFontMetrics().stringWidth(this.helpText), 20);
+		int y = GameLog.TITLE_HEIGHT + 14;
 		this.setTextWidth(g.getFontMetrics(), width - GameLog.TEXT_X - BagPanel.MARGIN);
 		if(this.rows.isEmpty()) {
 			g.drawString(GameLog.EMPTY_TEXT, BagPanel.MARGIN, y);
@@ -139,6 +141,6 @@ class GameLog {
 			row.text.render(g, GameLog.TEXT_X, y);
 			y += GameLog.ROW_HEIGHT;
 		}
-		g.setFont(oldFont);
+		g.dispose();
 	}
 }

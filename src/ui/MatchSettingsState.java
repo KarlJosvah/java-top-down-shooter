@@ -22,6 +22,8 @@ import config.SavedMatches;
 
 import tools.Log;
 
+import render.BoxRenderer;
+
 import root.gamestate.MenuState;
 import root.gamestate.GameStateHandler;
 
@@ -144,8 +146,7 @@ public class MatchSettingsState extends MenuState {
 
 	private void renderName(Graphics2D g, int line, Rectangle bounds) {
 		String name = this.names.get(line);
-		g.setColor(line == this.selected ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
-		g.fill(bounds);
+		BoxRenderer.renderSolid(g, bounds, line == this.selected ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
 		g.setFont(MenuState.TEXT_FONT);
 		g.setColor(MenuState.OPTION_COLOR);
 		g.drawString(name, bounds.x + 12, bounds.y + 28);
@@ -157,8 +158,7 @@ public class MatchSettingsState extends MenuState {
 
 	private void renderSaveLine(Graphics2D g) {
 		Rectangle bounds = this.list.getLastBounds();
-		g.setColor(this.isSaveSelected() ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
-		g.fill(bounds);
+		BoxRenderer.renderSolid(g, bounds, this.isSaveSelected() ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
 		g.setFont(MenuState.TEXT_FONT);
 		g.setColor(MenuState.OPTION_COLOR);
 		g.drawString(MatchSettingsState.NAME_TEXT, bounds.x + 12, bounds.y + 28);

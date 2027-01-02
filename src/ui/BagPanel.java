@@ -27,6 +27,7 @@ import config.MatchConfig;
 import config.AccessoryType;
 import config.ThrowableType;
 
+import render.BoxRenderer;
 import render.GunRenderer;
 import render.EffectRenderer;
 import render.AccessoryRenderer;
@@ -44,9 +45,6 @@ class BagPanel {
 	private static final int ACCESSORY_HEIGHT = 23;
 	private static final int ACCESSORY_COLUMNS = 2;
 	private static final int ITEM_HEIGHT = 36;
-	// Under the FPS and the ping
-	static final int TOP = 50;
-	static final int BOTTOM = 8;
 	// In a lower window, the throwables are beside the guns instead of under them
 	private static final int LOW_WINDOW = 560;
 	// The rest of a narrow window is needed to drop things
@@ -61,7 +59,6 @@ class BagPanel {
 	static final Font TITLE_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 16);
 	private static final Font NAME_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 13);
 	static final Font TEXT_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
-	static final Color BACKGROUND_COLOR = new Color(16, 19, 26, 225);
 	static final Color CELL_COLOR = new Color(255, 255, 255, 22);
 	static final Color HOVER_COLOR = new Color(255, 255, 255, 48);
 	private static final Color EMPTY_COLOR = new Color(255, 255, 255, 90);
@@ -104,6 +101,9 @@ class BagPanel {
 	private double width = 0;
 	private double height = 0;
 	private double scale = 1;
+	// On the screen
+	private int left = 0;
+	private int top = 0;
 	private Point2D cursor = new Point2D.Double();
 	// The item that follows the cursor, or null
 	private BagAction dragged = null;
@@ -143,7 +143,10 @@ class BagPanel {
 		}
 		this.width = BagPanel.COLUMN_WIDTH * (isLow ? 2 : 1);
 		this.height = Math.max(gunsBottom, y) + BagPanel.MARGIN - BagPanel.GAP;
-		this.scale = Math.min(1, Math.min((screenHeight - BagPanel.TOP - BagPanel.BOTTOM) / this.height, screenWidth * (isShared ? BagPanel.SHARED_WIDTH : BagPanel.MAX_WIDTH) / this.width));
+		this.left = Layout.getPixelMargin(screenWidth, screenHeight);
+		this.top = Layout.getPanelTop(screenWidth, screenHeight);
+		double maxWidth = screenWidth * (isShared ? BagPanel.SHARED_WIDTH : BagPanel.MAX_WIDTH);
+		this.scale = Math.min(Layout.getPanelScale(screenWidth, screenHeight), Math.min((screenHeight - this.top - this.left) / this.height, maxWidth / this.width));
 		// Gone meanwhile, like after a death
 		if(this.dragged != null && this.find(this.dragged) == null) {
 			this.dragged = null;
@@ -213,13 +216,13 @@ class BagPanel {
 	}
 
 	private AffineTransform getTransform() {
-		return new AffineTransform(this.scale, 0, 0, this.scale, 0, BagPanel.TOP);
+		return new AffineTransform(this.scale, 0, 0, this.scale, this.left, this.top);
 	}
 
 // ======================================================================================================================================================
 
 	void moveCursor(int x, int y) {
-		this.cursor = new Point2D.Double(x / this.scale, (y - BagPanel.TOP) / this.scale);
+		this.cursor = new Point2D.Double((x - this.left) / this.scale, (y - this.top) / this.scale);
 	}
 
 	void press() {
@@ -279,8 +282,7 @@ class BagPanel {
 	void render(Graphics2D screenG) {
 		Graphics2D g = (Graphics2D) screenG.create();
 		g.transform(this.getTransform());
-		g.setColor(BagPanel.BACKGROUND_COLOR);
-		g.fill(new Rectangle2D.Double(0, 0, this.width, this.height));
+		BoxRenderer.render(g, 0, 0, this.width, this.height);
 		g.setColor(Color.WHITE);
 		g.setFont(BagPanel.TITLE_FONT);
 		g.drawString(BagPanel.TITLE, BagPanel.MARGIN, 24);
@@ -298,21 +300,26 @@ class BagPanel {
 	}
 
 	private void renderCell(Graphics2D g, Cell cell, boolean isHovered) {
-		g.setColor(isHovered && cell.item != null && this.dragged == null ? BagPanel.HOVER_COLOR : BagPanel.CELL_COLOR);
-		g.fill(cell.bounds);
+		BagPanel.renderCellBox(g, cell.bounds, isHovered && cell.item != null && this.dragged == null);
 		if(cell.item == null || cell.item.equals(this.dragged) && this.getRemaining(cell) == 0) {
 			this.renderEmpty(g, cell);
 		} else {
 			this.renderItem(g, cell);
 		}
 		if(this.dragged != null && this.isTarget(cell, this.dragged) && this.isPlaceFor(cell, this.dragged.getAccessory())) {
-			g.setColor(BagPanel.TARGET_COLOR);
-			g.draw(cell.bounds);
+			BagPanel.renderTarget(g, cell);
 		}
 		if(this.offered != null && this.canHaveOffered(cell) && this.isPlaceForOffered(cell)) {
-			g.setColor(BagPanel.TARGET_COLOR);
-			g.draw(cell.bounds);
+			BagPanel.renderTarget(g, cell);
 		}
+	}
+
+	static void renderCellBox(Graphics2D g, Rectangle2D bounds, boolean isHovered) {
+		BoxRenderer.fill(g, bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight(), isHovered ? BagPanel.HOVER_COLOR : BagPanel.CELL_COLOR);
+	}
+
+	private static void renderTarget(Graphics2D g, Cell cell) {
+		BoxRenderer.renderBorder(g, cell.bounds.getX(), cell.bounds.getY(), cell.bounds.getWidth(), cell.bounds.getHeight(), BagPanel.TARGET_COLOR, true);
 	}
 
 	// Throwables that stay in this place: one of them can be dragged. 0 for the other items
@@ -432,8 +439,7 @@ class BagPanel {
 			String text = BagPanel.DROP_TEXT + " " + name;
 			g.setFont(BagPanel.NAME_FONT);
 			int textWidth = g.getFontMetrics().stringWidth(text);
-			g.setColor(BagPanel.BACKGROUND_COLOR);
-			g.fill(new Rectangle2D.Double(x + 20, y + 14, textWidth + 12, 20));
+			BoxRenderer.render(g, x + 20, y + 14, textWidth + 12, 20);
 			g.setColor(BagPanel.DROP_COLOR);
 			g.drawString(text, (float) x + 26, (float) y + 28);
 		}

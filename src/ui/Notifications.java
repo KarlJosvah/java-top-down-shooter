@@ -8,6 +8,8 @@ import java.awt.AlphaComposite;
 
 import java.util.ArrayDeque;
 
+import render.BoxRenderer;
+
 // Short messages on the screen, that disappear after a while. The newest is at the bottom.
 class Notifications {
 	private static final int MAX_SHOWN = 5;
@@ -15,7 +17,6 @@ class Notifications {
 	private static final int ROW_HEIGHT = 26;
 	private static final int MARGIN = 10;
 	private static final Font FONT = new Font(Font.SANS_SERIF, Font.BOLD, 14);
-	private static final Color BACKGROUND_COLOR = new Color(0, 0, 0, 150);
 
 	private static class Notification {
 		private final TextLine text;
@@ -62,8 +63,7 @@ class Notifications {
 		for(Notification notification: this.notifications) {
 			int width = notification.text.getWidth(g.getFontMetrics());
 			g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.max(0, Math.min(1, notification.secondsLeft / Notifications.FADE_SECONDS))));
-			g.setColor(Notifications.BACKGROUND_COLOR);
-			g.fillRect(centerX - width / 2 - Notifications.MARGIN, y, width + Notifications.MARGIN * 2, Notifications.ROW_HEIGHT - 4);
+			BoxRenderer.renderWithoutBorder(g, centerX - width / 2 - Notifications.MARGIN, y, width + Notifications.MARGIN * 2, Notifications.ROW_HEIGHT - 4);
 			g.setColor(Color.WHITE);
 			notification.text.render(g, centerX - width / 2, y + 16);
 			y += Notifications.ROW_HEIGHT;

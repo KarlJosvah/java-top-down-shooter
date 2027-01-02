@@ -2,13 +2,13 @@ package ui;
 
 import java.awt.Font;
 import java.awt.Color;
-import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.AlphaComposite;
 
 import java.awt.geom.Arc2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Rectangle2D;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -38,6 +38,7 @@ import net.MatchClient;
 import net.ServerSettings;
 
 import render.Minimap;
+import render.BoxRenderer;
 import render.GunRenderer;
 import render.EffectRenderer;
 import render.PickupRenderer;
@@ -46,51 +47,64 @@ import render.ThrowableRenderer;
 
 // Everything that is always on the screen around the match: the equipment and the life of the player, its scores, the time and the minimap
 class Hud {
-	private static final Color SLOT_COLOR = new Color(0, 0, 0, 170);
-	private static final Color OTHER_SLOT_COLOR = new Color(0, 0, 0, 90);
-	private static final Color BACKGROUND_COLOR = new Color(0, 0, 0, 150);
-	private static final int TOP = 10;
-	private static final int BAR_WIDTH = 200;
-	private static final int SLOT_HEIGHT = 48;
-	private static final int SLOT_GAP = 4;
-	private static final int SLOT_BOTTOM = 8;
+	// All the sizes are for a window of 1280 x 720: see Layout
+	private static final int GAP = 8;
+	private static final int SMALL_GAP = 4;
+	private static final Color TEXT_COLOR = Color.WHITE;
+	private static final Color OTHER_TEXT_COLOR = Color.LIGHT_GRAY;
+
+	// The guns, and the life above them
+	private static final int BAR_WIDTH = 248;
+	private static final int HP_HEIGHT = 10;
+	private static final int SHIELD_HEIGHT = 5;
+	private static final int LIFE_GAP = 6;
+	private static final int SLOT_HEIGHT = 60;
+	private static final int BOTTOM_HEIGHT = Hud.SLOT_HEIGHT + Hud.LIFE_GAP + Hud.HP_HEIGHT + Hud.SMALL_GAP + Hud.SHIELD_HEIGHT;
 	private static final Font SLOT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 13);
-	private static final double SLOT_GUN_SCALE = 0.6;
-	private static final int SLOT_ACCESSORY_SPACE = 9;
-	private static final double SLOT_ACCESSORY_SCALE = 0.4;
-	private static final int RELOAD_HEIGHT = 4;
-	private static final int THROWABLE_SLOT_WIDTH = 54;
-	private static final double THROWABLE_SLOT_SCALE = 0.7;
-	private static final Font THROWABLE_KEY_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 10);
-	private static final int STORED_SLOT_WIDTH = 52;
-	private static final int STORED_SLOT_HEIGHT = 32;
-	private static final double STORED_SLOT_SCALE = 0.75;
-	private static final int DODGE_WIDTH = 22;
-	private static final int DODGE_SIZE = 12;
-	private static final Color DODGE_COLOR = Function.getColorFromHex("#5BE0C8");
-	private static final int EFFECT_SIZE = 38;
-	private static final int EFFECT_GAP = 6;
-	private static final Color MALUS_COLOR = Function.getColorFromHex("#E04545");
+	private static final double SLOT_GUN_SCALE = 0.7;
+	private static final int SLOT_ACCESSORY_SPACE = 10;
+	private static final double SLOT_ACCESSORY_SCALE = 0.45;
+	private static final int RELOAD_HEIGHT = 3;
+	private static final int RELOAD_MARGIN = 8;
+	private static final Color EMPTY_BAR_COLOR = new Color(100, 102, 108, 200);
 	private static final Color UNBREAKABLE_SHIELD_COLOR = Function.getColorFromHex("#A8E1FF");
-	private static final Color EMPTY_BAR_COLOR = new Color(60, 60, 60, 170);
-	private static final Color KILLS_COLOR = Function.getColorFromHex("#2F6FC4");
-	private static final Color DEATHS_COLOR = Function.getColorFromHex("#B83232");
-	private static final Font COUNTER_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 18);
-	private static final int COUNTER_HEIGHT = 30;
-	private static final int TIMER_HEIGHT = 24;
-	private static final Font TIMER_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 15);
-	// Above the life
-	private static final int NAME_BOTTOM = 86;
-	private static final int NAME_HEIGHT = 24;
-	private static final Font NAME_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 16);
-	private static final String AFK_TEXT = "Are you still here? You will be removed in %d s. Move or press a key.";
-	// Under the FPS
-	private static final int PING_TOP = 24;
-	private static final int PING_HEIGHT = 20;
-	private static final Font PING_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
-	// The minimap is bigger on a bigger screen
+
+	// On both sides of the guns
+	private static final int THROWABLE_SLOT_WIDTH = 68;
+	private static final int THROWABLE_SLOT_HEIGHT = 40;
+	private static final double THROWABLE_SLOT_SCALE = 0.9;
+	private static final Font KEY_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 10);
+	private static final int DODGE_WIDTH = 28;
+	private static final int DODGE_SIZE = 13;
+	private static final Color DODGE_COLOR = Function.getColorFromHex("#5BE0C8");
+
+	// Stored ones on the left side, active ones at the top
+	private static final int EFFECT_SIZE = 40;
+	private static final double STORED_SCALE = 0.75;
+	private static final Color MALUS_COLOR = Function.getColorFromHex("#E04545");
+
+	private static final Color KILLS_COLOR = Function.getColorFromHex("#2563EB");
+	private static final Color DEATHS_COLOR = Function.getColorFromHex("#DC2A20");
+	private static final Font COUNTER_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 16);
+	private static final int COUNTER_HEIGHT = 34;
+	private static final int COUNTER_GAP = 6;
+	private static final int TIMER_HEIGHT = 32;
+	private static final Font TIMER_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 17);
+	// Of the counters and the timer, with a narrow map
+	private static final int MIN_COLUMN_WIDTH = 150;
+	// Between the border of the minimap and the map
+	private static final int MAP_PADDING = 4;
+	// In pixels. The minimap is bigger on a bigger screen
 	private static final int MIN_MAP_SIZE = 160;
-	private static final double MAP_RATIO = 0.23;
+	private static final double MAP_RATIO = 0.24;
+
+	// Above the life
+	private static final int NAME_HEIGHT = 26;
+	private static final Font NAME_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 16);
+	private static final int AFK_HEIGHT = 34;
+	private static final String AFK_TEXT = "Are you still here? You will be removed in %d s. Move or press a key.";
+	private static final int PING_X = 5;
+	private static final Font PING_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
 
 	private final MatchView match;
 	private final MatchConfig config;
@@ -108,94 +122,129 @@ class Hud {
 
 // ======================================================================================================================================================
 
+	// Everything below is drawn with the units of Layout. width and height: of the screen, in these units
+
 	// areStoredShown: false when a panel is over the left side of the screen
-	void renderPlayer(Graphics2D g, Player player, boolean areStoredShown, int renderWidth, int renderHeight) {
-		int left = renderWidth / 2 - Hud.BAR_WIDTH / 2;
-		int top = renderHeight - Hud.SLOT_BOTTOM - Hud.SLOT_HEIGHT;
-		this.renderGunSlots(g, player, left, top);
-		this.renderLife(g, player.getLife(), player.getMaximumHp(), renderWidth / 2, top - Hud.SLOT_GAP);
-		this.renderThrowableSlots(g, player.getThrowables(), left - Hud.SLOT_GAP - Hud.THROWABLE_SLOT_WIDTH, top);
-		Hud.renderDodges(g, player.getDodgeProgress(), left + Hud.BAR_WIDTH + Hud.SLOT_GAP, top);
+	void renderPlayer(Graphics2D screenG, Player player, boolean areStoredShown, int renderWidth, int renderHeight) {
+		double scale = Layout.getScale(renderWidth, renderHeight);
+		Graphics2D g = Layout.createGraphics(screenG, scale);
+		double width = renderWidth / scale;
+		double bottom = renderHeight / scale - Layout.getMargin();
+		double left = (width - Hud.BAR_WIDTH) / 2;
+		this.renderGunSlots(g, player, left, bottom - Hud.SLOT_HEIGHT);
+		this.renderLife(g, player.getLife(), player.getMaximumHp(), left, bottom - Hud.BOTTOM_HEIGHT);
+		this.renderThrowableSlots(g, player.getThrowables(), left - Hud.GAP - Hud.THROWABLE_SLOT_WIDTH, bottom);
+		Hud.renderDodges(g, player.getDodgeProgress(), left + Hud.BAR_WIDTH + Hud.GAP, bottom - Hud.SLOT_HEIGHT);
 		if(areStoredShown) {
-			this.renderStoredEffects(g, player.getThrowables(), renderHeight - Hud.SLOT_BOTTOM);
+			this.renderStoredEffects(g, player.getThrowables(), Layout.getMargin(), bottom);
 		}
-		this.renderEffects(g, player.getEffects(), renderWidth / 2, Hud.TOP);
+		this.renderEffects(g, player.getEffects(), width / 2, Layout.getMargin());
+		g.dispose();
 	}
 
 	// Under the active effects. player: null or dead without any
-	static int getNotificationsTop(Player player) {
+	static void renderNotifications(Graphics2D screenG, Notifications notifications, Player player, int renderWidth, int renderHeight) {
 		boolean hasEffect = false;
 		for(EffectType type: EffectType.values()) {
 			hasEffect |= player != null && !player.getLife().isDead() && player.getEffects().isActive(type);
 		}
-		return Hud.TOP + (hasEffect ? Hud.EFFECT_SIZE + Hud.EFFECT_GAP : 0);
+		double scale = Layout.getScale(renderWidth, renderHeight);
+		Graphics2D g = Layout.createGraphics(screenG, scale);
+		notifications.render(g, (int) (renderWidth / scale / 2), (int) Layout.getMargin() + (hasEffect ? Hud.EFFECT_SIZE + Hud.GAP : 0));
+		g.dispose();
 	}
 
+	// Space that the life and the guns use at the bottom of the screen, in pixels
+	static int getBottomHeight(int screenWidth, int screenHeight) {
+		return (int) Math.ceil((Layout.getMargin() + Hud.BOTTOM_HEIGHT + Hud.GAP) * Layout.getScale(screenWidth, screenHeight));
+	}
+
+	// Under the kills and the deaths, in pixels. For the training ground, where there is no timer
+	static int getCountersBottom(int screenWidth, int screenHeight) {
+		return (int) Math.ceil((Layout.getMargin() + Hud.COUNTER_HEIGHT + Hud.GAP) * Layout.getScale(screenWidth, screenHeight));
+	}
+
+	// Whole pixels for each tile
 	private int getMapScale(int renderHeight) {
 		return this.minimap.getScale((int) Math.max(Hud.MIN_MAP_SIZE, renderHeight * Hud.MAP_RATIO));
 	}
 
+	// Of the counters, the timer and the minimap
+	private double getColumnWidth(double scale, int renderHeight) {
+		return Math.max(Hud.MIN_COLUMN_WIDTH, this.match.getMap().getWidth() * this.getMapScale(renderHeight) / scale + Hud.MAP_PADDING * 2);
+	}
+
 	// Under the counters and the timer. color: of the player, death: its last one, or null
-	void renderMinimap(Graphics2D g, MatchClient client, FieldOfView view, double x, double y, Color color, Point2D death, int renderWidth, int renderHeight) {
-		int scale = this.getMapScale(renderHeight);
-		int top = Hud.COUNTER_HEIGHT + (client.isTraining() ? 0 : Hud.TIMER_HEIGHT);
-		int left = renderWidth - this.match.getMap().getWidth() * scale;
-		this.minimap.render(g, left, top, scale, view, x, y, color);
+	void renderMinimap(Graphics2D screenG, MatchClient client, FieldOfView view, double x, double y, Color color, Point2D death, int renderWidth, int renderHeight) {
+		double scale = Layout.getScale(renderWidth, renderHeight);
+		int mapScale = this.getMapScale(renderHeight);
+		double columnWidth = this.getColumnWidth(scale, renderHeight);
+		double boxX = renderWidth / scale - Layout.getMargin() - columnWidth;
+		double boxY = Layout.getMargin() + Hud.COUNTER_HEIGHT + Hud.GAP + (client.isTraining() ? 0 : Hud.TIMER_HEIGHT + Hud.COUNTER_GAP);
+		Graphics2D g = Layout.createGraphics(screenG, scale);
+		BoxRenderer.render(g, boxX, boxY, columnWidth, this.match.getMap().getHeight() * mapScale / scale + Hud.MAP_PADDING * 2);
+		g.dispose();
+		// In whole pixels, in the middle of its box
+		int left = (int) Math.round((boxX + columnWidth / 2) * scale - this.match.getMap().getWidth() * mapScale / 2.0);
+		int top = (int) Math.round((boxY + Hud.MAP_PADDING) * scale);
+		this.minimap.render(screenG, left, top, mapScale, view, x, y, color);
 		if(death != null) {
-			this.minimap.renderDeath(g, left, top, scale, death);
+			this.minimap.renderDeath(screenG, left, top, mapScale, death);
 		}
 	}
 
 	// Name of what the player has just selected, above its life. opacity: from 0 to 1
-	static void renderSelectedName(Graphics2D g, String name, double opacity, int renderWidth, int renderHeight) {
-		Font oldFont = g.getFont();
-		Composite oldComposite = g.getComposite();
+	static void renderSelectedName(Graphics2D screenG, String name, double opacity, int renderWidth, int renderHeight) {
+		double scale = Layout.getScale(renderWidth, renderHeight);
+		Graphics2D g = Layout.createGraphics(screenG, scale);
 		g.setFont(Hud.NAME_FONT);
 		g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) opacity));
-		int width = g.getFontMetrics().stringWidth(name) + 20;
-		int bottom = renderHeight - Hud.NAME_BOTTOM;
-		g.setColor(Hud.BACKGROUND_COLOR);
-		g.fillRect((renderWidth - width) / 2, bottom - Hud.NAME_HEIGHT, width, Hud.NAME_HEIGHT);
-		g.setColor(Color.WHITE);
-		g.drawString(name, (renderWidth - width) / 2 + 10, bottom - 7);
-		g.setComposite(oldComposite);
-		g.setFont(oldFont);
+		double bottom = renderHeight / scale - Layout.getMargin() - Hud.BOTTOM_HEIGHT - Hud.GAP;
+		double width = g.getFontMetrics().stringWidth(name) + 24;
+		BoxRenderer.render(g, renderWidth / scale / 2 - width / 2, bottom - Hud.NAME_HEIGHT, width, Hud.NAME_HEIGHT);
+		Hud.drawCentered(g, name, Hud.TEXT_COLOR, renderWidth / scale / 2, bottom - 8);
+		g.dispose();
 	}
 
 	// seconds: before the host removes the player
-	static void renderAfkWarning(Graphics2D g, double seconds, int renderWidth, int renderHeight) {
+	static void renderAfkWarning(Graphics2D screenG, double seconds, int renderWidth, int renderHeight) {
 		String text = String.format(Hud.AFK_TEXT, (int) Math.ceil(seconds));
-		Font oldFont = g.getFont();
+		double scale = Layout.getScale(renderWidth, renderHeight);
+		Graphics2D g = Layout.createGraphics(screenG, scale);
 		g.setFont(Hud.NAME_FONT);
-		int width = g.getFontMetrics().stringWidth(text) + 30;
-		g.setColor(Hud.DEATHS_COLOR);
-		g.fillRect((renderWidth - width) / 2, renderHeight / 4, width, 32);
-		g.setColor(Color.WHITE);
-		g.drawString(text, (renderWidth - width) / 2 + 15, renderHeight / 4 + 21);
-		g.setFont(oldFont);
+		double width = g.getFontMetrics().stringWidth(text) + 30;
+		double top = renderHeight / scale / 4;
+		BoxRenderer.fill(g, (renderWidth / scale - width) / 2, top, width, Hud.AFK_HEIGHT, Hud.DEATHS_COLOR);
+		Hud.drawCentered(g, text, Hud.TEXT_COLOR, renderWidth / scale / 2, top + 23);
+		g.dispose();
 	}
 
 	// Kills in blue, deaths in red, then the time that is left. As wide as the minimap
-	void renderCounters(Graphics2D g, MatchClient client, int renderWidth, int renderHeight) {
+	void renderCounters(Graphics2D screenG, MatchClient client, int renderWidth, int renderHeight) {
 		Score score = client.getScore(client.getPlayerId());
-		int width = this.match.getMap().getWidth() * this.getMapScale(renderHeight);
-		int x = renderWidth - width;
-		Hud.renderCounter(g, x, width / 2, score.kills, Hud.KILLS_COLOR);
-		Hud.renderCounter(g, x + width / 2, width - width / 2, score.deaths, Hud.DEATHS_COLOR);
+		double scale = Layout.getScale(renderWidth, renderHeight);
+		Graphics2D g = Layout.createGraphics(screenG, scale);
+		double width = this.getColumnWidth(scale, renderHeight);
+		double right = renderWidth / scale - Layout.getMargin();
+		double top = Layout.getMargin();
+		double counterWidth = (width - Hud.GAP) / 2;
+		Hud.renderCounter(g, right - width, top, counterWidth, "K " + score.kills, Hud.KILLS_COLOR);
+		Hud.renderCounter(g, right - counterWidth, top, counterWidth, "D " + score.deaths, Hud.DEATHS_COLOR);
 		if(!client.isTraining()) {
-			Hud.renderTimer(g, x, width, Hud.getTimerText(client.getTimeLeft(), this.match.getElapsedSecond(), client.getKillGoal()));
+			Hud.renderTimer(g, right, top + Hud.COUNTER_HEIGHT + Hud.COUNTER_GAP, width, Hud.getTimerText(client.getTimeLeft(), this.match.getElapsedSecond(), client.getKillGoal()));
 		}
+		g.dispose();
 	}
 
-	private static void renderCounter(Graphics2D g, int x, int width, int count, Color color) {
-		Font oldFont = g.getFont();
-		g.setFont(Hud.COUNTER_FONT);
+	private static void drawCentered(Graphics2D g, String text, Color color, double centerX, double y) {
 		g.setColor(color);
-		g.fillRect(x, 0, width, Hud.COUNTER_HEIGHT);
-		g.setColor(Color.WHITE);
-		String text = String.valueOf(count);
-		g.drawString(text, x + (width - g.getFontMetrics().stringWidth(text)) / 2, 21);
-		g.setFont(oldFont);
+		g.drawString(text, (float) (centerX - g.getFontMetrics().stringWidth(text) / 2.0), (float) y);
+	}
+
+	private static void renderCounter(Graphics2D g, double x, double y, double width, String text, Color color) {
+		g.setFont(Hud.COUNTER_FONT);
+		BoxRenderer.fill(g, x, y, width, Hud.COUNTER_HEIGHT, color);
+		Hud.drawCentered(g, text, Hud.TEXT_COLOR, x + width / 2, y + 23);
 	}
 
 	// The time that is left, else since the start, then the goal if there is one
@@ -204,18 +253,12 @@ class Hud {
 		return killGoal == ServerSettings.NO_GOAL ? time : time + "   Goal: " + killGoal;
 	}
 
-	private static void renderTimer(Graphics2D g, int x, int width, String text) {
-		Font oldFont = g.getFont();
+	private static void renderTimer(Graphics2D g, double right, double y, double minWidth, String text) {
 		g.setFont(Hud.TIMER_FONT);
 		// Farther to the left if it needs more room than the counters
-		int textWidth = g.getFontMetrics().stringWidth(text);
-		int boxWidth = Math.max(width, textWidth + 12);
-		int boxX = x + width - boxWidth;
-		g.setColor(Hud.BACKGROUND_COLOR);
-		g.fillRect(boxX, Hud.COUNTER_HEIGHT, boxWidth, Hud.TIMER_HEIGHT);
-		g.setColor(Color.WHITE);
-		g.drawString(text, boxX + (boxWidth - textWidth) / 2, Hud.COUNTER_HEIGHT + 17);
-		g.setFont(oldFont);
+		double width = Math.max(minWidth, g.getFontMetrics().stringWidth(text) + 20);
+		BoxRenderer.render(g, right - width, y, width, Hud.TIMER_HEIGHT);
+		Hud.drawCentered(g, text, Hud.TEXT_COLOR, right - width / 2, y + 22);
 	}
 
 	// Rounded up: 0:00 is the end
@@ -224,36 +267,35 @@ class Hud {
 		return String.format("%d:%02d", left / 60, left % 60);
 	}
 
-	static void renderPing(Graphics2D g, MatchClient client) {
+	static void renderPing(Graphics2D screenG, MatchClient client, int renderWidth, int renderHeight) {
 		if(client.isTraining()) {
 			return;
 		}
 		int ping = client.getPing(client.getPlayerId());
 		String text = ping < 0 ? "Ping: ..." : "Ping: " + ping + " ms";
-		Font oldFont = g.getFont();
+		double scale = Layout.getScale(renderWidth, renderHeight);
+		Graphics2D g = Layout.createGraphics(screenG, scale);
 		g.setFont(Hud.PING_FONT);
-		g.setColor(Hud.BACKGROUND_COLOR);
-		g.fillRect(0, Hud.PING_TOP, g.getFontMetrics().stringWidth(text) + 10, Hud.PING_HEIGHT);
-		g.setColor(Color.WHITE);
-		g.drawString(text, 5, Hud.PING_TOP + 14);
-		g.setFont(oldFont);
+		double width = g.getFontMetrics().stringWidth(text) + 14;
+		BoxRenderer.render(g, Hud.PING_X / scale, Layout.PING_TOP / scale, width, Layout.PING_HEIGHT);
+		Hud.drawCentered(g, text, Hud.TEXT_COLOR, Hud.PING_X / scale + width / 2, Layout.PING_TOP / scale + 14);
+		g.dispose();
 	}
 
 	// One above the other: a full circle is ready, the others fill up
-	private static void renderDodges(Graphics2D g, double[] progresses, int x, int top) {
+	private static void renderDodges(Graphics2D g, double[] progresses, double x, double top) {
 		if(progresses.length == 0) {
 			return;
 		}
-		g.setColor(Hud.OTHER_SLOT_COLOR);
-		g.fillRect(x, top, Hud.DODGE_WIDTH, Hud.SLOT_HEIGHT);
-		double space = (double) Hud.SLOT_HEIGHT / progresses.length;
+		BoxRenderer.render(g, x, top, Hud.DODGE_WIDTH, Hud.SLOT_HEIGHT);
+		double space = (double) (Hud.SLOT_HEIGHT - Hud.SMALL_GAP) / progresses.length;
 		double size = Math.min(Hud.DODGE_SIZE, space * 0.8);
 		for(int i = 0; i < progresses.length; i++) {
 			double circleX = x + (Hud.DODGE_WIDTH - size) / 2;
-			double circleY = top + space * i + (space - size) / 2;
+			double circleY = top + Hud.SMALL_GAP / 2.0 + space * i + (space - size) / 2;
 			g.setColor(Hud.EMPTY_BAR_COLOR);
 			g.fill(new Ellipse2D.Double(circleX, circleY, size, size));
-			g.setColor(progresses[i] == 1 ? Hud.DODGE_COLOR : Color.GRAY);
+			g.setColor(progresses[i] == 1 ? Hud.DODGE_COLOR : Color.LIGHT_GRAY);
 			g.fill(new Arc2D.Double(circleX, circleY, size, size, 90, -360 * progresses[i], Arc2D.PIE));
 		}
 	}
@@ -262,147 +304,112 @@ class Hud {
 		return Function.getColorFromHex(this.config.getGun(type).color.get());
 	}
 
-	// Same width as the gun slots. maximumHp: with the bonuses
-	private void renderLife(Graphics2D g, LifeState life, int maximumHp, int centerX, int bottom) {
-		int x = centerX - Hud.BAR_WIDTH / 2;
-		Hud.renderBar(g, x, bottom - 12, 12, (double) life.hp / maximumHp, Color.WHITE);
+	// As wide as the gun slots: the shield, then the HP. maximumHp: with the bonuses
+	private void renderLife(Graphics2D g, LifeState life, int maximumHp, double x, double top) {
 		if(life.isUnbreakable()) {
 			// The time that is left. The normal shield comes back after it.
-			Hud.renderBar(g, x, bottom - 20, 5, life.unbreakableLeft / this.config.unbreakableShieldDuration.get(), Hud.UNBREAKABLE_SHIELD_COLOR);
+			Hud.renderBar(g, x, top, Hud.BAR_WIDTH, Hud.SHIELD_HEIGHT, life.unbreakableLeft / this.config.unbreakableShieldDuration.get(), Hud.UNBREAKABLE_SHIELD_COLOR);
 		} else {
-			Hud.renderBar(g, x, bottom - 20, 5, (double) life.shield / Math.max(1, this.config.maximumShield.get()), PickupRenderer.SHIELD_COLOR);
+			Hud.renderBar(g, x, top, Hud.BAR_WIDTH, Hud.SHIELD_HEIGHT, (double) life.shield / Math.max(1, this.config.maximumShield.get()), PickupRenderer.SHIELD_COLOR);
 		}
+		Hud.renderBar(g, x, top + Hud.SHIELD_HEIGHT + Hud.SMALL_GAP, Hud.BAR_WIDTH, Hud.HP_HEIGHT, (double) life.hp / maximumHp, Color.WHITE);
 	}
 
 	// progress: from 0 to 1
-	private static void renderBar(Graphics2D g, int x, int y, int height, double progress, Color color) {
+	private static void renderBar(Graphics2D g, double x, double y, double width, double height, double progress, Color color) {
 		g.setColor(Hud.EMPTY_BAR_COLOR);
-		g.fillRect(x, y, Hud.BAR_WIDTH, height);
+		g.fill(new Rectangle2D.Double(x, y, width, height));
 		g.setColor(color);
 		// At least one pixel while something is left
-		g.fillRect(x, y, (int) Math.ceil(Hud.BAR_WIDTH * Math.min(1, progress)), height);
+		g.fill(new Rectangle2D.Double(x, y, Math.ceil(width * Math.min(1, progress)), height));
 	}
 
-	// The bar under the selected gun fills up during its reload
-	private void renderGunSlots(Graphics2D g, Player player, int left, int top) {
+	// The bar at the bottom of the selected gun fills up during its reload
+	private void renderGunSlots(Graphics2D g, Player player, double left, double top) {
 		GunSlotsState guns = player.getGunSlots();
-		Font oldFont = g.getFont();
-		g.setFont(Hud.SLOT_FONT);
-		int width = (Hud.BAR_WIDTH - Hud.SLOT_GAP * (guns.getNbSlots() - 1)) / guns.getNbSlots();
+		double width = (double) (Hud.BAR_WIDTH - Hud.GAP * (guns.getNbSlots() - 1)) / guns.getNbSlots();
 		for(int i = 0; i < guns.getNbSlots(); i++) {
-			int x = left + i * (width + Hud.SLOT_GAP);
+			double x = left + i * (width + Hud.GAP);
 			GunState gun = guns.getGun(i);
 			boolean isSelected = player.isGunUsed() && gun != null && i == guns.selected;
-			g.setColor(isSelected ? Hud.SLOT_COLOR : Hud.OTHER_SLOT_COLOR);
-			g.fillRect(x, top, width, Hud.SLOT_HEIGHT);
+			BoxRenderer.render(g, x, top, width, Hud.SLOT_HEIGHT, isSelected);
 			if(gun == null) {
 				continue;
 			}
-			Color color = this.getColor(gun.type);
-			GunRenderer.render(g, gun.type, color, x + (width - GunRenderer.WIDTH * Hud.SLOT_GUN_SCALE) / 2, top + 4, Hud.SLOT_GUN_SCALE);
-			if(isSelected) {
-				g.setColor(color);
-				g.drawRect(x, top, width - 1, Hud.SLOT_HEIGHT - 1);
-			}
+			GunRenderer.render(g, gun.type, this.getColor(gun.type), x + (width - GunRenderer.WIDTH * Hud.SLOT_GUN_SCALE) / 2, top + 8, Hud.SLOT_GUN_SCALE);
 			// On the left side, from top to bottom
-			int accessoryY = top + 6;
+			double accessoryY = top + 10;
 			for(AccessoryType accessory: gun.accessories) {
-				AccessoryRenderer.render(g, accessory, x + 9, accessoryY, Hud.SLOT_ACCESSORY_SCALE);
+				AccessoryRenderer.render(g, accessory, x + 11, accessoryY, Hud.SLOT_ACCESSORY_SCALE);
 				accessoryY += Hud.SLOT_ACCESSORY_SPACE;
 			}
-			String text = Hud.getAmmoText(gun);
-			g.setColor(isSelected ? Color.WHITE : Color.LIGHT_GRAY);
-			g.drawString(text, x + (width - g.getFontMetrics().stringWidth(text)) / 2, top + Hud.SLOT_HEIGHT - 7);
+			g.setFont(Hud.SLOT_FONT);
+			Hud.drawCentered(g, Hud.getAmmoText(gun), isSelected ? Hud.TEXT_COLOR : Hud.OTHER_TEXT_COLOR, x + width / 2, top + 50);
 			if(i == guns.selected && player.getReloadProgress() >= 0) {
-				g.setColor(Hud.EMPTY_BAR_COLOR);
-				g.fillRect(x, top + Hud.SLOT_HEIGHT - Hud.RELOAD_HEIGHT, width, Hud.RELOAD_HEIGHT);
-				g.setColor(Color.WHITE);
-				g.fillRect(x, top + Hud.SLOT_HEIGHT - Hud.RELOAD_HEIGHT, (int) Math.round(width * player.getReloadProgress()), Hud.RELOAD_HEIGHT);
+				Hud.renderBar(g, x + Hud.RELOAD_MARGIN, top + Hud.SLOT_HEIGHT - Hud.RELOAD_HEIGHT - 3, width - Hud.RELOAD_MARGIN * 2, Hud.RELOAD_HEIGHT, player.getReloadProgress(), Color.WHITE);
 			}
 		}
-		g.setFont(oldFont);
 	}
 
 	private static String getAmmoText(GunState gun) {
 		return gun.magazine == 0 && gun.ammo == 0 ? "No ammo" : gun.magazine + " / " + gun.ammo;
 	}
 
-	// One above the other, as high as the gun slots. Each one: its key, its icon and how many.
-	private void renderThrowableSlots(Graphics2D g, ThrowableSlotsState throwables, int x, int top) {
-		if(throwables.getNbSlots() == 0) {
-			return;
-		}
-		Font oldFont = g.getFont();
-		int height = (Hud.SLOT_HEIGHT - Hud.SLOT_GAP * (throwables.getNbSlots() - 1)) / throwables.getNbSlots();
+	// One above the other. Each one: its icon, how many, and its key under it
+	private void renderThrowableSlots(Graphics2D g, ThrowableSlotsState throwables, double x, double bottom) {
+		double y = bottom - throwables.getNbSlots() * (Hud.THROWABLE_SLOT_HEIGHT + Hud.SMALL_GAP) + Hud.SMALL_GAP;
 		for(int i = 0; i < throwables.getNbSlots(); i++) {
-			int y = top + i * (height + Hud.SLOT_GAP);
 			ThrowableType type = throwables.getType(i);
 			boolean isSelected = i == throwables.selected;
-			g.setColor(isSelected ? Hud.SLOT_COLOR : Hud.OTHER_SLOT_COLOR);
-			g.fillRect(x, y, Hud.THROWABLE_SLOT_WIDTH, height);
-			int textY = y + height / 2 + 5;
-			g.setFont(Hud.THROWABLE_KEY_FONT);
-			g.setColor(Color.LIGHT_GRAY);
-			g.drawString(this.controls.getShortTitle(Control.getThrowable(i)), x + 4, textY - 1);
-			if(type == null) {
-				continue;
+			BoxRenderer.render(g, x, y, Hud.THROWABLE_SLOT_WIDTH, Hud.THROWABLE_SLOT_HEIGHT, isSelected);
+			double textX = x + Hud.THROWABLE_SLOT_WIDTH - 19;
+			g.setFont(Hud.KEY_FONT);
+			Hud.drawCentered(g, this.controls.getShortTitle(Control.getThrowable(i)), Hud.OTHER_TEXT_COLOR, textX, y + 33);
+			if(type != null) {
+				ThrowableRenderer.renderDiamond(g, type, x + 21, y + Hud.THROWABLE_SLOT_HEIGHT / 2.0, Hud.THROWABLE_SLOT_SCALE);
+				g.setFont(Hud.SLOT_FONT);
+				Hud.drawCentered(g, "x" + throwables.getCount(i), isSelected ? Hud.TEXT_COLOR : Hud.OTHER_TEXT_COLOR, textX, y + 19);
 			}
-			ThrowableRenderer.renderDiamond(g, type, x + Hud.THROWABLE_SLOT_WIDTH / 2.0, y + height / 2.0, Hud.THROWABLE_SLOT_SCALE);
-			g.setFont(Hud.SLOT_FONT);
-			g.setColor(isSelected ? Color.WHITE : Color.LIGHT_GRAY);
-			g.drawString(String.valueOf(throwables.getCount(i)), x + Hud.THROWABLE_SLOT_WIDTH - 13, textY);
-			if(isSelected) {
-				g.setColor(ThrowableRenderer.getColor(type));
-				g.drawRect(x, y, Hud.THROWABLE_SLOT_WIDTH - 1, height - 1);
-			}
+			y += Hud.THROWABLE_SLOT_HEIGHT + Hud.SMALL_GAP;
 		}
-		g.setFont(oldFont);
 	}
 
-	// Bottom left, one above the other, with their keys
-	private void renderStoredEffects(Graphics2D g, ThrowableSlotsState throwables, int bottom) {
-		Font oldFont = g.getFont();
-		g.setFont(Hud.SLOT_FONT);
-		int space = Hud.STORED_SLOT_HEIGHT + Hud.SLOT_GAP;
-		int y = bottom - throwables.getNbEffectSlots() * space + Hud.SLOT_GAP;
+	// One above the other, with their keys in the corner
+	private void renderStoredEffects(Graphics2D g, ThrowableSlotsState throwables, double x, double bottom) {
+		int space = Hud.EFFECT_SIZE + Hud.SMALL_GAP;
+		double y = bottom - throwables.getNbEffectSlots() * space + Hud.SMALL_GAP;
 		for(int i = 0; i < throwables.getNbEffectSlots(); i++) {
 			EffectType type = throwables.getEffect(i);
 			boolean isSelected = i + ThrowableSlotsState.FIRST_EFFECT == throwables.selected;
-			g.setColor(isSelected ? Hud.SLOT_COLOR : Hud.OTHER_SLOT_COLOR);
-			g.fillRect(Hud.SLOT_BOTTOM, y, Hud.STORED_SLOT_WIDTH, Hud.STORED_SLOT_HEIGHT);
-			g.setColor(isSelected ? Color.WHITE : Color.LIGHT_GRAY);
-			g.drawString(this.controls.getShortTitle(Control.getStored(i)), Hud.SLOT_BOTTOM + 5, y + Hud.STORED_SLOT_HEIGHT / 2 + 5);
-			if(isSelected) {
-				g.drawRect(Hud.SLOT_BOTTOM, y, Hud.STORED_SLOT_WIDTH - 1, Hud.STORED_SLOT_HEIGHT - 1);
-			}
+			BoxRenderer.render(g, x, y, Hud.EFFECT_SIZE, Hud.EFFECT_SIZE, isSelected);
 			if(type != null) {
-				EffectRenderer.renderStored(g, type, Hud.SLOT_BOTTOM + Hud.STORED_SLOT_WIDTH - 19, y + Hud.STORED_SLOT_HEIGHT / 2.0, Hud.STORED_SLOT_SCALE);
+				EffectRenderer.renderStored(g, type, x + Hud.EFFECT_SIZE / 2.0 + 3, y + Hud.EFFECT_SIZE / 2.0 + 3, Hud.STORED_SCALE);
 			}
+			g.setFont(Hud.KEY_FONT);
+			g.setColor(isSelected ? Hud.TEXT_COLOR : Hud.OTHER_TEXT_COLOR);
+			g.drawString(this.controls.getShortTitle(Control.getStored(i)), (float) x + 5, (float) y + 12);
 			y += space;
 		}
-		g.setFont(oldFont);
 	}
 
-	// Icons side by side, with the time that is left.
-	private void renderEffects(Graphics2D g, EffectsState effects, int centerX, int top) {
+	// Icons side by side, with the time that is left. The maluses have a red border
+	private void renderEffects(Graphics2D g, EffectsState effects, double centerX, double top) {
 		List<EffectType> types = new ArrayList<EffectType>();
 		for(EffectType type: EffectType.values()) {
 			if(effects.isActive(type)) {
 				types.add(type);
 			}
 		}
-		int space = Hud.EFFECT_SIZE + Hud.EFFECT_GAP;
-		int x = centerX - (types.size() * space - Hud.EFFECT_GAP) / 2;
+		int space = Hud.EFFECT_SIZE + Hud.GAP;
+		double x = centerX - (types.size() * space - Hud.GAP) / 2.0;
 		for(EffectType type: types) {
 			double center = Hud.EFFECT_SIZE / 2.0;
-			g.setColor(Hud.SLOT_COLOR);
-			g.fillRect(x, top, Hud.EFFECT_SIZE, Hud.EFFECT_SIZE);
-			if(type.isMalus()) {
-				g.setColor(Hud.MALUS_COLOR);
-				g.drawRect(x, top, Hud.EFFECT_SIZE - 1, Hud.EFFECT_SIZE - 1);
-			}
+			BoxRenderer.render(g, x, top, Hud.EFFECT_SIZE, Hud.EFFECT_SIZE);
 			EffectRenderer.render(g, type, x + center, top + center);
-			EffectRenderer.renderTime(g, x + center, top + center, center - 1, effects.getSecondsLeft(type) / this.config.getEffect(type).duration.get(), this.timerOpacity);
+			EffectRenderer.renderTime(g, x + center, top + center, center - 2, effects.getSecondsLeft(type) / this.config.getEffect(type).duration.get(), this.timerOpacity);
+			if(type.isMalus()) {
+				BoxRenderer.renderBorder(g, x, top, Hud.EFFECT_SIZE, Hud.EFFECT_SIZE, Hud.MALUS_COLOR, true);
+			}
 			x += space;
 		}
 	}

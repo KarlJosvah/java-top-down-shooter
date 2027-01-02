@@ -19,6 +19,7 @@ import game.ThrowableSlotsState;
 import config.GunType;
 import config.MatchConfig;
 
+import render.BoxRenderer;
 import render.AmmoRenderer;
 import render.GunRenderer;
 import render.EffectRenderer;
@@ -75,7 +76,9 @@ class EquipmentPanel {
 	private GunSlotsState guns = null;
 	private ThrowableSlotsState throwables = null;
 	private double scale = 1;
+	// On the screen
 	private double left = 0;
+	private int top = 0;
 	private Point2D cursor = new Point2D.Double();
 	// The one that follows the cursor, or null
 	private Cell dragged = null;
@@ -126,12 +129,14 @@ class EquipmentPanel {
 	void update(GunSlotsState newGuns, ThrowableSlotsState newThrowables, int screenWidth, int screenHeight) {
 		this.guns = newGuns;
 		this.throwables = newThrowables;
-		this.scale = Math.min(1, Math.min((screenHeight - BagPanel.TOP - BagPanel.BOTTOM) / this.height, screenWidth * BagPanel.SHARED_WIDTH / EquipmentPanel.WIDTH));
-		this.left = screenWidth - EquipmentPanel.WIDTH * this.scale;
+		int margin = Layout.getPixelMargin(screenWidth, screenHeight);
+		this.top = Hud.getCountersBottom(screenWidth, screenHeight);
+		this.scale = Math.min(Layout.getPanelScale(screenWidth, screenHeight), Math.min((screenHeight - this.top - margin) / this.height, screenWidth * BagPanel.SHARED_WIDTH / EquipmentPanel.WIDTH));
+		this.left = screenWidth - margin - EquipmentPanel.WIDTH * this.scale;
 	}
 
 	void moveCursor(int x, int y) {
-		this.cursor = new Point2D.Double((x - this.left) / this.scale, (y - BagPanel.TOP) / this.scale);
+		this.cursor = new Point2D.Double((x - this.left) / this.scale, (y - this.top) / this.scale);
 	}
 
 	private Cell getCellUnderCursor() {
@@ -157,7 +162,7 @@ class EquipmentPanel {
 	}
 
 	private AffineTransform getTransform() {
-		return new AffineTransform(this.scale, 0, 0, this.scale, this.left, BagPanel.TOP);
+		return new AffineTransform(this.scale, 0, 0, this.scale, this.left, this.top);
 	}
 
 	// Middle of an item on the screen. For the tests
@@ -171,8 +176,7 @@ class EquipmentPanel {
 	void render(Graphics2D screenG) {
 		Graphics2D g = (Graphics2D) screenG.create();
 		g.transform(this.getTransform());
-		g.setColor(BagPanel.BACKGROUND_COLOR);
-		g.fill(new Rectangle2D.Double(0, 0, EquipmentPanel.WIDTH, this.height));
+		BoxRenderer.render(g, 0, 0, EquipmentPanel.WIDTH, this.height);
 		g.setColor(Color.WHITE);
 		g.setFont(BagPanel.TITLE_FONT);
 		g.drawString(EquipmentPanel.TITLE, BagPanel.MARGIN, 24);
@@ -184,8 +188,7 @@ class EquipmentPanel {
 		}
 		Cell hovered = this.dragged == null ? this.getCellUnderCursor() : this.dragged;
 		for(Cell cell: this.cells) {
-			g.setColor(cell == hovered ? BagPanel.HOVER_COLOR : BagPanel.CELL_COLOR);
-			g.fill(cell.bounds);
+			BagPanel.renderCellBox(g, cell.bounds, cell == hovered);
 			this.renderIcon(g, cell.item, cell.bounds.getX() + EquipmentPanel.ICON_X, cell.bounds.getCenterY(), 1);
 			g.setFont(BagPanel.TEXT_FONT);
 			g.setColor(this.isAvailable(cell.item) ? Color.WHITE : EquipmentPanel.UNAVAILABLE_COLOR);

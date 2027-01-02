@@ -13,6 +13,8 @@ import java.util.ArrayList;
 import config.Control;
 import config.Controls;
 
+import render.BoxRenderer;
+
 import root.gamestate.MenuState;
 
 // Over the match, which goes on behind it. With the keyboard, or with the mouse.
@@ -47,7 +49,9 @@ class PauseMenu {
 	private static final String RESET_CONFIRM_TITLE = "Are you sure?";
 	private static final String RESET_CONFIRM_TEXT = "Choose it again to reset the stats. This cannot be undone.";
 	private static final String RESET_FORBIDDEN_TEXT = "The host does not allow it.";
-	private static final Color SHADOW_COLOR = new Color(0, 0, 0, 200);
+	private static final Color SHADOW_COLOR = new Color(0, 0, 0, 130);
+	// Around the choices: with all of them, it still fits in the smallest window
+	private static final int BOX_MARGIN = 10;
 	private static final Color UNAVAILABLE_COLOR = Color.GRAY;
 	private static final Font HELP_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 14);
 	private static final Font KEY_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 14);
@@ -71,8 +75,10 @@ class PauseMenu {
 	// Chosen once: the second time does it
 	private boolean isResetAsked = false;
 	private int selected = 0;
+	// Of the screen, in the units of the sizes above
 	private int width = 0;
 	private int height = 0;
+	private double scale = 1;
 
 	// respawnText and quitText: what these choices do, canResetAll: true for the host, canReset: false if the host does not allow it
 	PauseMenu(Font menuFont, Controls controls, String respawnText, String quitText, boolean canResetAll, boolean canReset) {
@@ -132,8 +138,9 @@ class PauseMenu {
 
 	// width and height: of the screen, canRespawn: false for a dead player
 	void update(int width, int height, boolean canRespawn) {
-		this.width = width;
-		this.height = height;
+		this.scale = Layout.getPanelScale(width, height);
+		this.width = (int) Math.ceil(width / this.scale);
+		this.height = (int) Math.ceil(height / this.scale);
 		this.canRespawn = canRespawn;
 	}
 
@@ -211,9 +218,10 @@ class PauseMenu {
 		return this.choices;
 	}
 
+	// x and y: on the screen
 	private Choice getChoiceAt(int x, int y) {
 		for(Choice choice: this.choices) {
-			if(this.getBounds(choice).contains(x, y)) {
+			if(this.getBounds(choice).contains(x / this.scale, y / this.scale)) {
 				return choice;
 			}
 		}
@@ -237,8 +245,8 @@ class PauseMenu {
 
 // ======================================================================================================================================================
 
-	void render(Graphics2D g) {
-		Font oldFont = g.getFont();
+	void render(Graphics2D screenG) {
+		Graphics2D g = Layout.createGraphics(screenG, this.scale);
 		g.setColor(PauseMenu.SHADOW_COLOR);
 		g.fillRect(0, 0, this.width, this.height);
 		if(this.areControlsShown) {
@@ -246,22 +254,27 @@ class PauseMenu {
 		} else {
 			this.renderChoices(g);
 		}
-		g.setFont(oldFont);
+		g.dispose();
 	}
 
 	private void renderChoices(Graphics2D g) {
 		int top = (this.height - this.getHeight()) / 2;
+		this.renderBox(g, PauseMenu.OPTION_WIDTH, top, this.getHeight());
 		this.drawCentered(g, this.menuFont, Color.WHITE, PauseMenu.TITLE, top + 36);
 		this.drawCentered(g, PauseMenu.HELP_FONT, Color.LIGHT_GRAY, PauseMenu.TITLE_HELP_TEXT, top + 60);
 		for(Choice choice: this.choices) {
 			Rectangle bounds = this.getBounds(choice);
 			if(choice == this.choices.get(this.selected)) {
-				g.setColor(MenuState.SELECTED_OPTION_COLOR);
-				g.fill(bounds);
+				BoxRenderer.fill(g, bounds.x, bounds.y, bounds.width, bounds.height, MenuState.SELECTED_OPTION_COLOR);
 			}
 			this.drawCentered(g, this.menuFont, this.isAvailable(choice) ? Color.WHITE : PauseMenu.UNAVAILABLE_COLOR, this.getTitle(choice), bounds.y + 28);
 		}
 		this.drawCentered(g, PauseMenu.HELP_FONT, Color.LIGHT_GRAY, this.getHelpText(), top + this.getHeight() - 14);
+	}
+
+	// width: of what is inside
+	private void renderBox(Graphics2D g, int boxWidth, int top, int boxHeight) {
+		BoxRenderer.render(g, (this.width - boxWidth) / 2 - PauseMenu.BOX_MARGIN, top, boxWidth + PauseMenu.BOX_MARGIN * 2, boxHeight);
 	}
 
 	// About the selected choice, can be empty
@@ -284,6 +297,7 @@ class PauseMenu {
 	private void renderControls(Graphics2D g) {
 		int nbRows = (this.controls.length + 1) / 2;
 		int top = (this.height - nbRows * PauseMenu.CONTROLS_ROW_HEIGHT) / 2;
+		this.renderBox(g, PauseMenu.CONTROLS_WIDTH, top - 52, nbRows * PauseMenu.CONTROLS_ROW_HEIGHT + 92);
 		this.drawCentered(g, this.menuFont, Color.WHITE, Choice.CONTROLS.title, top - 24);
 		for(int i = 0; i < this.controls.length; i++) {
 			int x = (this.width - PauseMenu.CONTROLS_WIDTH) / 2 + i / nbRows * (PauseMenu.CONTROLS_WIDTH / 2 + 10);

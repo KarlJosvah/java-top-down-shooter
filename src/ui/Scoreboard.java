@@ -14,6 +14,7 @@ import game.Score;
 import net.PlayerInfo;
 import net.MatchClient;
 
+import render.BoxRenderer;
 import render.PlayerRenderer;
 
 // Table of all the players, the best one first
@@ -27,12 +28,11 @@ class Scoreboard {
 	private static final int[] COLUMNS_X = {305, 370, 435, 515, 595};
 
 	private static final int PANEL_MARGIN = 10;
-	private static final Color PANEL_COLOR = new Color(0, 0, 0, 200);
 	private static final Font TITLE_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 13);
 	private static final Font ROW_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 14);
 	private static final Color TITLE_COLOR = Color.LIGHT_GRAY;
-	private static final Color BACKGROUND_COLOR = new Color(40, 40, 40);
-	private static final Color OWN_BACKGROUND_COLOR = new Color(75, 75, 75);
+	private static final Color BACKGROUND_COLOR = new Color(40, 45, 57);
+	private static final Color OWN_BACKGROUND_COLOR = new Color(74, 80, 96);
 
 	static class Row {
 		final String name;
@@ -80,15 +80,17 @@ class Scoreboard {
 		return String.format(Locale.ROOT, "%.2f", (double) score.kills / Math.max(1, score.deaths));
 	}
 
-	// Over the match
-	void renderPanel(Graphics2D g, int centerX, int centerY) {
+	// Over the match, in the middle of the screen
+	void renderPanel(Graphics2D screenG, int renderWidth, int renderHeight) {
+		double scale = Layout.getPanelScale(renderWidth, renderHeight);
+		Graphics2D g = (Graphics2D) screenG.create();
+		g.translate(renderWidth / 2, renderHeight / 2);
+		g.scale(scale, scale);
 		int width = Scoreboard.WIDTH + Scoreboard.PANEL_MARGIN * 2;
 		int height = (this.rows.size() + 1) * Scoreboard.ROW_HEIGHT + Scoreboard.PANEL_MARGIN * 2;
-		Font oldFont = g.getFont();
-		g.setColor(Scoreboard.PANEL_COLOR);
-		g.fillRect(centerX - width / 2, centerY - height / 2, width, height);
-		this.render(g, centerX, centerY - height / 2 + Scoreboard.PANEL_MARGIN);
-		g.setFont(oldFont);
+		BoxRenderer.render(g, -width / 2, -height / 2, width, height);
+		this.render(g, 0, -height / 2 + Scoreboard.PANEL_MARGIN);
+		g.dispose();
 	}
 
 	// y: top of the table
@@ -108,8 +110,7 @@ class Scoreboard {
 
 	private void renderRow(Graphics2D g, int index, int x, int y) {
 		Row row = this.rows.get(index);
-		g.setColor(row.isOwn ? Scoreboard.OWN_BACKGROUND_COLOR : Scoreboard.BACKGROUND_COLOR);
-		g.fillRect(x, y, Scoreboard.WIDTH, Scoreboard.ROW_HEIGHT - 1);
+		BoxRenderer.fill(g, x, y, Scoreboard.WIDTH, Scoreboard.ROW_HEIGHT - 1, row.isOwn ? Scoreboard.OWN_BACKGROUND_COLOR : Scoreboard.BACKGROUND_COLOR);
 		PlayerRenderer.render(g, x + 42, y + 10, Scoreboard.PLAYER_RADIUS, 0, new Color(row.color));
 		g.setColor(Color.WHITE);
 		g.drawString(String.valueOf(index + 1), x + 10, y + 15);
