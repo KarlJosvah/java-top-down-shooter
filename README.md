@@ -15,7 +15,7 @@ Everyone needs the same protocol number, shown at the bottom left of the menus. 
 
 ## Host a match
 
-1. Choose **Create server**, then a name, a duration and a map size.
+1. Choose **Create server**, then a name, a duration, a kill goal and a map size. Without a time limit, the match ends with the kill goal, or when you leave.
 2. Allow the game in the Windows firewall for **private networks**, if Windows asks.
 3. Wait for the others, then start the match. Players can still join after the start.
 

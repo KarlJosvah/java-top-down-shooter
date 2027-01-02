@@ -32,6 +32,7 @@ import config.AccessoryType;
 import config.ThrowableType;
 
 import net.MatchClient;
+import net.ServerSettings;
 
 import render.Minimap;
 import render.GunRenderer;
@@ -141,7 +142,7 @@ class Hud {
 		Hud.renderCounter(g, x, width / 2, score.kills, Hud.KILLS_COLOR);
 		Hud.renderCounter(g, x + width / 2, width - width / 2, score.deaths, Hud.DEATHS_COLOR);
 		if(!client.isTraining()) {
-			Hud.renderTimer(g, x, width, client.getTimeLeft());
+			Hud.renderTimer(g, x, width, Hud.getTimerText(client.getTimeLeft(), this.match.getElapsedSecond(), client.getKillGoal()));
 		}
 	}
 
@@ -156,14 +157,23 @@ class Hud {
 		g.setFont(oldFont);
 	}
 
-	private static void renderTimer(Graphics2D g, int x, int width, double timeLeft) {
+	// The time that is left, else since the start, then the goal if there is one
+	static String getTimerText(double timeLeft, double elapsedSecond, int killGoal) {
+		String time = Double.isInfinite(timeLeft) ? GameLog.getTimeText(elapsedSecond) : Hud.getTimeText(timeLeft);
+		return killGoal == ServerSettings.NO_GOAL ? time : time + "   Goal: " + killGoal;
+	}
+
+	private static void renderTimer(Graphics2D g, int x, int width, String text) {
 		Font oldFont = g.getFont();
 		g.setFont(Hud.TIMER_FONT);
+		// Farther to the left if it needs more room than the counters
+		int textWidth = g.getFontMetrics().stringWidth(text);
+		int boxWidth = Math.max(width, textWidth + 12);
+		int boxX = x + width - boxWidth;
 		g.setColor(Hud.BACKGROUND_COLOR);
-		g.fillRect(x, Hud.COUNTER_HEIGHT, width, Hud.TIMER_HEIGHT);
+		g.fillRect(boxX, Hud.COUNTER_HEIGHT, boxWidth, Hud.TIMER_HEIGHT);
 		g.setColor(Color.WHITE);
-		String text = Hud.getTimeText(timeLeft);
-		g.drawString(text, x + (width - g.getFontMetrics().stringWidth(text)) / 2, Hud.COUNTER_HEIGHT + 17);
+		g.drawString(text, boxX + (boxWidth - textWidth) / 2, Hud.COUNTER_HEIGHT + 17);
 		g.setFont(oldFont);
 	}
 

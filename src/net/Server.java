@@ -281,6 +281,7 @@ public class Server {
 		this.sendToAll(new MatchStart(config, map, this.getDurationSecond()));
 	}
 
+	// 0 if there is no limit
 	private int getDurationSecond() {
 		return this.settings.getDurationMinutes() * 60;
 	}
@@ -359,6 +360,11 @@ public class Server {
 		}
 	}
 
+	private boolean isGoalReached() {
+		int goal = this.settings.getKillGoal();
+		return goal != ServerSettings.NO_GOAL && this.match.getScores().values().stream().anyMatch(score -> score.kills >= goal);
+	}
+
 	private void tickMatch(double elapsedSecond) {
 		HostPackets.Received received = null;
 		while((received = this.packets.poll()) != null) {
@@ -378,7 +384,11 @@ public class Server {
 		}
 		this.match.tick();
 		this.sendEvents(elapsedSecond);
-		if(this.match.getElapsedSecond() >= this.getDurationSecond() - Server.EPSILON) {
+		if(this.isGoalReached()) {
+			this.endMatch(MatchEnd.Reason.GOAL_REACHED);
+			return;
+		}
+		if(this.getDurationSecond() > 0 && this.match.getElapsedSecond() >= this.getDurationSecond() - Server.EPSILON) {
 			this.endMatch(MatchEnd.Reason.TIME_UP);
 			return;
 		}

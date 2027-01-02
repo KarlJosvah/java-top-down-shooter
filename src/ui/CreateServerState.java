@@ -28,6 +28,7 @@ public class CreateServerState extends MenuState {
 
 	private static final String NAME = "Name";
 	private static final String DURATION = "Duration";
+	private static final String KILL_GOAL = "Kill goal";
 	private static final String MAP_SIZE = "Map size";
 	private static final String CREATE = "Create";
 	private static final String HELP_TEXT = "Up and Down to move, Left and Right to change, Enter to create, Esc to go back";
@@ -40,11 +41,13 @@ public class CreateServerState extends MenuState {
 	private final TextField nameField = new TextField(ServerSettings.MAX_NAME_LENGTH);
 	private int[] durations = null;
 	private int durationIndex = 0;
+	private int[] killGoals = null;
+	private int killGoalIndex = 0;
 	private int mapSizeIndex = MapSize.RANDOM.ordinal();
 	private String error = null;
 
 	public CreateServerState() {
-		super("New server", CreateServerState.NAME, CreateServerState.DURATION, CreateServerState.MAP_SIZE, CreateServerState.CREATE);
+		super("New server", CreateServerState.NAME, CreateServerState.DURATION, CreateServerState.KILL_GOAL, CreateServerState.MAP_SIZE, CreateServerState.CREATE);
 	}
 
 // ======================================================================================================================================================
@@ -54,6 +57,7 @@ public class CreateServerState extends MenuState {
 		super.init(stateHandler);
 		this.nameField.setText(stateHandler.getPlayerConfig().name.get() + "'s game");
 		this.durations = stateHandler.getMatchConfig().getDurationChoices();
+		this.killGoals = stateHandler.getMatchConfig().getKillGoalChoices();
 	}
 
 	@Override
@@ -69,17 +73,20 @@ public class CreateServerState extends MenuState {
 
 		g.setFont(this.getMenuFont());
 		int rowHeight = g.getFontMetrics().getHeight();
-		int y = centerY - 60;
+		int y = centerY - 70;
 		g.setColor(MenuState.OPTION_COLOR);
 		MenuState.drawCentered(g, this.getTitle(), centerX, centerY - 120);
 
 		this.renderRow(g, CreateServerState.NAME, null, centerX, y);
 		this.nameField.render(g, centerX + CreateServerState.COLUMN_SPACE, y - 32, CreateServerState.NAME_WIDTH, CreateServerState.NAME_HEIGHT, MenuState.TEXT_FONT, this.isSelected(CreateServerState.NAME));
-		this.renderRow(g, CreateServerState.DURATION, this.durations[this.durationIndex] + " min", centerX, y + rowHeight);
-		this.renderRow(g, CreateServerState.MAP_SIZE, MapSize.values()[this.mapSizeIndex].name(), centerX, y + rowHeight * 2);
+		int duration = this.durations[this.durationIndex];
+		int killGoal = this.killGoals[this.killGoalIndex];
+		this.renderRow(g, CreateServerState.DURATION, duration == ServerSettings.UNLIMITED ? "Unlimited" : duration + " min", centerX, y + rowHeight);
+		this.renderRow(g, CreateServerState.KILL_GOAL, killGoal == ServerSettings.NO_GOAL ? "None" : killGoal + " kills", centerX, y + rowHeight * 2);
+		this.renderRow(g, CreateServerState.MAP_SIZE, MapSize.values()[this.mapSizeIndex].name(), centerX, y + rowHeight * 3);
 		g.setFont(this.getMenuFont());
 		g.setColor(this.getOptionColor(CreateServerState.CREATE));
-		MenuState.drawCentered(g, CreateServerState.CREATE, centerX, y + rowHeight * 3 + 20);
+		MenuState.drawCentered(g, CreateServerState.CREATE, centerX, y + rowHeight * 4 + 15);
 
 		g.setFont(MenuState.HELP_FONT);
 		g.setColor(this.error != null ? MenuState.ERROR_COLOR : MenuState.HELP_COLOR);
@@ -129,6 +136,8 @@ public class CreateServerState extends MenuState {
 	private void changeValue(int step) {
 		if(this.isSelected(CreateServerState.DURATION)) {
 			this.durationIndex = Math.floorMod(this.durationIndex + step, this.durations.length);
+		} else if(this.isSelected(CreateServerState.KILL_GOAL)) {
+			this.killGoalIndex = Math.floorMod(this.killGoalIndex + step, this.killGoals.length);
 		} else if(this.isSelected(CreateServerState.MAP_SIZE)) {
 			this.mapSizeIndex = Math.floorMod(this.mapSizeIndex + step, MapSize.values().length);
 		}
@@ -142,7 +151,7 @@ public class CreateServerState extends MenuState {
 			this.error = "Type a name first";
 			return;
 		}
-		ServerSettings settings = new ServerSettings(name, this.durations[this.durationIndex], MapSize.values()[this.mapSizeIndex]);
+		ServerSettings settings = new ServerSettings(name, this.durations[this.durationIndex], this.killGoals[this.killGoalIndex], MapSize.values()[this.mapSizeIndex]);
 		MatchConfig config = this.stateHandler.getMatchConfig();
 		InetAddress address = config.onlyThisComputer.get() ? InetAddress.getLoopbackAddress() : null;
 		try {

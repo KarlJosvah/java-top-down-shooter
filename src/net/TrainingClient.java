@@ -143,6 +143,11 @@ public class TrainingClient implements MatchClient {
 	}
 
 	@Override
+	public int getKillGoal() {
+		return ServerSettings.NO_GOAL;
+	}
+
+	@Override
 	public MatchEnd.Reason getEndReason() {
 		return null;
 	}

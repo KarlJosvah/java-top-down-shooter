@@ -273,7 +273,15 @@ public class Client implements MatchClient {
 	}
 
 	@Override
+	public int getKillGoal() {
+		return this.serverInfo == null ? ServerSettings.NO_GOAL : this.serverInfo.getSettings().getKillGoal();
+	}
+
+	@Override
 	public double getTimeLeft() {
+		if(this.durationSecond == 0 && this.match != null) {
+			return Double.POSITIVE_INFINITY;
+		}
 		return this.match == null ? this.durationSecond : Math.max(0, this.durationSecond - this.match.getElapsedSecond());
 	}
 

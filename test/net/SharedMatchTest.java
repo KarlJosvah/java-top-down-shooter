@@ -1,6 +1,7 @@
 package net;
 
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
 
 import java.net.InetAddress;
@@ -18,11 +19,13 @@ import org.junit.Test;
 
 import game.Match;
 import game.Player;
+import game.Weapon;
 import game.MapSize;
 import game.PlayerInput;
 
 import tools.Log;
 
+import config.GunType;
 import config.MatchConfig;
 
 // Only inside this computer
@@ -252,17 +255,59 @@ public class SharedMatchTest {
 
 	@Test
 	public void waitingPlayersKnowTheServerAndTheOthers() throws Exception {
-		this.restart(new ServerSettings("Room", 10, MapSize.LARGE));
+		this.restart(new ServerSettings("Room", ServerSettings.UNLIMITED, 15, MapSize.LARGE));
 		Client bob = this.join("Bob");
 		Client eve = this.join("Eve");
 		this.waitFor(() -> bob.getPlayers().size() == 2 && eve.getPlayers().size() == 2 && eve.getServerInfo() != null);
 		assertEquals("Room", eve.getServerInfo().getSettings().getName());
 		assertEquals(MapSize.LARGE, eve.getServerInfo().getSettings().getMapSize());
 		assertEquals(3, eve.getServerInfo().getPlayerLimit());
+		assertEquals(15, eve.getKillGoal());
 		assertEquals("Bob", eve.getPlayers().iterator().next().getName());
 		eve.close();
 		this.clients.remove(eve);
 		this.waitFor(() -> bob.getPlayers().size() == 1);
+	}
+
+	// Kills nobody: the scores are changed by the match of the host
+	private void prepareShooting() {
+		this.config.save(this.config.wallDensity, 0.0);
+		this.config.save(this.config.spawnImmunity, 0.0);
+		this.config.save(this.config.respawnDelay, 0.1);
+		this.config.save(this.config.pistol.range, 5000.0);
+		this.config.save(this.config.pistol.damage, 10000);
+	}
+
+	private void shoot(Client from, Client to) throws Exception {
+		int kills = from.getScore(from.getPlayerId()).kills;
+		this.waitFor(() -> SharedMatchTest.sees(from, 1));
+		this.waitFor(() -> {
+			Player own = from.getMatch().getPlayer();
+			Player target = from.getMatch().getOthers().get(to.getPlayerId());
+			if(target != null) {
+				from.play(new PlayerInput(0, 0, Math.atan2(target.getY() - own.getY(), target.getX() - own.getX()), false, true, false));
+			}
+			return from.getScore(from.getPlayerId()).kills > kills;
+		});
+	}
+
+	@Test
+	public void killGoalEndsAnUnlimitedMatch() throws Exception {
+		this.restart(new ServerSettings("Test", ServerSettings.UNLIMITED, 2, MapSize.SMALL));
+		this.prepareShooting();
+		Client bob = this.join("Bob");
+		Client eve = this.join("Eve");
+		this.server.start(this.config, 1);
+		this.shoot(bob, eve);
+		assertEquals(Double.POSITIVE_INFINITY, bob.getTimeLeft(), 0);
+		assertEquals(Client.State.JOINED, bob.getState());
+		PlayerEvent kill = bob.pollEvent();
+		assertEquals(Weapon.get(GunType.PISTOL), kill.getWeapon());
+		assertFalse(kill.isOwnKill());
+		this.shoot(bob, eve);
+		this.waitFor(() -> bob.getState() == Client.State.ENDED && eve.getState() == Client.State.ENDED);
+		assertEquals(MatchEnd.Reason.GOAL_REACHED, eve.getEndReason());
+		assertEquals(2, eve.getScore(bob.getPlayerId()).kills);
 	}
 
 	@Test

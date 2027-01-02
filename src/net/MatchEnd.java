@@ -8,7 +8,9 @@ import java.io.DataOutputStream;
 public class MatchEnd extends Message {
 	public enum Reason {
 		TIME_UP,
-		HOST_QUIT
+		HOST_QUIT,
+		// A player has enough kills
+		GOAL_REACHED
 	}
 
 	private final Reason reason;

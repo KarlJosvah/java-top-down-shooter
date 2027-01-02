@@ -370,7 +370,14 @@ public class MatchState extends GameState {
 		if(this.session.getClient().getState() != Client.State.ENDED) {
 			return "The connection to the host was lost.";
 		}
-		return this.session.getClient().getEndReason() == MatchEnd.Reason.TIME_UP ? "Time is up." : "The host quit.";
+		switch(this.session.getClient().getEndReason()) {
+			case TIME_UP:
+				return "Time is up.";
+			case GOAL_REACHED:
+				return "The goal of " + this.session.getClient().getKillGoal() + " kills is reached.";
+			default:
+				return "The host quit.";
+		}
 	}
 
 	private void showResults(String message) {

@@ -42,6 +42,7 @@ public class ServerInfo extends Message {
 		output.writeByte(this.nbPlayers);
 		output.writeByte(this.playerLimit);
 		output.writeShort(this.settings.getDurationMinutes());
+		output.writeShort(this.settings.getKillGoal());
 		output.writeByte(this.settings.getMapSize().ordinal());
 	}
 
@@ -62,11 +63,12 @@ public class ServerInfo extends Message {
 		int nbPlayers = input.readUnsignedByte();
 		int playerLimit = input.readUnsignedByte();
 		int durationMinutes = input.readUnsignedShort();
+		int killGoal = input.readUnsignedShort();
 		int mapSize = input.readUnsignedByte();
 		if(mapSize >= MapSize.values().length) {
 			throw new IOException("unknown map size " + mapSize);
 		}
-		return new ServerInfo(version, serverId, port, nbPlayers, playerLimit, new ServerSettings(name, durationMinutes, MapSize.values()[mapSize]));
+		return new ServerInfo(version, serverId, port, nbPlayers, playerLimit, new ServerSettings(name, durationMinutes, killGoal, MapSize.values()[mapSize]));
 	}
 
 // ======================================================================================================================================================

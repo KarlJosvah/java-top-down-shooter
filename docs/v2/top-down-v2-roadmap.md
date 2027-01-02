@@ -29,7 +29,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [ ] Number row checked on a real AZERTY keyboard
 - [x] List of the players in the waiting room, for everyone
 - [ ] AFK players removed after 5 minutes, with a warning, except the host
-- [ ] Unlimited duration, and kill goal
+- [x] Unlimited duration, and kill goal
 - [ ] Statistics reset in the pause menu: everyone's for the host, their own for the others
 - [ ] Option for two guns of the same category
 - [ ] Own player visible during the white screen of the flashbang

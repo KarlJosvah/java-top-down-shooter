@@ -124,10 +124,13 @@ public class ConfigTest {
 
 	@Test
 	public void durationsAreAList() throws Exception {
-		assertArrayEquals(new int[] {5, 10, 15, 20, 30}, new MatchConfig().getDurationChoices());
-		assertArrayEquals(new int[] {3, 120}, this.load("match.duration-choices = 3 ,120\n").getDurationChoices());
+		// 0: unlimited, or no goal
+		assertArrayEquals(new int[] {5, 10, 15, 20, 30, 0}, new MatchConfig().getDurationChoices());
+		assertArrayEquals(new int[] {3, 120}, this.load("match.duration-choices = 3 ,120\nmatch.unlimited-duration = false\n").getDurationChoices());
+		assertArrayEquals(new int[] {0, 10, 15, 20, 25, 30, 35, 40, 45, 50}, new MatchConfig().getKillGoalChoices());
+		assertArrayEquals(new int[] {0, 3}, this.load("match.kill-goal-choices = 3\n").getKillGoalChoices());
 		for(String text: new String[] {"", "0", "5,", "5;10", "601", "a"}) {
-			assertEquals(5, this.load("match.duration-choices = " + text + "\n").getDurationChoices().length);
+			assertEquals(6, this.load("match.duration-choices = " + text + "\n").getDurationChoices().length);
 		}
 	}
 

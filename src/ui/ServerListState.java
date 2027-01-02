@@ -28,7 +28,7 @@ public class ServerListState extends MenuState {
 	private static final String ADDRESS_TEXT = "Not in the list? Type its IP address";
 	private static final String SEARCH_TEXT = "Looking for servers...";
 	private static final int NB_ROWS = 4;
-	private static final int ROW_WIDTH = 560;
+	private static final int ROW_WIDTH = 610;
 	private static final int ROW_HEIGHT = 42;
 
 	private ServerFinder finder = null;
@@ -42,9 +42,11 @@ public class ServerListState extends MenuState {
 		super("Servers");
 	}
 
-	// Like "2 of 10 players  -  10 min  -  small map"
+	// Like "2 of 10 players  -  10 min  -  first to 20 kills  -  small map"
 	static String getDetailsText(int nbPlayers, int playerLimit, ServerSettings settings) {
-		return nbPlayers + " of " + playerLimit + " players  -  " + settings.getDurationMinutes() + " min  -  " + settings.getMapSize().name().toLowerCase() + " map";
+		String duration = settings.getDurationMinutes() == ServerSettings.UNLIMITED ? "no time limit" : settings.getDurationMinutes() + " min";
+		String goal = settings.getKillGoal() == ServerSettings.NO_GOAL ? "" : "  -  first to " + settings.getKillGoal() + " kills";
+		return nbPlayers + " of " + playerLimit + " players  -  " + duration + goal + "  -  " + settings.getMapSize().name().toLowerCase() + " map";
 	}
 
 // ======================================================================================================================================================

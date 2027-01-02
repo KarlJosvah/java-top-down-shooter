@@ -190,6 +190,8 @@ public class ProtocolTest {
 			assertEquals(Weapon.get(i), ((PlayerKilled) Protocol.decode(Protocol.encode(new PlayerKilled(1, 2, Weapon.get(i))))).getWeapon());
 		}
 		assertEquals(null, ((PlayerKilled) Protocol.decode(Protocol.encode(new PlayerKilled(1, 2, null)))).getWeapon());
+		ServerSettings settings = ((ServerInfo) Protocol.decode(Protocol.encode(new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 0, 50, MapSize.LARGE))))).getSettings();
+		assertEquals("Test 0 50 LARGE", settings.getName() + " " + settings.getDurationMinutes() + " " + settings.getKillGoal() + " " + settings.getMapSize());
 		assertEquals(3, ((PlayerRespawned) Protocol.decode(Protocol.encode(new PlayerRespawned(3)))).getId());
 
 		MatchConfig config = new MatchConfig();

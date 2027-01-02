@@ -44,8 +44,11 @@ public interface MatchClient {
 	// In milliseconds, there and back between this player and the host. -1 if it is not known
 	int getPing(int id);
 
-	// Seconds before the end of the match
+	// Seconds before the end of the match, infinite without a limit
 	double getTimeLeft();
+
+	// Number of kills that ends the match, or ServerSettings.NO_GOAL
+	int getKillGoal();
 
 	// Null if the host did not end the match
 	MatchEnd.Reason getEndReason();
