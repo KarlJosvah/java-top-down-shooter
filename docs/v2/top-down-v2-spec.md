@@ -243,7 +243,7 @@ Accessories, bonuses and maluses have three levels: **I**, **II** and **III**. L
 - **Barrel:** every gun. The bullets go farther, and so does the full part of the red line. The speed, the damage and the spread do not change.
 - **Piercing Rounds:** every gun except the shotgun and the SMG.
 
-**Scope:** the zoom goes to its maximum by itself when the selected gun gets a scope, and when switching to a gun that has one. Each player can turn it off in their own settings. Ctrl + scroll still works.
+**Scope:** the zoom goes to its maximum by itself when the selected gun gets a scope, and when switching to a gun that has one. Each player can turn it off in their own settings. Ctrl + scroll still works. With a scope, a white line above the life, as long as it, shows the zoom: a big dot moves from the left (no zoom) to the right (maximum of the scope). The part on its right is grey. The small dots between them (5) are only visual. It can be hidden (`display.zoom-indicator`, `display.zoom-indicator-steps`).
 
 ### 6.3 Levels of the Bonuses and Maluses
 

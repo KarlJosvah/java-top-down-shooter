@@ -49,6 +49,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 
 - [x] Drawing of the rounded boxes, shared by the HUD, the panels and the menus
 - [x] HUD like the mock-up, with margins
+- [x] Zoom indicator above the life, with a scope
 - [ ] Minimap with a smooth field of view
 - [x] Bag, equipment panel, game log, scoreboard and pause menu in the same style
 - [ ] Options screen made from the list of settings: player tab and match tab

@@ -98,7 +98,15 @@ class Hud {
 	private static final int MIN_MAP_SIZE = 160;
 	private static final double MAP_RATIO = 0.24;
 
-	// Above the life
+	// Above the life, with a scope only
+	// As high as the big dot
+	static final int ZOOM_HEIGHT = 14;
+	private static final int ZOOM_STEP_SIZE = 7;
+	private static final int ZOOM_LINE_HEIGHT = 3;
+	// On the right of the big dot. Opaque: the small dots are over the line
+	private static final Color ZOOM_REST_COLOR = new Color(115, 118, 126);
+
+	// Above the life and the zoom
 	private static final int NAME_HEIGHT = 26;
 	private static final Font NAME_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 16);
 	private static final int AFK_HEIGHT = 34;
@@ -154,9 +162,9 @@ class Hud {
 		g.dispose();
 	}
 
-	// Space that the life and the guns use at the bottom of the screen, in pixels
+	// Space that the zoom, the life and the guns use at the bottom of the screen, in pixels
 	static int getBottomHeight(int screenWidth, int screenHeight) {
-		return (int) Math.ceil((Layout.getMargin() + Hud.BOTTOM_HEIGHT + Hud.GAP) * Layout.getScale(screenWidth, screenHeight));
+		return (int) Math.ceil((Layout.getMargin() + Hud.BOTTOM_HEIGHT + Hud.GAP + Hud.ZOOM_HEIGHT + Hud.GAP) * Layout.getScale(screenWidth, screenHeight));
 	}
 
 	// Under the kills and the deaths, in pixels. For the training ground, where there is no timer
@@ -193,13 +201,41 @@ class Hud {
 		}
 	}
 
-	// Name of what the player has just selected, above its life. opacity: from 0 to 1
-	static void renderSelectedName(Graphics2D screenG, String name, double opacity, int renderWidth, int renderHeight) {
+	// A line as long as the life, with a big dot: on the left without any zoom, on the right at the maximum of the scope.
+	// zoom: from 1 to maximum, nbSteps: small dots, only to see better where the big one is
+	static void renderZoom(Graphics2D screenG, double zoom, double maximum, int nbSteps, int renderWidth, int renderHeight) {
+		double scale = Layout.getScale(renderWidth, renderHeight);
+		Graphics2D g = Layout.createGraphics(screenG, scale);
+		// The big dot never goes past the sides of the life
+		double length = Hud.BAR_WIDTH - Hud.ZOOM_HEIGHT;
+		double left = (renderWidth / scale - length) / 2;
+		double centerY = renderHeight / scale - Layout.getMargin() - Hud.BOTTOM_HEIGHT - Hud.GAP - Hud.ZOOM_HEIGHT / 2.0;
+		double zoomX = left + length * (zoom - 1) / (maximum - 1);
+		g.setColor(Hud.ZOOM_REST_COLOR);
+		g.fill(new Rectangle2D.Double(left, centerY - Hud.ZOOM_LINE_HEIGHT / 2.0, length, Hud.ZOOM_LINE_HEIGHT));
+		g.setColor(Color.WHITE);
+		g.fill(new Rectangle2D.Double(left, centerY - Hud.ZOOM_LINE_HEIGHT / 2.0, zoomX - left, Hud.ZOOM_LINE_HEIGHT));
+		for(int i = 0; i < nbSteps; i++) {
+			double stepX = left + length * i / (nbSteps - 1);
+			g.setColor(stepX <= zoomX ? Color.WHITE : Hud.ZOOM_REST_COLOR);
+			Hud.fillCircle(g, stepX, centerY, Hud.ZOOM_STEP_SIZE);
+		}
+		g.setColor(Color.WHITE);
+		Hud.fillCircle(g, zoomX, centerY, Hud.ZOOM_HEIGHT);
+		g.dispose();
+	}
+
+	private static void fillCircle(Graphics2D g, double centerX, double centerY, double size) {
+		g.fill(new Ellipse2D.Double(centerX - size / 2, centerY - size / 2, size, size));
+	}
+
+	// Name of what the player has just selected, above its life. opacity: from 0 to 1, isZoomShown: it is then above the zoom
+	static void renderSelectedName(Graphics2D screenG, String name, double opacity, boolean isZoomShown, int renderWidth, int renderHeight) {
 		double scale = Layout.getScale(renderWidth, renderHeight);
 		Graphics2D g = Layout.createGraphics(screenG, scale);
 		g.setFont(Hud.NAME_FONT);
 		g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) opacity));
-		double bottom = renderHeight / scale - Layout.getMargin() - Hud.BOTTOM_HEIGHT - Hud.GAP;
+		double bottom = renderHeight / scale - Layout.getMargin() - Hud.BOTTOM_HEIGHT - Hud.GAP - (isZoomShown ? Hud.ZOOM_HEIGHT + Hud.GAP : 0);
 		double width = g.getFontMetrics().stringWidth(name) + 24;
 		BoxRenderer.render(g, renderWidth / scale / 2 - width / 2, bottom - Hud.NAME_HEIGHT, width, Hud.NAME_HEIGHT);
 		Hud.drawCentered(g, name, Hud.TEXT_COLOR, renderWidth / scale / 2, bottom - 8);

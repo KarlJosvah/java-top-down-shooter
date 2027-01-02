@@ -657,6 +657,10 @@ public class MatchState extends GameState {
 		this.renderPointers(g, this.camera.getTransform(player.getX(tickProgress), player.getY(tickProgress), renderWidth, renderHeight, tickProgress), renderWidth, renderHeight, tickProgress);
 
 		this.hud.renderPlayer(g, player, !this.isBagOpen && !this.isLogOpen, renderWidth, renderHeight);
+		boolean isZoomShown = player.getMaximumZoom() > 1 && this.stateHandler.getPlayerConfig().zoomIndicator.get();
+		if(isZoomShown) {
+			Hud.renderZoom(g, this.getZoom(), player.getMaximumZoom(), this.stateHandler.getPlayerConfig().zoomIndicatorSteps.get(), renderWidth, renderHeight);
+		}
 		this.renderCommonHud(g, renderWidth, renderHeight);
 		PlayerInfo info = this.session.getClient().getPlayer(this.session.getClient().getPlayerId());
 		// The equipment is at the same place
@@ -664,7 +668,7 @@ public class MatchState extends GameState {
 			this.hud.renderMinimap(g, this.session.getClient(), view, player.getX(tickProgress), player.getY(tickProgress), new Color(info.getColor()), this.lastDeath, renderWidth, renderHeight);
 		}
 		if(this.selectedNameLeft > 0) {
-			Hud.renderSelectedName(g, this.selectedName, Math.min(1, this.selectedNameLeft / MatchState.NAME_FADE), renderWidth, renderHeight);
+			Hud.renderSelectedName(g, this.selectedName, Math.min(1, this.selectedNameLeft / MatchState.NAME_FADE), isZoomShown, renderWidth, renderHeight);
 		}
 
 		if(this.isBagOpen) {
