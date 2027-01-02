@@ -22,7 +22,7 @@ import game.Weapon;
 public class NoiseAreasTest {
 	private static final double DELTA = 1E-6;
 
-	private final NoiseAreas areas = new NoiseAreas(1, 40);
+	private final NoiseAreas areas = new NoiseAreas(1, 40, true);
 	// The player sees from 0 to 100
 	private final Path2D view = new Path2D.Double(new Rectangle2D.Double(0, 0, 100, 100));
 
@@ -71,13 +71,23 @@ public class NoiseAreasTest {
 
 	@Test
 	public void ownNoisesHaveNoArea() {
-		this.areas.add(new Noise(1, Noise.Kind.BLAST, Weapon.get(ThrowableType.MINE), 1, 200, 50, null, false, true), this.view);
+		this.areas.add(new Noise(0, Noise.Kind.DODGE, null, 1, 200, 50, null, false, true), this.view);
 		assertTrue(this.areas.isEmpty());
+		// But its hidden mine has one, if the host allows it
+		Noise mine = new Noise(1, Noise.Kind.BLAST, Weapon.get(ThrowableType.MINE), 1, 200, 50, null, false, true);
+		this.areas.add(mine, this.view);
+		assertEquals(1, this.areas.getOpacity(1), NoiseAreasTest.DELTA);
+		NoiseAreas without = new NoiseAreas(1, 40, false);
+		without.add(mine, this.view);
+		assertTrue(without.isEmpty());
+		// The same noise of someone else
+		without.add(new Noise(1, Noise.Kind.BLAST, Weapon.get(ThrowableType.MINE), 1, 200, 50, null, false, false), this.view);
+		assertEquals(1, without.getOpacity(1), NoiseAreasTest.DELTA);
 	}
 
 	@Test
 	public void areasCanBeDisabled() {
-		NoiseAreas none = new NoiseAreas(0, 40);
+		NoiseAreas none = new NoiseAreas(0, 40, true);
 		none.add(new Noise(1, Noise.Kind.DODGE, null, 1, 200, 50, null, false, false), this.view);
 		assertTrue(none.isEmpty());
 	}

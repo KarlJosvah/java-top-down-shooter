@@ -9,7 +9,7 @@ public class Noise {
 		SHOT, BLAST, BREAK, DODGE, RELOAD, SWITCH, STEP, THROW;
 
 		// At the place of the player who makes it. If not, it is at the place of something else.
-		boolean isFromPlayer() {
+		public boolean isFromPlayer() {
 			return this != Kind.BLAST && this != Kind.BREAK;
 		}
 	}
@@ -29,7 +29,7 @@ public class Noise {
 	public final Point2D realPlace;
 	// Made by a player who is seen even outside of the field of view
 	public final boolean isHighlighted;
-	// Made by the player who hears it: it has a sound, but no red area
+	// Made by the player who hears it: by itself, like a shot, or by what it threw
 	public final boolean isOwn;
 
 	public Noise(int areaNumber, Kind kind, Weapon weapon, int tick, double x, double y, Point2D realPlace, boolean isHighlighted, boolean isOwn) {

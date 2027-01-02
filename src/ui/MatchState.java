@@ -217,7 +217,8 @@ public class MatchState extends GameState {
 	MatchState(Session session) {
 		this.session = session;
 		this.match = session.getClient().getMatch();
-		this.noiseAreas = new NoiseAreas(this.match.getConfig().noiseAreaDuration.get(), this.match.getConfig().noiseAreaRadius.get());
+		MatchConfig config = this.match.getConfig();
+		this.noiseAreas = new NoiseAreas(config.noiseAreaDuration.get(), config.noiseAreaRadius.get(), config.ownNoiseAreas.get());
 	}
 
 // ======================================================================================================================================================

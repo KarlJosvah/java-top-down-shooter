@@ -167,11 +167,11 @@ class Noises {
 			Sight sight = null;
 			for(Source source: this.sources) {
 				double distance = Math.hypot(source.x - player.getX(), source.y - player.getY());
-				boolean isOwn = source.playerId == entry.getKey();
 				// The own screen of a player already knows what it does, but not when its grenade explodes
-				if((!isOwn || !source.kind.isFromPlayer()) && distance <= source.loudness) {
+				boolean isKnown = source.playerId == entry.getKey() && source.kind.isFromPlayer();
+				if(!isKnown && distance <= source.loudness) {
 					sight = sight == null ? new Sight(this.config, this.map, player, player.getAngle()) : sight;
-					this.tell(this.listeners.computeIfAbsent(entry.getKey(), id -> new Listener()), source, distance, tick, sight, player.isBlind(), isOwn);
+					this.tell(this.listeners.computeIfAbsent(entry.getKey(), id -> new Listener()), source, distance, tick, sight, player.isBlind(), source.playerId == entry.getKey());
 				}
 			}
 		}

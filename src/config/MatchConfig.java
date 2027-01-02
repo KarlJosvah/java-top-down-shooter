@@ -161,6 +161,7 @@ public class MatchConfig extends Config {
 	public final Setting<Double> switchLoudness = this.addDouble("noise.switch-loudness", 300, 0, 20000, "Same for a switch to another gun");
 	public final Setting<Double> stepLoudness = this.addDouble("noise.step-loudness", 0, 0, 20000, "Same for the steps of a player who walks");
 	public final Setting<Double> stepLength = this.addDouble("noise.step-length", 100, 10, 2000, "Pixels that a player walks between two steps");
+	public final Setting<Boolean> ownNoiseAreas = this.addBoolean("noise.own-blast-areas", true, "The hidden blasts of a player's own grenades and mines, and the hidden destructibles that it breaks, also have an area on its screen. Without it, it only hears them.");
 	public final Setting<Double> farVolume = this.addDouble("noise.far-volume", 8, 0, 100, "Volume of a noise that is nearly too far to be heard, in percent of the same one close to the player");
 	public final Setting<Double> wallVolume = this.addDouble("noise.wall-volume", 55, 0, 100, "Volume of a noise behind a wall, in percent of the same one without the wall, 100 to change nothing");
 	public final Setting<Double> noiseError = this.addDouble("noise.place-error", 150, 0, 5000, "The place of a hidden noise is wrong by this many pixels at most, when it is nearly too far to be heard. Less when it is closer.");

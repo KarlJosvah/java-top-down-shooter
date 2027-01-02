@@ -30,11 +30,14 @@ class NoiseAreas {
 	// Seconds that an area takes to disappear
 	private final double duration;
 	private final double radius;
+	private final boolean hasOwnBlasts;
 	private final NoiseRenderer renderer = new NoiseRenderer();
 
-	NoiseAreas(double duration, double radius) {
+	// hasOwnBlasts: also for what the player threw
+	NoiseAreas(double duration, double radius, boolean hasOwnBlasts) {
 		this.duration = duration;
 		this.radius = radius;
+		this.hasOwnBlasts = hasOwnBlasts;
 	}
 
 // ======================================================================================================================================================
@@ -42,7 +45,8 @@ class NoiseAreas {
 	// view: what the player sees now
 	void add(Noise noise, Path2D view) {
 		// The host also tells the real place a bit out of the view: there, the player only hears it
-		if(noise.isOwn) {
+		// What the player itself does needs no area: it knows where it is
+		if(noise.isOwn && (noise.kind.isFromPlayer() || !this.hasOwnBlasts)) {
 			return;
 		}
 		boolean isSeen = noise.isHighlighted || noise.realPlace != null && view.contains(noise.realPlace);

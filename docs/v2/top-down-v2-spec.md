@@ -111,8 +111,8 @@ The host decides who hears what. A dead player hears nothing. A player in front 
 - Its size is always the same (160 pixels of radius): a size that changes would tell the distance.
 - While a hidden player stays around the same place, the error of their noises stays the same. With a new one for each shot, the average of a few shots would give the real place. It changes when they move by more than the radius of the area, or after they were seen.
 - Several noises of the same player in a short time make one area, which is refreshed.
-- The blasts and the destructibles broken by the player also have a sound when they are hidden, but no area.
-- There is none for what is in the field of view, for a highlighted player, nor for the player's own noises.
+- The hidden blasts of the player's own throwables have one too, and the hidden destructibles that the player breaks. The host can turn this off: the player then only hears them.
+- There is none for what is in the field of view, for a highlighted player, nor for what the player itself does (shot, dodge, reload...).
 - The host chooses the wrong center and sends only this one. The real place is added only when the player is told it anyway: in view, or nearly (see `network.view-margin`). It never tells who makes a hidden noise.
 - A hidden noise is heard late, by up to 0.1 s: with its exact time, a bullet in view would tell how far the shooter is. The delay stays the same as long as the error of the place does, so the shots of a gun keep their rhythm.
 
@@ -662,7 +662,7 @@ A kill message shows who, whom, and with what:
 |---|---|
 | `match` | AFK delay (5 min, 0 for never) and warning (30 s), unlimited duration in the choices (on), choices of the kill goal, players can reset their own statistics (on), what was used in the kill messages (on) |
 | `view` | Longest memory (1.5 s) and its fade (0.5 s). Radius of the circle around the player (90 pixels), and how much farther the host sends (30 pixels, in `network`) |
-| `noise` | On, loudness of a blast (1600), a destructible (700), a dodge (350), a reload (300), a switch (300) and the steps (0), length of a step (100 pixels), error of the place (150 pixels) and of the time (0.1 s), radius (160 pixels) and duration (1 s) of the areas, volume of a noise nearly too far to be heard (8 %) and of one behind a wall (55 %) |
+| `noise` | On, loudness of a blast (1600), a destructible (700), a dodge (350), a reload (300), a switch (300) and the steps (0), length of a step (100 pixels), error of the place (150 pixels) and of the time (0.1 s), radius (160 pixels) and duration (1 s) of the areas, areas for the player's own hidden blasts (on), volume of a noise nearly too far to be heard (8 %) and of one behind a wall (55 %) |
 | `combat` | Duration of the combat state (5 s), natural regeneration: on, delay (8 s), amount (1 HP), interval (1 s) |
 | `combo` | On, time between two kills (6 s), damage for 2, 3 and 4 kills, duration (4 s) |
 | `guns` | Piercing of each gun (0), damage lost each time (40 %), highest total (5), loudness of each gun |
