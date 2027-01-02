@@ -125,7 +125,7 @@ class Hud {
 		this.match = match;
 		this.config = match.getConfig();
 		this.timerOpacity = playerConfig.effectTimerOpacity.get();
-		this.minimap = new Minimap(match.getMap());
+		this.minimap = new Minimap(match.getMap(), playerConfig.smoothMinimap.get());
 	}
 
 // ======================================================================================================================================================

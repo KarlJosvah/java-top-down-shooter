@@ -490,7 +490,7 @@ Each passive skill is small on purpose: four of them together must not beat a be
 ### 9.1 New Look
 The HUD follows the mock-up [In-game@1x.png](../v1/In-game@1x.png): dark boxes with **rounded corners**, a thin border and a **margin** between them and around the screen.
 - The bag, the equipment panel, the game log, the scoreboard, the menus and the new screens use the same boxes.
-- **Minimap:** the field of view has smooth sides instead of pixels. The old look stays possible in the player's own settings.
+- **Minimap:** the field of view has smooth sides instead of pixels. The old look stays possible in the player's own settings (`display.smooth-minimap`).
 - It must stay readable from 640 × 360 pixels. The HUD, the panels and the pause menu grow with the window: the sizes of the mock-up are for 1280 × 720.
 - The player can change it (`display` settings): size of the HUD (100 %), margin (16), opacity of the boxes (85 %) and radius of their corners (6, 0 for square ones).
 - Where the mock-up differs from this document, this document wins.

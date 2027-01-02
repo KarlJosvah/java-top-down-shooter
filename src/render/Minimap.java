@@ -5,8 +5,10 @@ import java.awt.Stroke;
 import java.awt.Graphics2D;
 import java.awt.BasicStroke;
 import java.awt.AlphaComposite;
+import java.awt.RenderingHints;
 
 import java.awt.geom.Point2D;
+import java.awt.geom.AffineTransform;
 
 import java.awt.image.BufferedImage;
 
@@ -30,10 +32,14 @@ public class Minimap {
 	private final GridMap map;
 	// One pixel per tile
 	private final BufferedImage ground;
+	// Not used when the view is smooth
 	private final BufferedImage view;
+	private final boolean isSmooth;
 
-	public Minimap(GridMap map) {
+	// isSmooth: false to show the view tile by tile
+	public Minimap(GridMap map, boolean isSmooth) {
 		this.map = map;
+		this.isSmooth = isSmooth;
 		this.ground = new BufferedImage(map.getWidth(), map.getHeight(), BufferedImage.TYPE_INT_ARGB);
 		this.view = new BufferedImage(map.getWidth(), map.getHeight(), BufferedImage.TYPE_INT_ARGB);
 		for(int x = 0; x < map.getWidth(); x++) {
@@ -71,9 +77,13 @@ public class Minimap {
 	public void render(Graphics2D g, int left, int top, int scale, FieldOfView seen, double x, double y, Color playerColor) {
 		int width = this.map.getWidth() * scale;
 		int height = this.map.getHeight() * scale;
-		this.updateView(seen);
 		g.drawImage(this.ground, left, top, width, height, null);
-		g.drawImage(this.view, left, top, width, height, null);
+		if(this.isSmooth) {
+			this.renderSmoothView(g, left, top, scale, seen);
+		} else {
+			this.updateView(seen);
+			g.drawImage(this.view, left, top, width, height, null);
+		}
 		int size = Math.max(Minimap.MIN_PLAYER_SIZE, scale);
 		int playerX = left + (int) Math.floor(x / this.map.getTileSize() * scale) - size / 2;
 		int playerY = top + (int) Math.floor(y / this.map.getTileSize() * scale) - size / 2;
@@ -81,6 +91,20 @@ public class Minimap {
 		g.fillRect(playerX - 1, playerY - 1, size + 2, size + 2);
 		g.setColor(playerColor);
 		g.fillRect(playerX, playerY, size, size);
+	}
+
+	// The exact view, with the pixels of the screen
+	private void renderSmoothView(Graphics2D g, int left, int top, int scale, FieldOfView seen) {
+		AffineTransform transform = AffineTransform.getTranslateInstance(left, top);
+		double pixelScale = (double) scale / this.map.getTileSize();
+		transform.scale(pixelScale, pixelScale);
+		Graphics2D viewG = (Graphics2D) g.create();
+		viewG.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		// Without it, the sides jump from a pixel to the next one while the player turns
+		viewG.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+		viewG.setColor(Minimap.VIEW_COLOR);
+		viewG.fill(transform.createTransformedShape(seen.getShape()));
+		viewG.dispose();
 	}
 
 	// Without smoothing: each tile is seen or not

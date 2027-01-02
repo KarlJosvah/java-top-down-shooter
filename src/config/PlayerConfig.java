@@ -43,6 +43,7 @@ public class PlayerConfig extends Config {
 	public final Setting<Double> notificationDuration = this.addDouble("display.notification-duration", 4, 0.5, 60, "Seconds that a message stays on the screen during a match");
 	public final Setting<Double> selectedNameDuration = this.addDouble("display.selected-name-duration", 1.5, 0, 60, "Seconds that the name of the gun or of the item that you have just selected stays on the screen, 0 to never show it");
 	public final Setting<Boolean> killVisuals = this.addBoolean("display.kill-message-visuals", true, "The messages about kills have the colors of the players and the drawing of what was used. If not, only their text.");
+	public final Setting<Boolean> smoothMinimap = this.addBoolean("display.smooth-minimap", true, "Smooth sides for your field of view on the minimap. Without it, each tile is seen or not.");
 	public final Setting<Boolean> zoomIndicator = this.addBoolean("display.zoom-indicator", true, "Show the zoom above your life, with a scope");
 	public final Setting<Integer> zoomIndicatorSteps = this.addInt("display.zoom-indicator-steps", 5, 2, 20, "Small dots on the line of the zoom. They do not change how you zoom.");
 	public final Setting<Boolean> autoZoom = this.addBoolean("display.auto-zoom", true, "The zoom goes to its maximum when you select a gun with a scope, or when your gun gets one");
