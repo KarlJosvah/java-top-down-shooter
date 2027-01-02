@@ -1,8 +1,12 @@
 package render;
 
 import java.awt.Color;
+import java.awt.Stroke;
 import java.awt.Graphics2D;
+import java.awt.BasicStroke;
 import java.awt.AlphaComposite;
+
+import java.awt.geom.Point2D;
 
 import java.awt.image.BufferedImage;
 
@@ -17,6 +21,11 @@ public class Minimap {
 	private static final Color EQUIPMENT_COLOR = new Color(46, 160, 140);
 	private static final Color VIEW_COLOR = new Color(255, 255, 255, 80);
 	private static final int MIN_PLAYER_SIZE = 5;
+	private static final Color DEATH_COLOR = new Color(255, 70, 70);
+	// Half of its side
+	private static final int DEATH_SIZE = 4;
+	private static final Stroke DEATH_STROKE = new BasicStroke(2);
+	private static final Stroke DEATH_BORDER_STROKE = new BasicStroke(4);
 
 	private final GridMap map;
 	// One pixel per tile
@@ -40,6 +49,22 @@ public class Minimap {
 	// Whole pixels for each tile, as big as possible inside a square of this size
 	public int getScale(int size) {
 		return Math.max(1, size / Math.max(this.map.getWidth(), this.map.getHeight()));
+	}
+
+	// A cross where the player died, in world pixels. Called after render, with the same values
+	public void renderDeath(Graphics2D g, int left, int top, int scale, Point2D death) {
+		int size = Minimap.DEATH_SIZE;
+		// The whole cross stays inside
+		int x = left + Math.max(size, Math.min(this.map.getWidth() * scale - size - 1, (int) (death.getX() / this.map.getTileSize() * scale)));
+		int y = top + Math.max(size, Math.min(this.map.getHeight() * scale - size - 1, (int) (death.getY() / this.map.getTileSize() * scale)));
+		Stroke oldStroke = g.getStroke();
+		for(boolean isBorder: new boolean[] {true, false}) {
+			g.setColor(isBorder ? Color.BLACK : Minimap.DEATH_COLOR);
+			g.setStroke(isBorder ? Minimap.DEATH_BORDER_STROKE : Minimap.DEATH_STROKE);
+			g.drawLine(x - size, y - size, x + size, y + size);
+			g.drawLine(x - size, y + size, x + size, y - size);
+		}
+		g.setStroke(oldStroke);
 	}
 
 	// left and top: on the screen, scale: see getScale, x and y: of the player, in world pixels

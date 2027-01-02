@@ -40,6 +40,8 @@ public class PlayerConfig extends Config {
 	public final Setting<Double> selectedNameDuration = this.addDouble("display.selected-name-duration", 1.5, 0, 60, "Seconds that the name of the gun or of the item that you have just selected stays on the screen, 0 to never show it");
 	public final Setting<Boolean> killVisuals = this.addBoolean("display.kill-message-visuals", true, "The messages about kills have the colors of the players and the drawing of what was used. If not, only their text.");
 	public final Setting<Boolean> autoZoom = this.addBoolean("display.auto-zoom", true, "The zoom goes to its maximum when you select a gun with a scope, or when your gun gets one");
+	public final Setting<Double> lastDeathDuration = this.addDouble("display.last-death-duration", 60, 0, 3600, "Seconds that a cross shows your last death on the minimap, 0 to never show it");
+	public final Setting<Double> lastDeathDistance = this.addDouble("display.last-death-distance", 80, 0, 2000, "The cross disappears when you come back this close to it, in pixels");
 	public final Setting<Double> aimLineOpacity = this.addDouble("display.aim-line-opacity", 78, 0, 100, "Opacity of the white aim line where it starts, in percent, 0 for no line. The red lines do not change.");
 	public final Setting<Double> effectTimerOpacity = this.addDouble("display.effect-timer-opacity", 50, 0, 100, "Opacity of the grey pie that shows the time left of a bonus or a malus, in percent");
 	public final Setting<Double> hitFlashStrength = this.addDouble("display.hit-flash-strength", 35, 0, 100, "Opacity of the red flash when you are hit, in percent, 0 for no flash");

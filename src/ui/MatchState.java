@@ -152,6 +152,10 @@ public class MatchState extends GameState {
 	private String selectedName = "";
 	private double selectedNameLeft = 0;
 	private int lastSpawnNumber = -1;
+	// Where the player died, or null
+	private Point2D lastDeath = null;
+	private double lastDeathLeft = 0;
+	private boolean isDead = false;
 
 	// Size of the last frame
 	private int screenWidth = 0;
@@ -258,6 +262,7 @@ public class MatchState extends GameState {
 			this.playFlash(this.match.getPlayer().getFlashTicks());
 			this.updateZoom(this.match.getPlayer());
 			this.updateSelectedName(elapsedSecond, this.match.getPlayer());
+			this.updateLastDeath(elapsedSecond, this.match.getPlayer());
 		}
 		this.isRespawnAsked = false;
 		this.isDodgeAsked = false;
@@ -313,6 +318,20 @@ public class MatchState extends GameState {
 			this.selectedNameLeft = this.stateHandler.getPlayerConfig().selectedNameDuration.get();
 		}
 		this.lastSelected = selected;
+	}
+
+	// Until the player comes back there
+	private void updateLastDeath(double elapsedSecond, Player player) {
+		this.lastDeathLeft -= elapsedSecond;
+		if(player.getLife().isDead()) {
+			if(!this.isDead) {
+				this.lastDeath = new Point2D.Double(player.getX(), player.getY());
+				this.lastDeathLeft = this.stateHandler.getPlayerConfig().lastDeathDuration.get();
+			}
+		} else if(this.lastDeathLeft <= 0 || this.lastDeath != null && this.lastDeath.distance(player.getX(), player.getY()) <= this.stateHandler.getPlayerConfig().lastDeathDistance.get()) {
+			this.lastDeath = null;
+		}
+		this.isDead = player.getLife().isDead();
 	}
 
 	private void tickBag(boolean isButtonDown) {
@@ -635,7 +654,7 @@ public class MatchState extends GameState {
 		PlayerInfo info = this.session.getClient().getPlayer(this.session.getClient().getPlayerId());
 		// The equipment is at the same place
 		if(info != null && !this.isEquipmentOpen()) {
-			this.hud.renderMinimap(g, this.session.getClient(), view, player.getX(tickProgress), player.getY(tickProgress), new Color(info.getColor()), renderWidth, renderHeight);
+			this.hud.renderMinimap(g, this.session.getClient(), view, player.getX(tickProgress), player.getY(tickProgress), new Color(info.getColor()), this.lastDeath, renderWidth, renderHeight);
 		}
 		if(this.selectedNameLeft > 0) {
 			Hud.renderSelectedName(g, this.selectedName, Math.min(1, this.selectedNameLeft / MatchState.NAME_FADE), renderWidth, renderHeight);

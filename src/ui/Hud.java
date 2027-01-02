@@ -7,6 +7,7 @@ import java.awt.Graphics2D;
 import java.awt.AlphaComposite;
 
 import java.awt.geom.Arc2D;
+import java.awt.geom.Point2D;
 import java.awt.geom.Ellipse2D;
 
 import java.util.List;
@@ -134,11 +135,15 @@ class Hud {
 		return this.minimap.getScale((int) Math.max(Hud.MIN_MAP_SIZE, renderHeight * Hud.MAP_RATIO));
 	}
 
-	// Under the counters and the timer. color: of the player
-	void renderMinimap(Graphics2D g, MatchClient client, FieldOfView view, double x, double y, Color color, int renderWidth, int renderHeight) {
+	// Under the counters and the timer. color: of the player, death: its last one, or null
+	void renderMinimap(Graphics2D g, MatchClient client, FieldOfView view, double x, double y, Color color, Point2D death, int renderWidth, int renderHeight) {
 		int scale = this.getMapScale(renderHeight);
 		int top = Hud.COUNTER_HEIGHT + (client.isTraining() ? 0 : Hud.TIMER_HEIGHT);
-		this.minimap.render(g, renderWidth - this.match.getMap().getWidth() * scale, top, scale, view, x, y, color);
+		int left = renderWidth - this.match.getMap().getWidth() * scale;
+		this.minimap.render(g, left, top, scale, view, x, y, color);
+		if(death != null) {
+			this.minimap.renderDeath(g, left, top, scale, death);
+		}
 	}
 
 	// Name of what the player has just selected, above its life. opacity: from 0 to 1
