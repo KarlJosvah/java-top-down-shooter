@@ -12,12 +12,16 @@ import game.FieldOfView;
 public class FovRenderer {
 	// darkness: in percent, 100 for black
 	public static void render(Graphics2D g, FieldOfView view, double darkness) {
-		Rectangle clip = g.getClipBounds();
-		// The whole screen, with a hole
-		Path2D outside = new Path2D.Double(Path2D.WIND_EVEN_ODD);
-		outside.append(clip, false);
-		outside.append(view.getShape(), false);
 		g.setColor(new Color(0, 0, 0, (int) Math.round(255 * darkness / 100)));
-		g.fill(outside);
+		g.fill(FovRenderer.getOutside(g, view));
+	}
+
+	// The whole screen, with a hole
+	public static Path2D getOutside(Graphics2D g, FieldOfView view) {
+		Rectangle clip = g.getClipBounds();
+		Path2D result = new Path2D.Double(Path2D.WIND_EVEN_ODD);
+		result.append(clip, false);
+		result.append(view.getShape(), false);
+		return result;
 	}
 }

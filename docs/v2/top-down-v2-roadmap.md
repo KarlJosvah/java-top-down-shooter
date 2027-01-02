@@ -62,7 +62,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 ## Phase 3: Seeing and Hearing (1.3)
 
 - [x] Small circle of view around the player, on the screen and for what the host sends
-- [ ] Memory of what has just been seen
+- [x] Memory of what has just been seen
 - [ ] Noises decided by the host, with a place that is already wrong when it is sent
 - [ ] Red areas in the dark
 - [ ] One class that gives every sound by its name, the only one that knows how they are made

@@ -104,6 +104,8 @@ public class MatchState extends GameState {
 	private static final int PROMPT_MARGIN = 7;
 	private static final int PROMPT_ACCESSORY_WIDTH = 17;
 	private static final double PROMPT_ACCESSORY_SCALE = 0.6;
+	// Square around the middle of an item, in world pixels
+	private static final double ITEM_SIZE = 14;
 	private static final double ZOOM_STEP = 0.1;
 	// Between the border of the screen and the arrow of a highlighted player
 	private static final int POINTER_MARGIN = 12;
@@ -111,6 +113,15 @@ public class MatchState extends GameState {
 	private static final double EFFECT_MARGIN = 0.5;
 	// Seconds
 	private static final double NAME_FADE = 0.4;
+
+	// The keys of what is remembered: drawn in this order
+	private static final String MEMORY_AREA = "1 area ";
+	private static final String MEMORY_ITEM = "2 item ";
+	private static final String MEMORY_THROWABLE = "3 throwable ";
+	private static final String MEMORY_TARGET = "4 target ";
+	private static final String MEMORY_PLAYER = "5 player ";
+	// Seconds that a player is not remembered after its death: the others are shown a bit in the past
+	private static final double DEATH_MEMORY_DELAY = 0.5;
 
 	private static final Font AMMO_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 18);
 	private static final String MENU_FONT_FILE_PATH = "Android 101.ttf";
@@ -167,6 +178,7 @@ public class MatchState extends GameState {
 	private Point2D lastDeath = null;
 	private double lastDeathLeft = 0;
 	private boolean isDead = false;
+	private final Memory memory = new Memory();
 	// Null on a map without equipment
 	private Point2D equipmentCenter = null;
 
@@ -303,6 +315,7 @@ public class MatchState extends GameState {
 			this.tellNewThrowables(this.match.getPlayer().getThrowables());
 			this.playFlash(this.match.getPlayer().getFlashTicks());
 			this.updateZoom(this.match.getPlayer());
+			this.updateMemory(elapsedSecond, this.match.getPlayer());
 			this.updateSelectedName(elapsedSecond, this.match.getPlayer());
 			this.updateLastDeath(elapsedSecond, this.match.getPlayer());
 		}
@@ -336,6 +349,41 @@ public class MatchState extends GameState {
 		this.lastZoomSlot = slot;
 		this.lastZoomGun = gun;
 		this.lastMaximumZoom = maximum;
+	}
+
+	// Before updateSelectedName, which knows the last life
+	private void updateMemory(double elapsedSecond, Player player) {
+		MatchConfig config = this.match.getConfig();
+		double duration = Math.min(config.memoryDuration.get(), this.stateHandler.getPlayerConfig().memoryDuration.get());
+		if(duration <= 0 || !config.hideOutsideFov.get() || player.getLife().isDead() || player.getLife().spawnNumber != this.lastSpawnNumber) {
+			this.memory.clear();
+			return;
+		}
+		List<Memory.Thing> things = new ArrayList<Memory.Thing>();
+		for(ProjectileView projectile: this.match.getProjectiles()) {
+			double x = projectile.getX(1);
+			double y = projectile.getY(1);
+			if(projectile.isLanded() && projectile.getEffect() != null) {
+				double radius = config.getEffect(projectile.getEffect()).areaRadius.get();
+				things.add(new Memory.Thing(MatchState.MEMORY_AREA + projectile.getKey(), x, y, radius * 2, false, false, g -> EffectRenderer.renderArea(g, projectile.getEffect(), x, y, radius)));
+			} else if(projectile.isLanded()) {
+				things.add(new Memory.Thing(MatchState.MEMORY_THROWABLE + projectile.getKey(), x, y, config.getThrowableRadius() * 2, false, false, g -> this.renderProjectile(g, projectile, 1)));
+			}
+		}
+		for(GroundItem item: this.match.getGroundItems()) {
+			things.add(new Memory.Thing(MatchState.MEMORY_ITEM + item.id, item.x, item.y, MatchState.ITEM_SIZE, false, false, g -> this.renderItem(g, item)));
+		}
+		for(TargetState target: this.match.getTargets()) {
+			things.add(new Memory.Thing(MatchState.MEMORY_TARGET + target.id, target.x, target.y, target.radius * 2, true, false, g -> this.renderTarget(g, target, 1)));
+		}
+		for(Map.Entry<Integer, Player> entry: this.match.getOthers().entrySet()) {
+			PlayerInfo info = this.session.getClient().getPlayer(entry.getKey());
+			Player other = entry.getValue();
+			if(info != null) {
+				things.add(new Memory.Thing(MatchState.MEMORY_PLAYER + entry.getKey(), other.getX(), other.getY(), other.getRadius() * 2, true, other.isHighlighted(), PlayerRenderer.createPicture(other, new Color(info.getColor()), 1)));
+			}
+		}
+		this.memory.tick(elapsedSecond, this.createView(player, 1).getShape(), things, duration, config.memoryFade.get());
 	}
 
 	private void updateSelectedName(double elapsedSecond, Player player) {
@@ -516,6 +564,9 @@ public class MatchState extends GameState {
 		PlayerEvent event = null;
 		while((event = this.session.getClient().pollEvent()) != null) {
 			TextLine text = EventTexts.create(event, this.match.getConfig(), this.stateHandler.getPlayerConfig().killVisuals.get());
+			if(event.getType() == PlayerEvent.Type.KILLED) {
+				this.memory.forget(MatchState.MEMORY_PLAYER + event.getPlayer().getId(), MatchState.DEATH_MEMORY_DELAY);
+			}
 			this.notifications.add(text);
 			this.log.add(this.match.getElapsedSecond(), text);
 		}
@@ -670,6 +721,7 @@ public class MatchState extends GameState {
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), null);
 		FieldOfView view = this.createView(player, tickProgress);
 		FovRenderer.render(worldG, view, config.darkness.get());
+		this.renderMemory(worldG, view);
 		MapRenderer.renderDestructibles(worldG, this.match.getMap(), config.destructiblesHp.get(), view);
 		this.renderSeen(worldG, view, tickProgress);
 		boolean isAimShown = this.hasCursor && !this.isMouseFree();
@@ -821,6 +873,21 @@ public class MatchState extends GameState {
 		AimRenderer.renderRedLine(worldG, player, angle, freeLength, tickProgress);
 	}
 
+	private void renderMemory(Graphics2D worldG, FieldOfView view) {
+		if(!this.memory.isEmpty()) {
+			Graphics2D g = (Graphics2D) worldG.create();
+			// What is seen now is drawn by renderSeen
+			g.clip(FovRenderer.getOutside(worldG, view));
+			this.memory.render(g, this.stateHandler.getPlayerConfig().memoryOpacity.get() / 100);
+			g.dispose();
+		}
+	}
+
+	private void renderTarget(Graphics2D g, TargetState target, double tickProgress) {
+		MatchConfig config = this.match.getConfig();
+		TargetRenderer.render(g, target, Function.getColorFromHex(config.getTargetColor(target.type)), config.targetHp.get(), tickProgress);
+	}
+
 	// Everything that is hidden outside of the field of view
 	private void renderSeen(Graphics2D worldG, FieldOfView view, double tickProgress) {
 		boolean isHiding = this.match.getConfig().hideOutsideFov.get();
@@ -842,9 +909,8 @@ public class MatchState extends GameState {
 		for(ProjectileView projectile: this.match.getProjectiles()) {
 			this.renderProjectile(g, projectile, tickProgress);
 		}
-		MatchConfig config = this.match.getConfig();
 		for(TargetState target: this.match.getTargets()) {
-			TargetRenderer.render(g, target, Function.getColorFromHex(config.getTargetColor(target.type)), config.targetHp.get(), tickProgress);
+			this.renderTarget(g, target, tickProgress);
 		}
 		// Under the players: a bullet starts at the center of its shooter
 		for(MatchView.BulletView bullet: this.match.getBullets()) {

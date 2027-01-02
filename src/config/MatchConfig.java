@@ -149,6 +149,8 @@ public class MatchConfig extends Config {
 	public final Setting<Double> fovDistance = this.addDouble("view.fov-distance", 900, 50, 10000, "How far a player sees, in pixels");
 	public final Setting<Double> circleRadius = this.addDouble("view.circle-radius", 90, 0, 2000, "Radius of the small circle around a player where it also sees behind itself, in pixels, 0 for none");
 	public final Setting<Double> darkness = this.addDouble("view.darkness", 60, 0, 100, "How dark it is outside the field of view, in percent, 100 for black");
+	public final Setting<Double> memoryDuration = this.addDouble("view.memory-duration", 1.5, 0, 60, "Longest time that what has just been seen stays visible in the dark, in seconds, 0 for never. Each player can make it shorter.");
+	public final Setting<Double> memoryFade = this.addDouble("view.memory-fade", 0.5, 0, 10, "Seconds that it then takes to disappear");
 	public final Setting<Boolean> hideOutsideFov = this.addBoolean("view.hide-outside-fov", true, "Hide enemies, projectiles and items outside the field of view");
 
 	public final Setting<Integer> viewWidth = this.addInt("view.width", 1280, 320, 7680, "Width of the visible part of the map in pixels, the same on every screen");

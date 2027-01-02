@@ -16,6 +16,11 @@ public class ProjectileView {
 		this.oldY = last == null ? state.y : last.state.y;
 	}
 
+	// To tell them apart
+	public long getKey() {
+		return this.state.getKey();
+	}
+
 	// Null for a bonus or malus
 	public ThrowableType getType() {
 		return this.state.type;

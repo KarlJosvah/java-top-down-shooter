@@ -79,7 +79,9 @@ A player who does nothing for **5 minutes** during a match is removed.
 In addition to the cone, a player sees everything within a small circle around them (**90 pixels**). Walls and destructibles still hide what is behind them. Blindness makes this circle smaller too, and a flashbang hides it. A scope does not change it, and a flashbang that lands behind a player still does not blind them. The host sends what is in the circle, and a bit farther (30 pixels), because it knows late where the player walks. Smoke hides what is in it (see 6.7).
 
 ### 3.2 Memory
-What leaves the field of view stays visible in the dark for a moment (**1.5 s**), then fades out.
+What leaves the field of view stays visible in the dark for a moment (**1.5 s**), then fades out (0.5 s more). It is translucent (50 %), to never look like something that is really seen.
+- The center must have been seen: a small part at the corner of a wall is not remembered.
+- A player who dies is forgotten at once, and the memory is empty after a respawn.
 - It is a picture of the last moment: it does not move, turn or change.
 - It works for players, items, throwables that wait and areas. Not for bullets.
 - Seeing the same thing again removes its picture, and so does seeing the place where it was.
@@ -651,7 +653,7 @@ A kill message shows who, whom, and with what:
 | Section | Settings |
 |---|---|
 | `match` | AFK delay (5 min, 0 for never) and warning (30 s), unlimited duration in the choices (on), choices of the kill goal, players can reset their own statistics (on), what was used in the kill messages (on) |
-| `view` | Radius of the circle around the player (90 pixels), and how much farther the host sends (30 pixels, in `network`) |
+| `view` | Longest memory (1.5 s) and its fade (0.5 s). Radius of the circle around the player (90 pixels), and how much farther the host sends (30 pixels, in `network`) |
 | `noise` | Loudness of each activity, size and error of the traces, duration, on / off |
 | `combat` | Duration of the combat state (5 s), natural regeneration: on, delay (8 s), amount (1 HP), interval (1 s) |
 | `combo` | On, time between two kills (6 s), damage for 2, 3 and 4 kills, duration (4 s) |
@@ -680,7 +682,7 @@ A kill message shows who, whom, and with what:
 | `controls` | Keyboard (`AUTO`), active skill, quick use, command line |
 | `controller` (waiting, see 9.5) | On, button of each action, speed of the reticle, dead zones, pressure of the triggers |
 | `command` | Number of lines kept (50), time that an answer stays (4 s) |
-| `display` | Duration of the memory (1.5 s), strength of the effects on the screen, smooth minimap (on), zoom by itself (on), time of the name of the selected item (1.5 s), time of the last death on the minimap (60 s) and distance that hides it (80 pixels), animated smoke (on), colors and visuals in the kill messages (on) |
+| `display` | Duration of the memory (1.5 s) and its opacity (50 %), strength of the effects on the screen, smooth minimap (on), zoom by itself (on), time of the name of the selected item (1.5 s), time of the last death on the minimap (60 s) and distance that hides it (80 pixels), animated smoke (on), colors and visuals in the kill messages (on) |
 | `sound` | Volume of all sounds, guns, blasts and interface |
 | `skills` | The chosen active skill and passive skills |
 

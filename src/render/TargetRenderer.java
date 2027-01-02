@@ -6,7 +6,6 @@ import java.awt.Stroke;
 import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.BasicStroke;
-import java.awt.AlphaComposite;
 
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
@@ -40,7 +39,7 @@ public class TargetRenderer {
 		double y = target.getY(tickProgress);
 		Stroke oldStroke = g.getStroke();
 		Composite oldComposite = g.getComposite();
-		g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) target.opacity));
+		Opacity.reduce(g, target.opacity);
 		Shape circle = TargetRenderer.createCircle(x, y, target.radius);
 		if(target.shownEffect != null) {
 			g.setColor(EffectRenderer.getColor(target.shownEffect));
