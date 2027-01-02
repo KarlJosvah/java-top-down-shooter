@@ -58,6 +58,8 @@ public class MatchViewTest {
 		private final InputQueue queue = new InputQueue();
 		private final TreeMap<Integer, List<Runnable>> network = new TreeMap<Integer, List<Runnable>>();
 		private final TreeMap<Integer, List<Runnable>> projectileNetwork = new TreeMap<Integer, List<Runnable>>();
+		private final Random flightRandom;
+		private final TreeMap<Integer, List<Runnable>> flightNetwork = new TreeMap<Integer, List<Runnable>>();
 		private int minDelay = 0;
 		private int maxDelay = 0;
 		private double loss = 0;
@@ -69,6 +71,7 @@ public class MatchViewTest {
 			this.view = new MatchView(id, MatchViewTest.this.config, MatchViewTest.this.match.getMap());
 			this.random = new Random(id);
 			this.projectileRandom = new Random(id + 1000);
+			this.flightRandom = new Random(id + 2000);
 			MatchViewTest.this.match.addPlayer(id);
 			MatchViewTest.this.links.add(this);
 		}
@@ -92,6 +95,9 @@ public class MatchViewTest {
 			}
 			while(!this.projectileNetwork.isEmpty() && this.projectileNetwork.firstKey() <= this.now) {
 				this.projectileNetwork.pollFirstEntry().getValue().forEach(Runnable::run);
+			}
+			while(!this.flightNetwork.isEmpty() && this.flightNetwork.firstKey() <= this.now) {
+				this.flightNetwork.pollFirstEntry().getValue().forEach(Runnable::run);
 			}
 			this.now++;
 		}
@@ -149,13 +155,14 @@ public class MatchViewTest {
 		}
 		for(Link link: this.links) {
 			Snapshot snapshot = this.match.createSnapshot(link.id, 0, null);
-			snapshot.getShots().forEach(shot -> this.shots.add(shot.shooterId + " " + shot.inputNumber));
+			snapshot.getFlights().forEach(flight -> this.shots.add(flight.number + ""));
 			snapshot.getHits().forEach(hit -> this.hits.add(hit.shooterId + " " + hit.inputNumber));
 		}
 		if(this.hostTick % MatchViewTest.SNAPSHOT_TICKS == 0) {
 			for(Link link: this.links) {
 				Snapshot snapshot = this.match.createSnapshot(link.id, link.queue.getLastInput(), link.queue.getNewest());
 				link.send(() -> link.view.addSnapshot(snapshot));
+				link.send(() -> link.view.addFlights(snapshot.getTick(), snapshot.getFlights()), link.flightRandom, link.flightNetwork);
 				link.send(() -> link.view.addProjectiles(snapshot.getTick(), snapshot.getProjectiles()), link.projectileRandom, link.projectileNetwork);
 			}
 		}
@@ -506,13 +513,24 @@ public class MatchViewTest {
 		}
 	}
 
-	// By shooter, input and pellet
+	// By input and pellet, or by number for the ones of the others
 	private static void addAngles(Map<String, Double> angles, List<Bullet> bullets) {
 		for(Bullet bullet: bullets) {
-			String key = bullet.getShot().shooterId + " " + bullet.getShot().inputNumber + " " + bullet.getPellet();
+			String key = bullet.getShot() == null ? "" + bullet.getNumber() : bullet.getShot().inputNumber + " " + bullet.getPellet();
 			Double old = angles.put(key, bullet.getAngle());
 			assertTrue(old == null || old == bullet.getAngle());
 		}
+	}
+
+	private static void addFlights(Map<String, Double> angles, List<Flight> flights) {
+		for(Flight flight: flights) {
+			Double old = angles.put("" + flight.number, flight.angle);
+			assertTrue(old == null || old == flight.angle);
+		}
+	}
+
+	private static List<Double> sort(Map<String, Double> angles) {
+		return angles.values().stream().sorted().collect(Collectors.toList());
 	}
 
 	@Test
@@ -541,9 +559,7 @@ public class MatchViewTest {
 		Map<String, Double> seen = new HashMap<String, Double>();
 		for(int i = 0; i < 1500; i++) {
 			this.tickHost();
-			for(Shot shot: this.match.createSnapshot(2, 0, null).getShots()) {
-				MatchViewTest.addAngles(host, Bullet.create(shot, this.config, this.match.getMap()));
-			}
+			MatchViewTest.addFlights(host, this.match.createSnapshot(2, 0, null).getFlights());
 			PlayerInput move = shooter.randomInput();
 			// The last ones have the time to arrive
 			shooter.play(new PlayerInput(move.getDirectionX(), move.getDirectionY(), move.getAimAngle(), move.isDodging(), i < 1400 && i % 100 < 60 && (type == GunType.ASSAULT_RIFLE || i % 4 < 2), false));
@@ -552,7 +568,7 @@ public class MatchViewTest {
 			MatchViewTest.addAngles(seen, watcher.view.getBullets().stream().map(MatchView.BulletView::getBullet).collect(Collectors.toList()));
 		}
 		assertTrue(type + " " + host.size(), host.size() >= 10);
-		assertEquals(type.toString(), host, own);
+		assertEquals(type.toString(), MatchViewTest.sort(host), MatchViewTest.sort(own));
 		assertEquals(type.toString(), host, seen);
 	}
 
@@ -594,25 +610,21 @@ public class MatchViewTest {
 			if(i % 5 == 0) {
 				link.view.setGroundItems(this.match.createSnapshot(1, 0, null).getGroundItems());
 			}
-			for(Shot shot: this.match.createSnapshot(2, 0, null).getShots()) {
-				if(shot.shooterId == 1) {
-					MatchViewTest.addAngles(host, Bullet.create(shot, this.config, this.match.getMap()));
-				}
-			}
+			MatchViewTest.addFlights(host, this.match.createSnapshot(2, 0, null).getFlights());
 			PlayerInput move = link.randomInput();
 			GroundGun near = i % 60 == 20 ? link.view.getGunToPickUp() : null;
 			// The last ones have the time to arrive
 			boolean isPlaying = i < 5850;
 			link.play(new PlayerInput(move.getDirectionX(), move.getDirectionY(), move.getAimAngle(), false, isPlaying && i % 100 < 70, false, isPlaying && i % 77 == 0, isPlaying && i % 500 == 499, isPlaying && near != null ? near.id : 0));
 			this.links.get(1).play(MatchViewTest.still());
-			MatchViewTest.addAngles(own, link.view.getBullets().stream().filter(view -> view.getBullet().getShot().shooterId == 1).map(MatchView.BulletView::getBullet).collect(Collectors.toList()));
+			MatchViewTest.addAngles(own, link.view.getBullets().stream().filter(view -> view.getBullet().getShot() != null).map(MatchView.BulletView::getBullet).collect(Collectors.toList()));
 			if(link.getHostPlayer().getGunState() != null) {
 				held.add(link.getHostPlayer().getGunState().type.toString());
 			}
 		}
 		assertTrue(held.toString(), held.size() >= 5);
 		assertTrue("" + host.size(), host.size() > 50);
-		assertEquals(host, own);
+		assertEquals(MatchViewTest.sort(host), MatchViewTest.sort(own));
 		assertEquals(MatchViewTest.describe(link.getHostPlayer()), MatchViewTest.describe(link.view.getPlayer()));
 	}
 

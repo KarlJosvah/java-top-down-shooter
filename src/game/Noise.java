@@ -20,7 +20,7 @@ public class Noise {
 	public final Kind kind;
 	// Of a shot or a blast, else null
 	public final Weapon weapon;
-	// Of the host
+	// Of the host. A bit late for a hidden one
 	public final int tick;
 	// Center of the red area: a wrong place. The real one is somewhere in the area.
 	public final double x;

@@ -22,10 +22,9 @@ public class Match {
 	public static final int TICK_SPEED = 100;
 	public static final double TICK_SECOND = 1.0 / Match.TICK_SPEED;
 
-	// How long the shots and hits are sent, again and again: a shot as long as it flies, and this long after.
-	// More of them would not fit in a packet.
+	// How long the flights and hits are sent, again and again: a flight as long as it is in view, and this long after.
+	// More hits would not fit in a packet.
 	public static final int REPEAT_TICKS = 25;
-	public static final int MAX_SHOTS = 16;
 	public static final int MAX_HITS = 22;
 
 	private static final double PICKUP_MARGIN = 1.5;
@@ -55,6 +54,7 @@ public class Match {
 	private final List<Bullet> bullets = new ArrayList<Bullet>();
 	private final Projectiles projectiles = new Projectiles();
 	private int tick = 0;
+	private int nextBullet = 0;
 
 	private final Map<Integer, Score> scores = new LinkedHashMap<Integer, Score>();
 	private boolean hasScoreChanged = false;
@@ -131,6 +131,10 @@ public class Match {
 		boolean isShooting = player.tick(Match.TICK_SECOND, input, this.map);
 		if(isShooting) {
 			List<Bullet> newBullets = Bullet.create(player.createShot(id, inputNumber, this.tick), this.config, this.map);
+			for(Bullet bullet: newBullets) {
+				bullet.setNumber(this.nextBullet);
+				this.nextBullet = this.nextBullet == Flight.MAX_NUMBER ? 0 : this.nextBullet + 1;
+			}
 			this.bullets.addAll(newBullets);
 			this.lastBullets.addAll(newBullets);
 		}
@@ -455,18 +459,17 @@ public class Match {
 				others.put(entry.getKey(), new Snapshot.Position(other.getX(), other.getY(), other.getAngle(), other.isShownInvulnerable(), life.isUnbreakable(), life.spawnNumber, other.getShownEffect(), other.isHighlighted()));
 			}
 		}
-		List<Shot> shots = new ArrayList<Shot>();
+		List<Flight> flights = new ArrayList<Flight>();
 		for(Bullet bullet: this.lastBullets) {
-			int age = this.tick - bullet.getShot().tick;
-			// The player already knows its own ones. The pellets of a shot follow each other: seeing one is enough.
-			boolean isNew = shots.isEmpty() || shots.get(shots.size() - 1) != bullet.getShot();
-			if(bullet.getShot().shooterId != id && isNew && sight.sees(bullet, bullet.getDistanceAt(age - Match.REPEAT_TICKS), bullet.getDistanceAt(age))) {
-				shots.add(bullet.getShot());
+			// The player already knows its own ones
+			Flight flight = bullet.getShot().shooterId == id ? null : this.createFlight(bullet, sight);
+			if(flight != null) {
+				flights.add(flight);
 			}
 		}
 		List<Hit> hits = new ArrayList<Hit>();
 		for(Hit hit: this.lastHits) {
-			if(hit.shooterId == id || shots.stream().anyMatch(shot -> shot.shooterId == hit.shooterId && shot.inputNumber == hit.inputNumber)) {
+			if(hit.shooterId == id) {
 				hits.add(hit);
 			}
 		}
@@ -474,7 +477,15 @@ public class Match {
 		items.removeIf(item -> viewer.getLife().isDead() || !this.canPickUp(viewer, item) && !sight.sees(item.x, item.y, GroundItems.RADIUS * 2));
 		List<ProjectileState> projectiles = this.projectiles.getAll();
 		projectiles.removeIf(projectile -> projectile.throwerId != id && !sight.sees(projectile.x, projectile.y, this.getShownSize(projectile)));
-		return new Snapshot(this.tick, lastInput, viewer.getState(), others, Match.getLast(shots, Match.MAX_SHOTS), Match.getLast(hits, Match.MAX_HITS), items, projectiles);
+		return new Snapshot(this.tick, lastInput, viewer.getState(), others, flights, Match.getLast(hits, Match.MAX_HITS), items, projectiles);
+	}
+
+	// What has just been seen of it, or null
+	private Flight createFlight(Bullet bullet, Sight sight) {
+		int age = this.tick - bullet.getShot().tick;
+		double distance = bullet.getDistanceAt(age);
+		double[] part = sight.findSeenPart(bullet, bullet.getDistanceAt(age - Match.REPEAT_TICKS), distance);
+		return part == null ? null : bullet.createFlight(part[0], part[1], part[1] == distance);
 	}
 
 	// Same, for the targets of the training ground

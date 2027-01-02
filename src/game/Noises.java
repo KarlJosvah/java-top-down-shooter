@@ -44,6 +44,8 @@ class Noises {
 		// with a new one for each noise, their average would be the real place.
 		private double errorX = 0;
 		private double errorY = 0;
+		// Same for the time: how late they are heard. The shots of a gun keep their rhythm.
+		private int delayTicks = 0;
 		// Where the other one was when it was chosen
 		private double startX = 0;
 		private double startY = 0;
@@ -55,7 +57,8 @@ class Noises {
 		// By player id
 		private final Map<Integer, Area> areas = new HashMap<Integer, Area>();
 		private int lastNumber = 0;
-		private List<Noise> noises = new ArrayList<Noise>();
+		// Those that are late wait here
+		private final List<Noise> noises = new ArrayList<Noise>();
 	}
 
 	private final MatchConfig config;
@@ -64,6 +67,7 @@ class Noises {
 	// By player id
 	private final Map<Integer, Player> players;
 	private final Map<Integer, Listener> listeners = new HashMap<Integer, Listener>();
+	private int tick = 0;
 	private final List<Source> sources = new ArrayList<Source>();
 	// Pixels that each player has walked since its last step
 	private final Map<Integer, Double> walked = new HashMap<Integer, Double>();
@@ -136,6 +140,7 @@ class Noises {
 
 	// Once per tick, after everything else: the players hear them from where they are now
 	void tick(int tick) {
+		this.tick = tick;
 		if(this.sources.isEmpty()) {
 			return;
 		}
@@ -172,7 +177,7 @@ class Noises {
 			this.chooseError(area, source, distance);
 		}
 		area.isErrorKnown = isPlaceKnown;
-		listener.noises.add(new Noise(area.number, source.kind, source.weapon, tick, source.x + area.errorX, source.y + area.errorY, isPlaceKnown ? new Point2D.Double(source.x, source.y) : null, isHighlighted));
+		listener.noises.add(new Noise(area.number, source.kind, source.weapon, isPlaceKnown ? tick : tick + area.delayTicks, source.x + area.errorX, source.y + area.errorY, isPlaceKnown ? new Point2D.Double(source.x, source.y) : null, isHighlighted));
 	}
 
 	// More from far away, and anywhere in a circle with the same chance
@@ -181,6 +186,7 @@ class Noises {
 		double angle = this.random.nextDouble() * Math.PI * 2;
 		area.errorX = Math.cos(angle) * error;
 		area.errorY = Math.sin(angle) * error;
+		area.delayTicks = (int) Math.round(this.random.nextDouble() * this.config.noiseDelay.get() * Match.TICK_SPEED);
 		area.startX = source.x;
 		area.startY = source.y;
 	}
@@ -191,14 +197,19 @@ class Noises {
 		this.listeners.values().forEach(listener -> listener.areas.remove(id));
 	}
 
-	// Those that were not told to this player yet
+	// Those that were not told to this player yet, once it is time to hear them
 	List<Noise> take(int id) {
 		Listener listener = this.listeners.get(id);
 		if(listener == null || listener.noises.isEmpty()) {
 			return Collections.emptyList();
 		}
-		List<Noise> result = listener.noises;
-		listener.noises = new ArrayList<Noise>();
+		List<Noise> result = new ArrayList<Noise>();
+		for(Noise noise: listener.noises) {
+			if(noise.tick <= this.tick) {
+				result.add(noise);
+			}
+		}
+		listener.noises.removeAll(result);
 		return result;
 	}
 }

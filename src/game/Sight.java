@@ -99,19 +99,25 @@ class Sight {
 		return this.sees(other.getX(), other.getY(), other.getRadius() * 2);
 	}
 
-	// Any part of what it has flown lately. startDistance and endDistance: from its start
-	boolean sees(Bullet bullet, double startDistance, double endDistance) {
-		Shot shot = bullet.getShot();
+	// The last part of what it has flown lately that is in view: its two distances from the start of the bullet. Null if there is none.
+	// startDistance and endDistance: what to look at
+	double[] findSeenPart(Bullet bullet, double startDistance, double endDistance) {
 		double size = Math.max(Sight.MIN_BULLET_SIZE, bullet.getRadius() * 4);
 		// The squares touch each other
 		int nbSteps = (int) Math.ceil((endDistance - startDistance) / size);
-		for(int i = 0; i <= nbSteps; i++) {
+		double[] result = null;
+		for(int i = nbSteps; i >= 0; i--) {
 			double distance = Math.min(endDistance, startDistance + i * size);
-			if(this.sees(shot.x + Math.cos(bullet.getAngle()) * distance, shot.y + Math.sin(bullet.getAngle()) * distance, size)) {
-				return true;
+			boolean isSeen = this.sees(bullet.getStartX() + Math.cos(bullet.getAngle()) * distance, bullet.getStartY() + Math.sin(bullet.getAngle()) * distance, size);
+			if(isSeen && result == null) {
+				result = new double[] {distance, distance};
+			} else if(isSeen) {
+				result[0] = distance;
+			} else if(result != null) {
+				return result;
 			}
 		}
-		return false;
+		return result;
 	}
 
 	// Any part of a square around this point

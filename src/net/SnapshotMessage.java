@@ -14,7 +14,6 @@ import config.EffectType;
 import config.ThrowableType;
 
 import game.Hit;
-import game.Shot;
 import game.GunState;
 import game.GunSlotsState;
 import game.Snapshot;
@@ -25,9 +24,6 @@ import game.ThrowableSlotsState;
 
 // Sent by the host many times per second, on UDP. A lost one does not matter: the next one replaces it.
 class SnapshotMessage extends Message {
-	// With the number of the gun of a shot
-	private static final int POWERFUL_BIT = 64;
-	private static final int FAST_BIT = 128;
 	// With the number of the effect of a player
 	private static final int HIGHLIGHT_BIT = 128;
 
@@ -89,18 +85,6 @@ class SnapshotMessage extends Message {
 			output.writeByte((entry.getValue().shownEffect == null ? 0 : entry.getValue().shownEffect.ordinal() + 1) | (entry.getValue().isHighlighted ? SnapshotMessage.HIGHLIGHT_BIT : 0));
 		}
 
-		output.writeByte(this.snapshot.getShots().size());
-		for(Shot shot: this.snapshot.getShots()) {
-			output.writeShort(shot.shooterId);
-			output.writeInt(shot.inputNumber);
-			// Its age, smaller to send
-			output.writeShort(Math.min(65535, this.snapshot.getTick() - shot.tick));
-			output.writeByte(shot.gun.ordinal() | (shot.isPowerful ? SnapshotMessage.POWERFUL_BIT : 0) | (shot.isFast ? SnapshotMessage.FAST_BIT : 0));
-			output.writeFloat((float) shot.x);
-			output.writeFloat((float) shot.y);
-			output.writeFloat((float) shot.angle);
-			output.writeFloat((float) shot.spread);
-		}
 		output.writeByte(this.snapshot.getHits().size());
 		for(Hit hit: this.snapshot.getHits()) {
 			output.writeShort(hit.shooterId);
@@ -242,27 +226,7 @@ class SnapshotMessage extends Message {
 			}
 			others.put(id, new Snapshot.Position(x, y, angle, (spawn & 1) != 0, (spawn & 2) != 0, spawn >> 2, effect == 0 ? null : EffectType.values()[effect - 1], (bits & SnapshotMessage.HIGHLIGHT_BIT) != 0));
 		}
-		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, guns, life, pushX, pushY, effects, throwables, flashTicks), others, SnapshotMessage.readShots(input, tick), SnapshotMessage.readHits(input, tick)));
-	}
-
-	private static List<Shot> readShots(DataInputStream input, int tick) throws IOException {
-		List<Shot> result = new ArrayList<Shot>();
-		int nbShots = input.readUnsignedByte();
-		for(int i = 0; i < nbShots; i++) {
-			int shooterId = input.readUnsignedShort();
-			int inputNumber = input.readInt();
-			int age = input.readUnsignedShort();
-			int bits = input.readUnsignedByte();
-			int gun = bits & ~(SnapshotMessage.POWERFUL_BIT | SnapshotMessage.FAST_BIT);
-			if(gun >= GunType.values().length) {
-				throw new IOException("unknown gun " + gun);
-			}
-			double x = Protocol.checkFinite(input.readFloat());
-			double y = Protocol.checkFinite(input.readFloat());
-			double angle = Protocol.checkFinite(input.readFloat());
-			result.add(new Shot(shooterId, inputNumber, tick - age, GunType.values()[gun], x, y, angle, Protocol.checkFinite(input.readFloat()), (bits & SnapshotMessage.POWERFUL_BIT) != 0, (bits & SnapshotMessage.FAST_BIT) != 0));
-		}
-		return result;
+		return new SnapshotMessage(new Snapshot(tick, lastInput, new PlayerState(own[0], own[1], own[2], own[3], own[4], cooldowns, guns, life, pushX, pushY, effects, throwables, flashTicks), others, SnapshotMessage.readHits(input, tick)));
 	}
 
 	private static List<Hit> readHits(DataInputStream input, int tick) throws IOException {

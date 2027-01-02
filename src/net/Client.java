@@ -108,6 +108,10 @@ public class Client implements MatchClient {
 		while((projectiles = this.packets.pollProjectiles()) != null) {
 			this.match.addProjectiles(projectiles.getTick(), projectiles.getProjectiles());
 		}
+		FlightList flights = null;
+		while((flights = this.packets.pollFlights()) != null) {
+			this.match.addFlights(flights.getTick(), flights.getFlights());
+		}
 		// A lost network does not close the connection
 		if(this.silentSecond > this.timeoutSecond) {
 			LOGGER.info("The host does not answer anymore");

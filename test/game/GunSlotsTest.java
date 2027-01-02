@@ -169,7 +169,7 @@ public class GunSlotsTest {
 			this.play(i % 2 == 0, true, true, true, 0);
 		}
 		assertEquals("- -", this.getSlots());
-		assertEquals(0, this.match.createSnapshot(1, 0, null).getShots().size());
+		assertEquals(0, this.match.createSnapshot(1, 0, null).getFlights().size());
 		// The next one is selected at once
 		this.play(false, false, false, false, this.addGun(GunType.SHOTGUN, 6, 24, 640));
 		assertEquals("*SHOTGUN 6/24 -", this.getSlots());

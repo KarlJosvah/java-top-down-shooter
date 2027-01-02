@@ -8,8 +8,17 @@ import config.MatchConfig;
 
 // Flies in a straight line, from the center of its shooter: a gun through a wall cannot shoot behind it.
 public class Bullet {
+	// Against the rounding errors, in pixels
+	private static final double MARGIN = 1;
+
+	// Null for the one of someone else, on the side of a player
 	private final Shot shot;
 	private final int pellet;
+	// See Flight
+	private int number = 0;
+	private final double startX;
+	private final double startY;
+	private final double startTick;
 	private final GunSettings gun;
 	private final double angle;
 	private final double directionX;
@@ -18,6 +27,8 @@ public class Bullet {
 	private final int damage;
 	private final double radius;
 
+	// To the first wall
+	private final double wallDistance;
 	private double distance = 0;
 	private double oldDistance = 0;
 	// Where it stops: a wall, a player, or the range of the gun
@@ -29,17 +40,43 @@ public class Bullet {
 	Bullet(Shot shot, int pellet, MatchConfig config, GridMap map) {
 		this.shot = shot;
 		this.pellet = pellet;
+		this.startX = shot.x;
+		this.startY = shot.y;
+		this.startTick = shot.tick;
 		this.gun = config.getGun(shot.gun);
 		this.angle = shot.angle + Math.toRadians(shot.spread) * Bullet.getDeviation(shot, pellet, this.gun.pellets.get());
 		this.directionX = Math.cos(this.angle);
 		this.directionY = Math.sin(this.angle);
 		double range = this.gun.range.get();
-		this.speed = this.gun.bulletSpeed.get() * (shot.isFast ? 1 + config.bulletSpeed.strength.get() / 100 : 1);
+		this.speed = Bullet.getSpeed(config, this.gun, shot.isFast);
 		this.damage = (int) Math.round(this.gun.damage.get() * (shot.isPowerful ? 1 + config.powerUp.strength.get() / 100 : 1));
 		this.radius = config.bulletSize.get() / 2;
-		double wallDistance = map.getWallDistance(shot.x, shot.y, this.directionX, this.directionY, range);
-		this.isStoppedByObject = wallDistance < range;
-		this.maxDistance = Math.min(wallDistance, range);
+		this.wallDistance = map.getWallDistance(shot.x, shot.y, this.directionX, this.directionY, range);
+		this.isStoppedByObject = this.wallDistance < range;
+		this.maxDistance = Math.min(this.wallDistance, range);
+	}
+
+	// Only to show it. The host tells where it stops, but not before it happens: with the range of the gun, it would tell where it was shot from.
+	Bullet(Flight flight, MatchConfig config, GridMap map) {
+		this.shot = null;
+		this.pellet = 0;
+		this.number = flight.number;
+		this.startX = flight.x;
+		this.startY = flight.y;
+		this.startTick = flight.tick;
+		this.gun = config.getGun(flight.gun);
+		this.angle = flight.angle;
+		this.directionX = Math.cos(this.angle);
+		this.directionY = Math.sin(this.angle);
+		this.speed = Bullet.getSpeed(config, this.gun, flight.isFast);
+		this.damage = 0;
+		this.radius = config.bulletSize.get() / 2;
+		this.wallDistance = map.getWallDistance(flight.x, flight.y, this.directionX, this.directionY, (map.getWidth() + map.getHeight()) * map.getTileSize());
+		this.update(flight);
+	}
+
+	private static double getSpeed(MatchConfig config, GunSettings gun, boolean isFast) {
+		return gun.bulletSpeed.get() * (isFast ? 1 + config.bulletSpeed.strength.get() / 100 : 1);
 	}
 
 // ======================================================================================================================================================
@@ -95,6 +132,30 @@ public class Bullet {
 		this.oldDistance = Math.min(this.oldDistance, this.maxDistance);
 	}
 
+	// The start of this part of the same flight, from the start of this one
+	private double getDistance(Flight flight) {
+		return (flight.x - this.startX) * this.directionX + (flight.y - this.startY) * this.directionY;
+	}
+
+	// False if it was out of view between this one and the new one
+	boolean continuesWith(Flight flight) {
+		return this.getDistance(flight) <= this.maxDistance + Bullet.MARGIN;
+	}
+
+	// With the last news from the host. It can also fly again, if the player turns and sees more of its way.
+	void update(Flight flight) {
+		this.maxDistance = flight.isOver() ? this.getDistance(flight) + flight.end : this.wallDistance;
+		this.isStoppedByObject = !flight.isOver() || flight.isStoppedByObject;
+		this.distance = Math.min(this.distance, this.maxDistance);
+		this.oldDistance = Math.min(this.oldDistance, this.maxDistance);
+	}
+
+	// From one place to another of its way, in pixels from its start. isInView: false if it is not seen anymore at the end
+	Flight createFlight(double from, double to, boolean isInView) {
+		boolean isOver = this.isStopped() || !isInView;
+		return new Flight(this.number, this.startTick + from / (this.speed * Match.TICK_SECOND), this.gun.type, this.shot.isFast, this.startX + this.directionX * from, this.startY + this.directionY * from, this.angle, isOver ? to - from : Flight.NO_END, this.isStopped() && isInView && this.isStoppedByObject);
+	}
+
 	// What stopped it during the last tick, or null. The distance starts from where it was before this tick.
 	GridMap.Ray findDestructible(GridMap map) {
 		GridMap.Ray result = map.cast(this.getX(0), this.getY(0), this.directionX, this.directionY, this.distance - this.oldDistance, true);
@@ -104,8 +165,8 @@ public class Bullet {
 	// Where it touched this circle during the last tick, from its start, or -1.
 	// The whole way is checked: a fast bullet cannot jump over a player.
 	double getHitDistance(double x, double y, double radius) {
-		double toX = x - this.shot.x;
-		double toY = y - this.shot.y;
+		double toX = x - this.startX;
+		double toY = y - this.startY;
 		double along = toX * this.directionX + toY * this.directionY;
 		double side = toX * this.directionY - toY * this.directionX;
 		double reach = radius + this.radius;
@@ -137,6 +198,28 @@ public class Bullet {
 		return this.shot;
 	}
 
+	// See Flight. Only known for the ones that the host moves, or that it told
+	int getNumber() {
+		return this.number;
+	}
+
+	void setNumber(int number) {
+		this.number = number;
+	}
+
+	double getStartX() {
+		return this.startX;
+	}
+
+	double getStartY() {
+		return this.startY;
+	}
+
+	// On the clock of the host
+	double getStartTick() {
+		return this.startTick;
+	}
+
 	double getSpeed() {
 		return this.speed;
 	}
@@ -164,10 +247,10 @@ public class Bullet {
 	}
 
 	public double getX(double tickProgress) {
-		return this.shot.x + this.directionX * this.getDistance(tickProgress);
+		return this.startX + this.directionX * this.getDistance(tickProgress);
 	}
 
 	public double getY(double tickProgress) {
-		return this.shot.y + this.directionY * this.getDistance(tickProgress);
+		return this.startY + this.directionY * this.getDistance(tickProgress);
 	}
 }

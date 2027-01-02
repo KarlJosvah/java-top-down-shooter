@@ -2,7 +2,7 @@ package game;
 
 import config.GunType;
 
-// What has just left a gun: a bullet, or several pellets. With it, everyone can calculate where they are.
+// What has just left a gun: a bullet, or several pellets. With it, the host and the shooter calculate where they are. The others only get a Flight.
 public class Shot {
 	public final int shooterId;
 	// Input of the shooter that fired it: with the shooter, it tells the bullets apart

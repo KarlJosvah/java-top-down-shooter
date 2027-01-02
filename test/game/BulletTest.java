@@ -129,9 +129,12 @@ public class BulletTest {
 		}
 		Snapshot snapshot = match.createSnapshot(1, 1, null);
 		// The shooter already knows its shot
-		assertEquals(0, snapshot.getShots().size());
-		assertEquals(1, match.createSnapshot(2, 1, null).getShots().size());
-		assertEquals(1, match.createSnapshot(2, 1, null).getHits().size());
+		assertEquals(0, snapshot.getFlights().size());
+		assertEquals(0, match.createSnapshot(2, 1, null).getHits().size());
+		assertEquals(1, match.createSnapshot(2, 1, null).getFlights().size());
+		Flight flight = match.createSnapshot(2, 1, null).getFlights().get(0);
+		assertEquals(100 - 19 - 4, flight.end, 0.001);
+		assertTrue(flight.isStoppedByObject);
 		assertEquals(1, snapshot.getHits().size());
 		Hit hit = snapshot.getHits().get(0);
 		assertEquals(1, hit.shooterId);
@@ -141,6 +144,6 @@ public class BulletTest {
 		for(int i = 0; i < 100; i++) {
 			match.tick();
 		}
-		assertEquals(0, match.createSnapshot(2, 1, null).getShots().size() + match.createSnapshot(2, 1, null).getHits().size());
+		assertEquals(0, match.createSnapshot(2, 1, null).getFlights().size() + match.createSnapshot(1, 1, null).getHits().size());
 	}
 }

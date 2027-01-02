@@ -24,6 +24,7 @@ class ClientPackets {
 	private final BlockingQueue<Snapshot> snapshots = new LinkedBlockingQueue<Snapshot>(ClientPackets.MAX_WAITING_SNAPSHOTS);
 
 	private final BlockingQueue<ProjectileList> projectiles = new LinkedBlockingQueue<ProjectileList>(ClientPackets.MAX_WAITING_SNAPSHOTS);
+	private final BlockingQueue<FlightList> flights = new LinkedBlockingQueue<FlightList>(ClientPackets.MAX_WAITING_SNAPSHOTS);
 	private final long key;
 
 	// key: the secret given by the host
@@ -47,6 +48,11 @@ class ClientPackets {
 	// Same
 	ProjectileList pollProjectiles() {
 		return this.projectiles.poll();
+	}
+
+	// Same
+	FlightList pollFlights() {
+		return this.flights.poll();
 	}
 
 	void send(Message message) {
@@ -79,6 +85,8 @@ class ClientPackets {
 					this.snapshots.offer(((SnapshotMessage) message).getSnapshot());
 				} else if(message instanceof ProjectileList) {
 					this.projectiles.offer((ProjectileList) message);
+				} else if(message instanceof FlightList) {
+					this.flights.offer((FlightList) message);
 				}
 			} catch(IOException e) {
 				if(!this.socket.isClosed()) {

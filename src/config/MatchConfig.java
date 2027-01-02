@@ -162,6 +162,7 @@ public class MatchConfig extends Config {
 	public final Setting<Double> stepLoudness = this.addDouble("noise.step-loudness", 0, 0, 20000, "Same for the steps of a player who walks");
 	public final Setting<Double> stepLength = this.addDouble("noise.step-length", 100, 10, 2000, "Pixels that a player walks between two steps");
 	public final Setting<Double> noiseError = this.addDouble("noise.place-error", 150, 0, 5000, "The place of a hidden noise is wrong by this many pixels at most, when it is nearly too far to be heard. Less when it is closer.");
+	public final Setting<Double> noiseDelay = this.addDouble("noise.time-error", 0.1, 0, 5, "A hidden noise is heard late by this many seconds at most. Else its time and a bullet in view would tell where the shooter is.");
 	public final Setting<Double> noiseAreaRadius = this.addDouble("noise.area-radius", 160, 1, 5000, "Radius of the area that shows a hidden noise, in pixels, not less than noise.place-error. The real place is always inside.");
 	public final Setting<Double> noiseAreaDuration = this.addDouble("noise.area-duration", 1, 0, 60, "Seconds that this area takes to disappear. The noises that a player makes in this time only have one area.");
 

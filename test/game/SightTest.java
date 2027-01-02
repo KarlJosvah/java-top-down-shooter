@@ -3,6 +3,7 @@ package game;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertArrayEquals;
 
 import java.awt.geom.Path2D;
 
@@ -126,12 +127,15 @@ public class SightTest {
 		Sight sight = new Sight(this.config, this.map, this.createPlayer(400, 600), 0);
 		// From behind the player to its front
 		Bullet bullet = new Bullet(new Shot(2, 1, 0, GunType.PISTOL, 200, 560, 0, 0), 0, this.config, this.map);
-		assertFalse(sight.sees(bullet, 0, 60));
+		assertArrayEquals(null, sight.findSeenPart(bullet, 0, 60), 0);
 		// In the small circle
-		assertTrue(sight.sees(bullet, 0, 150));
-		assertTrue(sight.sees(bullet, 100, 400));
+		double[] part = sight.findSeenPart(bullet, 0, 150);
+		assertTrue(part[0] >= 64 && part[0] <= 96);
+		assertEquals(150, part[1], 0);
+		assertArrayEquals(new double[] {100, 400}, sight.findSeenPart(bullet, 100, 400), 0);
 		// Only seen in the middle of its way
-		assertTrue(sight.sees(new Bullet(new Shot(2, 1, 0, GunType.PISTOL, 430, 200, Math.PI / 2, 0), 0, this.config, this.map), 0, 500));
+		part = sight.findSeenPart(new Bullet(new Shot(2, 1, 0, GunType.PISTOL, 300, 200, Math.PI / 2, 0), 0, this.config, this.map), 0, 800);
+		assertTrue(part[0] > 300 && part[0] < 400 && part[1] > 400 && part[1] < 500);
 	}
 
 	@Test
@@ -171,15 +175,49 @@ public class SightTest {
 			match.tick();
 			Snapshot snapshot = match.createSnapshot(1, 1, null);
 			assertEquals(0, snapshot.getOthers().size());
-			if(snapshot.getShots().size() == 1) {
+			if(snapshot.getFlights().size() == 1) {
+				Flight flight = snapshot.getFlights().get(0);
+				// Nothing tells where it was shot from: 250 pixels behind, out of the circle of 120
+				assertTrue("" + flight.x, flight.x > tile[0] * 40 + 280 - 120 - 16);
+				assertEquals(y - 35, flight.y, 1E-6);
+				// It is at the place where it really was at this moment
+				assertEquals(tile[0] * 40 + 30 + flight.tick * 2, flight.x, 1E-6);
 				firstTick = firstTick == -1 ? i : firstTick;
 				nbSent++;
 			}
 			// The shooter already knows it
-			assertEquals(0, match.createSnapshot(2, 1, null).getShots().size());
+			assertEquals(0, match.createSnapshot(2, 1, null).getFlights().size());
 		}
 		assertTrue("" + firstTick, firstTick > Match.REPEAT_TICKS && firstTick < 200);
 		assertTrue("" + nbSent, nbSent > Match.REPEAT_TICKS && nbSent < 300);
+	}
+
+	// The range of the gun and the end of the flight would also tell where it was shot from
+	@Test
+	public void endOfAFlightIsToldOnlyWhenItIsSeen() {
+		this.config.save(this.config.wallDensity, 0.0);
+		this.config.save(this.config.pistol.range, 600.0);
+		Match match = new Match(this.config, MapSize.SMALL, 3);
+		match.addPlayer(1);
+		match.addPlayer(2);
+		// Crosses the circle of the first player, from behind it, and stops in the dark
+		SightTest.place(match, 1, 800, 600);
+		SightTest.place(match, 2, 740, 300);
+		match.tickPlayer(1, 1, new PlayerInput(0, 0, 0, false));
+		match.tickPlayer(2, 1, new PlayerInput(0, 0, Math.PI / 2, false, true, false));
+		int nbFlying = 0;
+		int nbOver = 0;
+		for(int i = 1; i <= 100; i++) {
+			match.tick();
+			for(Flight flight: match.createSnapshot(1, 1, null).getFlights()) {
+				nbFlying += flight.isOver() ? 0 : 1;
+				nbOver += flight.isOver() ? 1 : 0;
+				assertFalse(flight.isStoppedByObject);
+				assertTrue("" + flight.y, flight.y > 600 - 120 - 16);
+				assertTrue("" + flight.end, flight.y + flight.end < 600 + 120 + 16);
+			}
+		}
+		assertTrue(nbFlying + " " + nbOver, nbFlying > 5 && nbOver > 15);
 	}
 
 	// First tile of a horizontal line without any wall beside it

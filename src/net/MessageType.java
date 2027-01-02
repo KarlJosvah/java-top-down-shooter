@@ -27,6 +27,7 @@ enum MessageType {
 	DESTRUCTIBLE_CHANGE(DestructibleChange::read),
 	GROUND_ITEM_LIST(GroundItemList::read),
 	PROJECTILE_LIST(ProjectileList::read),
+	FLIGHT_LIST(FlightList::read),
 	EXPLOSION(ExplosionMessage::read),
 	DAMAGE(DamageMessage::read),
 	NOISE(NoiseMessage::read),

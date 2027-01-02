@@ -54,24 +54,24 @@ public class Snapshot {
 	private final int lastInput;
 	private final PlayerState ownState;
 	private final Map<Integer, Position> others;
-	private final List<Shot> shots;
+	private final List<Flight> flights;
 	private final List<Hit> hits;
 	private final List<GroundItem> groundItems;
 	private final List<ProjectileState> projectiles;
 
 	// lastInput: number of the last input of the player that is included, others: by player id, without the player and the dead ones,
-	// shots and hits: the last ones, each is in several snapshots in case one is lost
-	public Snapshot(int tick, int lastInput, PlayerState ownState, Map<Integer, Position> others, List<Shot> shots, List<Hit> hits) {
-		this(tick, lastInput, ownState, others, shots, hits, Collections.emptyList(), Collections.emptyList());
+	// hits: of the own bullets, the last ones. Each is in several snapshots in case one is lost
+	public Snapshot(int tick, int lastInput, PlayerState ownState, Map<Integer, Position> others, List<Hit> hits) {
+		this(tick, lastInput, ownState, others, Collections.emptyList(), hits, Collections.emptyList(), Collections.emptyList());
 	}
 
-	// groundItems and projectiles: they are sent apart
-	Snapshot(int tick, int lastInput, PlayerState ownState, Map<Integer, Position> others, List<Shot> shots, List<Hit> hits, List<GroundItem> groundItems, List<ProjectileState> projectiles) {
+	// flights, groundItems and projectiles: they are sent apart
+	Snapshot(int tick, int lastInput, PlayerState ownState, Map<Integer, Position> others, List<Flight> flights, List<Hit> hits, List<GroundItem> groundItems, List<ProjectileState> projectiles) {
 		this.tick = tick;
 		this.lastInput = lastInput;
 		this.ownState = ownState;
 		this.others = Collections.unmodifiableMap(new LinkedHashMap<Integer, Position>(others));
-		this.shots = shots;
+		this.flights = flights;
 		this.hits = hits;
 		this.groundItems = groundItems;
 		this.projectiles = projectiles;
@@ -89,6 +89,11 @@ public class Snapshot {
 		return this.projectiles;
 	}
 
+	// Same. Of the bullets of the others, as long as the player sees them and a bit after
+	public List<Flight> getFlights() {
+		return this.flights;
+	}
+
 	public int getTick() {
 		return this.tick;
 	}
@@ -103,10 +108,6 @@ public class Snapshot {
 
 	public Map<Integer, Position> getOthers() {
 		return this.others;
-	}
-
-	public List<Shot> getShots() {
-		return this.shots;
 	}
 
 	public List<Hit> getHits() {

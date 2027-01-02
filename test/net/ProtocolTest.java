@@ -19,7 +19,7 @@ import java.util.Collections;
 import org.junit.Test;
 
 import game.Hit;
-import game.Shot;
+import game.Flight;
 import game.Score;
 import game.Weapon;
 import game.Match;
@@ -62,7 +62,7 @@ public class ProtocolTest {
 
 	private static SnapshotMessage createSnapshot() {
 		PlayerState own = new PlayerState(100.1, 200.2, 0.3, 0.4, 0.5, new double[] {0.6, 0}, new GunSlotsState(new GunState[] {null, new GunState(GunType.SMG, 7, 50, 0.1, 0.2, 2.3, true, List.of(AccessoryType.STABILITY, AccessoryType.FAST_RELOAD))}, 1, 0.15), new LifeState(150, 12, 3.5, 1.5, 2.5, 4, 6, 0.75), 1.1, -2.2, new EffectsState(new int[] {0, 10, 0, 0, 0, 0, 60000, 0, 0, 0, 0, 0}), new ThrowableSlotsState(new ThrowableType[] {null, ThrowableType.MINE}, new int[] {0, 3}, new EffectType[] {null, EffectType.HIGHLIGHT, EffectType.SPEED}, 1, true), 321);
-		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5, true, false, 5, EffectType.INVULNERABILITY, false), 4, new Snapshot.Position(10, 20, 0.5, false, true, 63, EffectType.HIGHLIGHT, true)), List.of(new Shot(3, 44, 6, GunType.SNIPER, 1.5, 2.5, 0.25, 4.5, false, true)), List.of(new Hit(3, 44, 2, 7, 12.5))));
+		return new SnapshotMessage(new Snapshot(8, 9, own, Map.of(3, new Snapshot.Position(10, 20, 0.5, true, false, 5, EffectType.INVULNERABILITY, false), 4, new Snapshot.Position(10, 20, 0.5, false, true, 63, EffectType.HIGHLIGHT, true)), List.of(new Hit(3, 44, 2, 7, 12.5))));
 	}
 
 	private static int[] createAllEffects() {
@@ -82,8 +82,6 @@ public class ProtocolTest {
 		assertEquals(EffectType.HIGHLIGHT, snapshot.getOthers().get(4).shownEffect);
 		assertEquals(false, snapshot.getOthers().get(3).isHighlighted);
 		assertEquals(true, snapshot.getOthers().get(4).isHighlighted);
-		Shot shot = snapshot.getShots().get(0);
-		assertEquals("SNIPER false true", shot.gun + " " + shot.isPowerful + " " + shot.isFast);
 	}
 
 	@Test
@@ -172,8 +170,12 @@ public class ProtocolTest {
 		assertEquals(0.15, guns.switchLeft, 0);
 		GunState gun = guns.getSelectedGun();
 		assertEquals("SMG 7 50 0.1 0.2 2.3 true [FAST_RELOAD, STABILITY]", gun.type + " " + gun.magazine + " " + gun.ammo + " " + gun.cooldown + " " + gun.reloadLeft + " " + gun.recoil + " " + gun.wasTriggerHeld + " " + gun.accessories);
-		Shot shot = snapshot.getShots().get(0);
-		assertEquals("3 44 6 SNIPER 1.5 2.5 0.25 4.5", shot.shooterId + " " + shot.inputNumber + " " + shot.tick + " " + shot.gun + " " + shot.x + " " + shot.y + " " + shot.angle + " " + shot.spread);
+		FlightList flights = (FlightList) Protocol.decode(Protocol.encode(new FlightList(8, List.of(new Flight(65535, 6.25, GunType.MACHINE_GUN, true, 1.5, 2.5, 0.25, 4.5, true), new Flight(0, -17, GunType.PISTOL, false, 1, 2, 3, Flight.NO_END, false)))));
+		assertEquals(8, flights.getTick());
+		Flight flight = flights.getFlights().get(0);
+		assertEquals("65535 6.25 MACHINE_GUN true 1.5 2.5 0.25 true 4.5 true", flight.number + " " + flight.tick + " " + flight.gun + " " + flight.isFast + " " + flight.x + " " + flight.y + " " + flight.angle + " " + flight.isOver() + " " + flight.end + " " + flight.isStoppedByObject);
+		flight = flights.getFlights().get(1);
+		assertEquals("0 -17.0 PISTOL false false false", flight.number + " " + flight.tick + " " + flight.gun + " " + flight.isFast + " " + flight.isOver() + " " + flight.isStoppedByObject);
 		Hit hit = snapshot.getHits().get(0);
 		assertEquals("3 44 2 7 12.5", hit.shooterId + " " + hit.inputNumber + " " + hit.pellet + " " + hit.tick + " " + hit.distance);
 
@@ -278,7 +280,10 @@ public class ProtocolTest {
 		for(int i = 0; i < 9; i++) {
 			others.put(i, new Snapshot.Position(0, 0, 0));
 		}
-		SnapshotMessage snapshot = new SnapshotMessage(new Snapshot(1, 1, new PlayerState(0, 0, 0, 0, 0, new double[20], new GunSlotsState(Collections.nCopies(2, new GunState(GunType.SMG, 1, 1, 1, 1, 1, true)).toArray(new GunState[0]), 0, 1), new LifeState(1, 1, 1, 1, 1, 1, 1, 1), 1, 1, new EffectsState(ProtocolTest.createAllEffects()), new ThrowableSlotsState(new ThrowableType[] {ThrowableType.GRENADE, ThrowableType.MINE}, new int[] {1, 1}, new EffectType[6], 0, true), 1), others, Collections.nCopies(Match.MAX_SHOTS, new Shot(1, 1, 1, GunType.PISTOL, 1, 1, 1, 1)), Collections.nCopies(Match.MAX_HITS, new Hit(1, 1, 1, 1, 1))));
+		SnapshotMessage snapshot = new SnapshotMessage(new Snapshot(1, 1, new PlayerState(0, 0, 0, 0, 0, new double[20], new GunSlotsState(Collections.nCopies(2, new GunState(GunType.SMG, 1, 1, 1, 1, 1, true)).toArray(new GunState[0]), 0, 1), new LifeState(1, 1, 1, 1, 1, 1, 1, 1), 1, 1, new EffectsState(ProtocolTest.createAllEffects()), new ThrowableSlotsState(new ThrowableType[] {ThrowableType.GRENADE, ThrowableType.MINE}, new int[] {1, 1}, new EffectType[6], 0, true), 1), others, Collections.nCopies(Match.MAX_HITS, new Hit(1, 1, 1, 1, 1))));
+		FlightList flights = new FlightList(1, Collections.nCopies(200, new Flight(1, 1, GunType.PISTOL, false, 1, 1, 1, 1, true)));
+		assertEquals(FlightList.MAX_FLIGHTS, flights.getFlights().size());
+		assertTrue(Protocol.encode(flights).length <= Protocol.MAX_PACKET_BYTES);
 		assertTrue(Protocol.encode(snapshot).length <= Protocol.MAX_PACKET_BYTES);
 		MatchConfig config = new MatchConfig();
 		config.save(config.destructiblesMaximumDensity, 20.0);
@@ -307,7 +312,7 @@ public class ProtocolTest {
 
 	@Test
 	public void cutOrTooLongMessagesAreRefused() {
-		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1, true), new ResetScores(1), new AfkWarning(2), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2, Weapon.get(GunType.SMG)), new PlayerRespawned(1), new NoiseMessage(new Noise(1, Noise.Kind.SHOT, Weapon.get(GunType.SMG), 2, 3, 4, new Point2D.Double(5, 6), false)), new DestructibleChange(new DestructibleState(1, 2, 3)), new MatchEnd(MatchEnd.Reason.HOST_QUIT), new GroundItemList(List.of(new GroundGun(1, GunType.SMG, 2, 3), new GroundAmmo(2, List.of(GunType.SMG), 2, 3), new GroundPickup(3, PickupType.HEAL, 2, 3), new GroundAccessory(4, AccessoryType.STABILITY, 2, 3), new GroundEffect(5, EffectType.SPEED, false, 2, 3))), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
+		for(Message message: new Message[] {new JoinRequest("Bob", 1), new JoinAccepted(1, 2), new JoinRefused(JoinRefused.Reason.INVALID_REQUEST), new ServerQuery(), new ServerInfo(Protocol.VERSION, 1, 2, 3, 4, new ServerSettings("Test", 5, MapSize.LARGE)), new PlayerInfo(1, "Bob", 2), new PlayerLeft(1, true), new ResetScores(1), new AfkWarning(2), new Ping(1), new Pong(1, 2), new PingList(Map.of(1, 20)), new ScoreList(Map.of(1, new Score(1, 2, 3))), new PlayerKilled(1, 2, Weapon.get(GunType.SMG)), new PlayerRespawned(1), new NoiseMessage(new Noise(1, Noise.Kind.SHOT, Weapon.get(GunType.SMG), 2, 3, 4, new Point2D.Double(5, 6), false)), new DestructibleChange(new DestructibleState(1, 2, 3)), new MatchEnd(MatchEnd.Reason.HOST_QUIT), new GroundItemList(List.of(new GroundGun(1, GunType.SMG, 2, 3), new GroundAmmo(2, List.of(GunType.SMG), 2, 3), new GroundPickup(3, PickupType.HEAL, 2, 3), new GroundAccessory(4, AccessoryType.STABILITY, 2, 3), new GroundEffect(5, EffectType.SPEED, false, 2, 3))), ProtocolTest.createInputs(), ProtocolTest.createSnapshot(), new FlightList(1, List.of(new Flight(1, 1, GunType.PISTOL, false, 1, 1, 1, 1, true))), new MatchStart(new MatchConfig(), new Match(new MatchConfig(), MapSize.SMALL, 1).getMap(), 90)}) {
 			byte[] bytes = Protocol.encode(message);
 			for(int length = 0; length < bytes.length; length++) {
 				ProtocolTest.checkRefused(Arrays.copyOf(bytes, length));

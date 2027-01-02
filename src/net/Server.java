@@ -453,6 +453,9 @@ public class Server {
 					Snapshot snapshot = this.match.createSnapshot(player.getId(), player.getInputs().getLastInput(), player.getInputs().getNewest());
 					this.packets.send(new SnapshotMessage(snapshot), player.getPacketAddress());
 					this.packets.send(new ProjectileList(snapshot.getTick(), snapshot.getProjectiles()), player.getPacketAddress());
+					if(!snapshot.getFlights().isEmpty()) {
+						this.packets.send(new FlightList(snapshot.getTick(), snapshot.getFlights()), player.getPacketAddress());
+					}
 					player.sendGroundItems(snapshot.getGroundItems());
 				}
 			}

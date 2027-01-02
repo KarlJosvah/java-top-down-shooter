@@ -111,6 +111,7 @@ The host decides who hears what. A dead player hears nothing. A player in front 
 - Several noises of the same player in a short time make one area, which is refreshed.
 - There is none for what is in the field of view, for a highlighted player, nor for the player's own noises.
 - The host chooses the wrong center and sends only this one. The real place is added only when the player is told it anyway: in view, or nearly (see `network.view-margin`). It never tells who makes a hidden noise.
+- A hidden noise is heard late, by up to 0.1 s: with its exact time, a bullet in view would tell how far the shooter is. The delay stays the same as long as the error of the place does, so the shots of a gun keep their rhythm.
 
 **Volumes:** all sounds, and separately the guns, the blasts and the interface. They are in each player's own settings.
 
@@ -658,7 +659,7 @@ A kill message shows who, whom, and with what:
 |---|---|
 | `match` | AFK delay (5 min, 0 for never) and warning (30 s), unlimited duration in the choices (on), choices of the kill goal, players can reset their own statistics (on), what was used in the kill messages (on) |
 | `view` | Longest memory (1.5 s) and its fade (0.5 s). Radius of the circle around the player (90 pixels), and how much farther the host sends (30 pixels, in `network`) |
-| `noise` | On, loudness of a blast (1600), a destructible (700), a dodge (350), a reload (300), a switch (300) and the steps (0), length of a step (100 pixels), error (150 pixels), radius (160 pixels) and duration (1 s) of the areas |
+| `noise` | On, loudness of a blast (1600), a destructible (700), a dodge (350), a reload (300), a switch (300) and the steps (0), length of a step (100 pixels), error of the place (150 pixels) and of the time (0.1 s), radius (160 pixels) and duration (1 s) of the areas |
 | `combat` | Duration of the combat state (5 s), natural regeneration: on, delay (8 s), amount (1 HP), interval (1 s) |
 | `combo` | On, time between two kills (6 s), damage for 2, 3 and 4 kills, duration (4 s) |
 | `guns` | Piercing of each gun (0), damage lost each time (40 %), highest total (5), loudness of each gun |
@@ -706,6 +707,8 @@ A kill message shows who, whom, and with what:
 - A snapshot has at most 1200 bytes. The biggest one of a V1 match with 10 players was about 490, so there is room for the guns in hand, the levels and the traces. This must be measured again in each phase.
 - The accessories are sent as one bit each today. The levels need more.
 - What a player must not know is never sent: real place of a noise, whole red line, skills of the others.
+- Of the bullets of the others, the host only sends the part of the flight that is in view. It does not tell where, when and by whom they were shot, nor where they stop before it happens. What the screen shows still tells something: the direction of a bullet, the end of its range, and the pellets of a shotgun, which all come from the same place.
+- The flights have their own packet: 56 bullets at most, and nothing when there are none.
 
 **Host:** a tick with 10 players takes about 2 ms of the 10 that are available. The death zone (about 7 blasts per second) and the traces must stay well inside this.
 

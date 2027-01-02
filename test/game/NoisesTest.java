@@ -35,6 +35,8 @@ public class NoisesTest {
 		this.config.save(this.config.destructiblesMaximumDensity, 0.0);
 		this.config.save(this.config.spawnImmunity, 0.0);
 		this.match = new Match(this.config, MapSize.SMALL, 3);
+		// Except in their own test
+		this.config.save(this.config.noiseDelay, 0.0);
 		this.match.addPlayer(1);
 		this.match.addPlayer(2);
 		// Looks to the right, and the other one is behind
@@ -68,15 +70,19 @@ public class NoisesTest {
 	}
 
 	private Noise shoot() {
+		this.fillMagazine();
+		List<Noise> result = this.play(2, NoisesTest.SHOOT);
+		assertEquals(1, result.size());
+		return result.get(0);
+	}
+
+	// Ready to shoot
+	private void fillMagazine() {
 		this.play(2, NoisesTest.NOTHING);
-		// Its magazine is always full
 		Player shooter = this.get(2);
 		PlayerState old = shooter.getState();
 		GunState gun = new GunState(GunType.PISTOL, 12, 60, 0, 0, 0, false);
 		shooter.setState(new PlayerState(old.x, old.y, 0, 0, 0, old.getDodgeCooldowns(), new GunSlotsState(new GunState[] {gun, null}, 0, 0), old.life, 0, 0, old.effects, old.throwables, old.flashTicks));
-		List<Noise> result = this.play(2, NoisesTest.SHOOT);
-		assertEquals(1, result.size());
-		return result.get(0);
 	}
 
 	private static String describe(List<Noise> noises) {
@@ -206,6 +212,35 @@ public class NoisesTest {
 		}
 		this.place(2, 500, 800);
 		assertTrue(Math.abs(this.shoot().x - first.x) > 1E-6);
+	}
+
+	// The time of a shot and its bullet would tell how far the shooter is
+	@Test
+	public void hiddenNoisesAreLateButKeepTheirRhythm() {
+		this.config.save(this.config.noiseDelay, 0.5);
+		Set<Integer> delays = new HashSet<Integer>();
+		for(int i = 0; i < 20; i++) {
+			this.place(2, 500, i % 2 == 0 ? 400 : 800);
+			int delay = this.countDelay();
+			assertTrue(delay >= 0 && delay <= 50);
+			assertEquals(delay, this.countDelay());
+			delays.add(delay);
+		}
+		assertTrue(delays.size() > 5);
+		this.place(2, 1300, 600);
+		assertEquals(0, this.countDelay());
+	}
+
+	// In ticks, of one shot
+	private int countDelay() {
+		this.fillMagazine();
+		List<Noise> heard = this.play(2, NoisesTest.SHOOT);
+		int result = 0;
+		while(heard.isEmpty() && result <= 100) {
+			result++;
+			heard = this.play(2, NoisesTest.NOTHING);
+		}
+		return result;
 	}
 
 	@Test

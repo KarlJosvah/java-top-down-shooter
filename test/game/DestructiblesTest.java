@@ -355,7 +355,7 @@ public class DestructiblesTest {
 			for(int i = 0; i < 25; i++) {
 				match.tick();
 			}
-			List<Hit> hits = match.createSnapshot(2, 0, null).getHits();
+			List<Hit> hits = match.createSnapshot(1, 0, null).getHits();
 			Hit hit = hits.get(hits.size() - 1);
 			assertEquals(shot * 2 - 1, hit.inputNumber);
 			// Three bullets of 25 for the destructible, then the player
