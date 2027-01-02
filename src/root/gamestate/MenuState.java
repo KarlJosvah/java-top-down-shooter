@@ -128,12 +128,17 @@ public abstract class MenuState extends GameState {
 		g.setFont(this.menuFont);
 
 		int fontHeight = g.getFontMetrics().getHeight();
-		// Centered block: the title, an empty line, then the options
-		int yOffset = (renderHeight - fontHeight * (menuOptions.length + 2)) / 2 + g.getFontMetrics().getAscent();
+		int yOffset = this.getTitleY(g, renderHeight);
 
 		g.setColor(MenuState.OPTION_COLOR);
 		MenuState.drawCentered(g, this.title, renderWidth / 2, yOffset);
 		this.renderOptions(g, renderWidth / 2, yOffset + fontHeight * 2);
+	}
+
+	// Centered block: the title, an empty line, then the options
+	protected final int getTitleY(Graphics2D g, int renderHeight) {
+		FontMetrics metrics = g.getFontMetrics(this.menuFont);
+		return (renderHeight - metrics.getHeight() * (this.menuOptions.length + 2)) / 2 + metrics.getAscent();
 	}
 
 	// y: of the first option

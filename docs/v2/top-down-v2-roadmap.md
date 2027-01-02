@@ -32,6 +32,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [x] Unlimited duration, and kill goal
 - [x] Statistics reset in the pause menu: their own for every player, and everyone's for the host
 - [x] Mouse in all the menus, not only in the pause menu
+- [x] Match settings saved and loaded with a name
 - [x] Option for two guns of the same category
 - [x] Own player visible during the white screen of the flashbang
 - [x] More guns from destructibles for players who only have a pistol

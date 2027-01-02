@@ -15,6 +15,7 @@ public class GameFolder {
 
 	private static final String NAME = "java-top-down-shooter";
 	private static final String CONFIG = "config";
+	private static final String SAVED_MATCHES = "matches";
 	private static final String LOGS = "logs";
 	// To use another folder, like for a second window: --folder=D:/test after the name of the game, or -Dgame.folder=D:/test for Java
 	private static final String ARGUMENT = "--folder=";
@@ -45,6 +46,10 @@ public class GameFolder {
 
 	public static Path getConfig() {
 		return GameFolder.get().resolve(GameFolder.CONFIG);
+	}
+
+	public static Path getSavedMatches() {
+		return GameFolder.getConfig().resolve(GameFolder.SAVED_MATCHES);
 	}
 
 	public static Path getLogs() {

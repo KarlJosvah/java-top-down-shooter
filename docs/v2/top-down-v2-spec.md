@@ -513,6 +513,13 @@ A new screen of the lobby menu with two tabs. The pause menu also has it, with o
 - The match rules cannot change during a match.
 - The files still work, and give the same result.
 
+**Saved match settings:** a screen of the lobby menu keeps the current match rules with a name, and loads them back.
+
+- A name is used only once, and capital letters do not count: `Snipers` and `snipers` are the same. Saving with a name that exists asks before replacing it.
+- Loading changes `match.properties` and applies at once, for the next servers and the training ground. It asks first if the current rules are not the default ones and are not saved.
+- The `network` settings are not part of it: they stay those of the computer.
+- Each one is a file of `config/matches`, like `match.properties`. Putting a file there adds it to the list, and deleting it removes it.
+
 ### 9.3 New Controls
 
 | Input | Action |

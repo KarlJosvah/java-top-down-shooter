@@ -29,11 +29,6 @@ public class ServerListState extends MenuState {
 	private static final String HELP_TEXT = "Up and Down to choose, Enter or a click to join, Esc to go back";
 	private static final String ADDRESS_TEXT = "Not in the list? Type its IP address";
 	private static final String SEARCH_TEXT = "Looking for servers...";
-	private static final int NB_ROWS = 4;
-	private static final int ROW_WIDTH = 610;
-	private static final int ROW_HEIGHT = 42;
-	private static final int ROW_SPACE = 4;
-	private static final int ADDRESS_SPACE = 8;
 
 	private ServerFinder finder = null;
 	private String error = null;
@@ -42,13 +37,9 @@ public class ServerListState extends MenuState {
 	// The line under the servers
 	private boolean isAddressSelected = false;
 
-	// Line of the first visible server
-	private int firstLine = 0;
-	// The servers of the last frame, and the place of the first one, for the mouse
+	private final MenuList list = new MenuList();
+	// The servers of the last frame, for the mouse
 	private List<FoundServer> shownServers = List.of();
-	private int rowX = 0;
-	// Outside of the screen until it is drawn
-	private int rowY = -1000;
 
 	public ServerListState() {
 		super("Servers");
@@ -112,13 +103,12 @@ public class ServerListState extends MenuState {
 
 		List<FoundServer> servers = this.getServers();
 		int selected = this.getSelectedLine(servers);
-		this.scrollTo(selected, servers.size());
-		this.rowX = centerX - ServerListState.ROW_WIDTH / 2;
-		this.rowY = centerY - 95;
-		this.shownServers = List.copyOf(servers.subList(this.firstLine, Math.min(servers.size(), this.firstLine + ServerListState.NB_ROWS)));
+		this.list.update(centerX, centerY - 95, selected, servers.size());
+		int first = this.list.getFirstLine();
+		this.shownServers = List.copyOf(servers.subList(first, Math.min(servers.size(), first + MenuList.NB_ROWS)));
 		for(int i = 0; i < this.shownServers.size(); i++) {
-			Rectangle bounds = this.getRowBounds(i);
-			this.renderServer(g, this.shownServers.get(i), this.firstLine + i == selected, bounds.x, bounds.y);
+			Rectangle bounds = this.list.getBounds(i);
+			this.renderServer(g, this.shownServers.get(i), first + i == selected, bounds);
 		}
 
 		if(servers.isEmpty() && this.error == null) {
@@ -127,7 +117,7 @@ public class ServerListState extends MenuState {
 			MenuState.drawCentered(g, ServerListState.SEARCH_TEXT, centerX, centerY);
 		}
 
-		Rectangle addressBounds = this.getAddressBounds();
+		Rectangle addressBounds = this.list.getLastBounds();
 		g.setColor(selected == servers.size() ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
 		g.fill(addressBounds);
 		g.setFont(MenuState.TEXT_FONT);
@@ -139,38 +129,19 @@ public class ServerListState extends MenuState {
 		MenuState.drawCentered(g, this.error != null ? this.error : ServerListState.HELP_TEXT, centerX, centerY + 158);
 	}
 
-	// The chosen server is always visible, and the list moves only if it has to
-	private void scrollTo(int selected, int nbServers) {
-		if(selected < nbServers) {
-			this.firstLine = Math.max(selected - ServerListState.NB_ROWS + 1, Math.min(selected, this.firstLine));
-		}
-		this.firstLine = Math.max(0, Math.min(this.firstLine, nbServers - ServerListState.NB_ROWS));
-	}
-
-	// index: among the visible servers
-	private Rectangle getRowBounds(int index) {
-		return new Rectangle(this.rowX, this.rowY + index * (ServerListState.ROW_HEIGHT + ServerListState.ROW_SPACE), ServerListState.ROW_WIDTH, ServerListState.ROW_HEIGHT);
-	}
-
-	private Rectangle getAddressBounds() {
-		Rectangle result = this.getRowBounds(ServerListState.NB_ROWS);
-		result.y += ServerListState.ADDRESS_SPACE;
-		return result;
-	}
-
-	private void renderServer(Graphics2D g, FoundServer server, boolean isSelected, int x, int y) {
+	private void renderServer(Graphics2D g, FoundServer server, boolean isSelected, Rectangle bounds) {
 		ServerInfo info = server.getInfo();
 		g.setColor(isSelected ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
-		g.fillRect(x, y, ServerListState.ROW_WIDTH, ServerListState.ROW_HEIGHT);
+		g.fill(bounds);
 		g.setColor(info.isSameVersion() ? MenuState.OPTION_COLOR : MenuState.HELP_COLOR);
 		g.setFont(MenuState.TEXT_FONT);
-		g.drawString(info.getSettings().getName(), x + 12, y + 28);
+		g.drawString(info.getSettings().getName(), bounds.x + 12, bounds.y + 28);
 		g.setFont(MenuState.HELP_FONT);
 		String details = "other version of the game";
 		if(info.isSameVersion()) {
 			details = ServerListState.getDetailsText(info.getNbPlayers(), info.getPlayerLimit(), info.getSettings());
 		}
-		g.drawString(details, x + ServerListState.ROW_WIDTH - 12 - g.getFontMetrics().stringWidth(details), y + 26);
+		g.drawString(details, bounds.x + bounds.width - 12 - g.getFontMetrics().stringWidth(details), bounds.y + 26);
 	}
 
 // ======================================================================================================================================================
@@ -206,12 +177,8 @@ public class ServerListState extends MenuState {
 
 	// Null if there is none
 	private FoundServer getServerAt(int x, int y) {
-		for(int i = 0; i < this.shownServers.size(); i++) {
-			if(this.getRowBounds(i).contains(x, y)) {
-				return this.shownServers.get(i);
-			}
-		}
-		return null;
+		int row = this.list.getRowAt(x, y);
+		return row >= 0 && row < this.shownServers.size() ? this.shownServers.get(row) : null;
 	}
 
 	@Override
@@ -222,7 +189,7 @@ public class ServerListState extends MenuState {
 		if(server != null) {
 			this.isAddressSelected = false;
 			this.selectedId = server.getInfo().getServerId();
-		} else if(this.getAddressBounds().contains(x, y)) {
+		} else if(this.list.getLastBounds().contains(x, y)) {
 			// Without servers, it is already selected: the first one found takes its place
 			this.isAddressSelected = !this.shownServers.isEmpty();
 		}
@@ -234,7 +201,7 @@ public class ServerListState extends MenuState {
 	@Override
 	public void mousePressed(int x, int y, int button) {
 		FoundServer server = this.getServerAt(x, y);
-		if(button == MouseEvent.BUTTON1 && (server != null || this.getAddressBounds().contains(x, y))) {
+		if(button == MouseEvent.BUTTON1 && (server != null || this.list.getLastBounds().contains(x, y))) {
 			this.playSound();
 			this.join(server);
 		} else {

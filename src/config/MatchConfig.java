@@ -315,6 +315,12 @@ public class MatchConfig extends Config {
 		return result;
 	}
 
+	// The port and the others depend on the network, not on the match
+	@Override
+	protected boolean isCopied(Setting<?> setting) {
+		return !setting.getKey().startsWith("network.");
+	}
+
 	@Override
 	protected void validate() {
 		this.checkOrder(this.randomMapWidthMin, this.randomMapWidthMax);

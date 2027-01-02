@@ -276,24 +276,80 @@ public abstract class Config {
 		if(this.file == null) {
 			return;
 		}
-		String line = setting.getKey() + " = " + setting.get().toString().replace("\\", "\\\\");
-		Pattern unchangedLine = Pattern.compile("(?m)^()#" + Pattern.quote(setting.getKey()) + "[ \\t]*=[^\\r\\n]*");
 		try {
-			String text = Files.exists(this.file) ? new String(Files.readAllBytes(this.file), StandardCharsets.UTF_8) : Config.FORMAT_LINE + System.lineSeparator();
-			Pattern oldLine = Config.createLinePattern(setting);
-			if(!oldLine.matcher(text).find()) {
-				oldLine = unchangedLine;
-			}
-			Matcher matcher = oldLine.matcher(text);
-			if(matcher.find()) {
-				text = matcher.replaceAll("$1" + Matcher.quoteReplacement(line));
-			} else {
-				text += (text.isEmpty() || text.endsWith("\n") ? "" : System.lineSeparator()) + line + System.lineSeparator();
-			}
-			Config.write(this.file, text);
+			Config.write(this.file, Config.replaceLine(this.readFile(), setting, setting.get().toString()));
 		} catch(IOException e) {
 			LOGGER.warning("Could not save " + setting.getKey() + " in " + this.file + ": " + e);
 		}
+	}
+
+	private String readFile() throws IOException {
+		return Files.exists(this.file) ? new String(Files.readAllBytes(this.file), StandardCharsets.UTF_8) : Config.FORMAT_LINE + System.lineSeparator();
+	}
+
+	// The text of a file, with this value for the setting
+	private static String replaceLine(String text, Setting<?> setting, String value) {
+		String line = setting.getKey() + " = " + value.replace("\\", "\\\\");
+		Pattern oldLine = Config.createLinePattern(setting);
+		if(!oldLine.matcher(text).find()) {
+			oldLine = Pattern.compile("(?m)^()#" + Pattern.quote(setting.getKey()) + "[ \\t]*=[^\\r\\n]*");
+		}
+		Matcher matcher = oldLine.matcher(text);
+		if(matcher.find()) {
+			return matcher.replaceAll("$1" + Matcher.quoteReplacement(line));
+		}
+		return text + (text.isEmpty() || text.endsWith("\n") ? "" : System.lineSeparator()) + line + System.lineSeparator();
+	}
+
+// ======================================================================================================================================================
+
+	// False for the settings of this computer, that a copy must not change
+	protected boolean isCopied(Setting<?> setting) {
+		return true;
+	}
+
+	// A new file with the same choices. This config keeps its own file.
+	final void copyTo(Path newFile) throws IOException {
+		String text = this.createEnd("", new ArrayList<Setting<?>>(this.settings.values()));
+		for(Setting<?> setting: this.settings.values()) {
+			if(this.isCopied(setting) && setting.isChosen()) {
+				text = Config.replaceLine(text, setting, setting.get().toString());
+			}
+		}
+		Config.write(newFile, text);
+	}
+
+	// Takes the choices of another config of the same kind, also in the file. What the player wrote around them stays.
+	// Nothing changes if the file cannot be written.
+	final void copyFrom(Config other) throws IOException {
+		if(this.file != null) {
+			String text = this.readFile();
+			for(Setting<?> setting: this.settings.values()) {
+				Setting<?> newSetting = other.settings.get(setting.getKey());
+				if(!this.isCopied(setting)) {
+					continue;
+				}
+				if(newSetting.isChosen()) {
+					text = Config.replaceLine(text, setting, newSetting.get().toString());
+				} else {
+					text = Config.createLinePattern(setting).matcher(text).replaceAll("$1" + Matcher.quoteReplacement(Config.createUnchangedLine(setting)));
+				}
+			}
+			Config.write(this.file, text);
+		}
+		for(Setting<?> setting: this.settings.values()) {
+			Setting<?> newSetting = other.settings.get(setting.getKey());
+			if(this.isCopied(setting) && newSetting.isChosen()) {
+				setting.choose(newSetting.get().toString());
+			} else if(this.isCopied(setting)) {
+				setting.reset();
+			}
+		}
+	}
+
+	// Without those that are not copied
+	public final boolean hasSameValues(Config other) {
+		return this.settings.values().stream().allMatch(setting -> !this.isCopied(setting) || setting.get().toString().equals(other.settings.get(setting.getKey()).get().toString()));
 	}
 
 	// What the file does not have yet. Can be empty.
