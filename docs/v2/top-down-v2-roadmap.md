@@ -27,7 +27,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [x] Only the changed values are active in the files, so that new defaults reach everyone
 - [x] Movement keys that follow the keyboard (QWERTY, AZERTY)
 - [ ] Number row checked on a real AZERTY keyboard
-- [ ] List of the players in the waiting room, for everyone
+- [x] List of the players in the waiting room, for everyone
 - [ ] AFK players removed after 5 minutes, with a warning, except the host
 - [ ] Unlimited duration, and kill goal
 - [ ] Statistics reset in the pause menu: everyone's for the host, their own for the others

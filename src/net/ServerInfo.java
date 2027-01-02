@@ -6,7 +6,7 @@ import java.io.DataOutputStream;
 
 import game.MapSize;
 
-// What the list of servers shows. Up to the port, the content must stay the same in every version of the game.
+// What the list of servers and the waiting room show. Up to the port, the content must stay the same in every version of the game.
 public class ServerInfo extends Message {
 	private final int version;
 	private final long serverId;

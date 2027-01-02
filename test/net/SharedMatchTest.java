@@ -245,6 +245,26 @@ public class SharedMatchTest {
 		assertEquals(0, late.getScore(late.getPlayerId()).kills);
 	}
 
+	private void restart(ServerSettings settings) throws Exception {
+		this.server.close();
+		this.server = new Server(InetAddress.getLoopbackAddress(), SharedMatchTest.PORT + 20, SharedMatchTest.TIMEOUT, settings, 3);
+	}
+
+	@Test
+	public void waitingPlayersKnowTheServerAndTheOthers() throws Exception {
+		this.restart(new ServerSettings("Room", 10, MapSize.LARGE));
+		Client bob = this.join("Bob");
+		Client eve = this.join("Eve");
+		this.waitFor(() -> bob.getPlayers().size() == 2 && eve.getPlayers().size() == 2 && eve.getServerInfo() != null);
+		assertEquals("Room", eve.getServerInfo().getSettings().getName());
+		assertEquals(MapSize.LARGE, eve.getServerInfo().getSettings().getMapSize());
+		assertEquals(3, eve.getServerInfo().getPlayerLimit());
+		assertEquals("Bob", eve.getPlayers().iterator().next().getName());
+		eve.close();
+		this.clients.remove(eve);
+		this.waitFor(() -> bob.getPlayers().size() == 1);
+	}
+
 	@Test
 	public void matchEndsAfterItsDuration() throws Exception {
 		Client bob = this.join("Bob");

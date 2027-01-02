@@ -1,10 +1,10 @@
 package ui;
 
-import java.awt.Color;
 import java.awt.Graphics2D;
 
 import java.util.List;
 import java.util.Random;
+import java.util.Collection;
 
 import config.MatchConfig;
 import config.PlayerConfig;
@@ -12,10 +12,7 @@ import config.PlayerConfig;
 import net.Client;
 import net.Server;
 import net.LanAddress;
-import net.RemotePlayer;
-import net.ServerSettings;
-
-import render.PlayerRenderer;
+import net.PlayerInfo;
 
 import root.gamestate.MenuState;
 import root.gamestate.GameStateHandler;
@@ -25,10 +22,6 @@ public class HostState extends MenuState {
 	private static final String START_MATCH = "Start match";
 	private static final String CLOSE_SERVER = "Close server";
 
-	private static final int PLAYERS_PER_COLUMN = 5;
-	private static final int COLUMN_WIDTH = 250;
-	private static final int ROW_HEIGHT = 25;
-	private static final int PLAYER_RADIUS = 8;
 
 	private final Server server;
 	// The host plays like the others: it joins its own server
@@ -68,25 +61,19 @@ public class HostState extends MenuState {
 		super.renderMouseHover(g);
 		int centerX = renderWidth / 2;
 		int centerY = renderHeight / 2;
-		List<RemotePlayer> players = this.server.getPlayers();
-		ServerSettings settings = this.server.getSettings();
+		// Like the others see it
+		Collection<PlayerInfo> players = this.session.getClient().getPlayers();
 
 		g.setFont(MenuState.BIG_TEXT_FONT);
 		g.setColor(MenuState.OPTION_COLOR);
 		MenuState.drawCentered(g, this.getTitle(), centerX, centerY - 128);
 		g.setFont(MenuState.HELP_FONT);
 		g.setColor(MenuState.HELP_COLOR);
-		MenuState.drawCentered(g, players.size() + " of " + this.stateHandler.getMatchConfig().playerLimit.get() + " players  -  " + settings.getDurationMinutes() + " min  -  " + ServerListState.getMapText(settings.getMapSize()), centerX, centerY - 104);
+		MenuState.drawCentered(g, ServerListState.getDetailsText(players.size(), this.stateHandler.getMatchConfig().playerLimit.get(), this.server.getSettings()), centerX, centerY - 104);
 		MenuState.drawCentered(g, this.addressText, centerX, centerY - 86);
 
 		g.setFont(MenuState.TEXT_FONT);
-		for(int i = 0; i < players.size(); i++) {
-			int x = centerX - HostState.COLUMN_WIDTH + i / HostState.PLAYERS_PER_COLUMN * HostState.COLUMN_WIDTH + 30;
-			int y = centerY - 58 + i % HostState.PLAYERS_PER_COLUMN * HostState.ROW_HEIGHT;
-			PlayerRenderer.render(g, x, y - 7, HostState.PLAYER_RADIUS, 0, new Color(players.get(i).getColor()));
-			g.setColor(MenuState.OPTION_COLOR);
-			g.drawString(players.get(i).getName(), x + 20, y);
-		}
+		PlayerList.render(g, players, centerX, centerY - 58);
 		this.renderOptions(g, centerX, centerY + 95);
 	}
 

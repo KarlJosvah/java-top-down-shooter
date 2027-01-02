@@ -7,6 +7,7 @@ import config.PlayerConfig;
 import net.Client;
 import net.Protocol;
 import net.PlayerInfo;
+import net.ServerInfo;
 import net.JoinRefused;
 
 import root.gamestate.GameState;
@@ -57,6 +58,10 @@ public class WaitingState extends MenuState {
 		int centerX = renderWidth / 2;
 		int centerY = renderHeight / 2;
 		Client.State state = this.session.getClient().getState();
+		if(state == Client.State.JOINED && this.client.getServerInfo() != null) {
+			this.renderRoom(g, centerX, centerY);
+			return;
+		}
 		boolean isFine = state == Client.State.CONNECTING || state == Client.State.JOINED;
 		g.setFont(MenuState.BIG_TEXT_FONT);
 		g.setColor(MenuState.OPTION_COLOR);
@@ -68,6 +73,21 @@ public class WaitingState extends MenuState {
 		g.setColor(MenuState.HELP_COLOR);
 		MenuState.drawCentered(g, this.getDetailText(), centerX, centerY + 15);
 		this.renderOptions(g, centerX, centerY + 75);
+	}
+
+	// Same as what the host sees
+	private void renderRoom(Graphics2D g, int centerX, int centerY) {
+		ServerInfo info = this.client.getServerInfo();
+		g.setFont(MenuState.BIG_TEXT_FONT);
+		g.setColor(MenuState.OPTION_COLOR);
+		MenuState.drawCentered(g, info.getSettings().getName(), centerX, centerY - 128);
+		g.setFont(MenuState.HELP_FONT);
+		g.setColor(MenuState.HELP_COLOR);
+		MenuState.drawCentered(g, ServerListState.getDetailsText(this.client.getPlayers().size(), info.getPlayerLimit(), info.getSettings()), centerX, centerY - 104);
+		MenuState.drawCentered(g, (this.getStatusText() + " " + this.getDetailText()).trim(), centerX, centerY - 86);
+		g.setFont(MenuState.TEXT_FONT);
+		PlayerList.render(g, this.client.getPlayers(), centerX, centerY - 58);
+		this.renderOptions(g, centerX, centerY + 110);
 	}
 
 	private String getStatusText() {

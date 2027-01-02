@@ -190,6 +190,7 @@ public class Server {
 		} else {
 			RemotePlayer player = new RemotePlayer(this.nextPlayerId++, this.createFreeName(request.getName()), request.getColor(), connection, this.keyRandom.nextLong());
 			connection.send(new JoinAccepted(player.getId(), player.getKey()));
+			connection.send(this.createInfo());
 			for(RemotePlayer other: this.players) {
 				connection.send(other.createInfo());
 			}

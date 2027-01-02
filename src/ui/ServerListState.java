@@ -10,11 +10,10 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import game.MapSize;
-
 import net.ServerInfo;
 import net.FoundServer;
 import net.ServerFinder;
+import net.ServerSettings;
 
 import tools.Log;
 
@@ -43,8 +42,9 @@ public class ServerListState extends MenuState {
 		super("Servers");
 	}
 
-	static String getMapText(MapSize mapSize) {
-		return mapSize.name().toLowerCase() + " map";
+	// Like "2 of 10 players  -  10 min  -  small map"
+	static String getDetailsText(int nbPlayers, int playerLimit, ServerSettings settings) {
+		return nbPlayers + " of " + playerLimit + " players  -  " + settings.getDurationMinutes() + " min  -  " + settings.getMapSize().name().toLowerCase() + " map";
 	}
 
 // ======================================================================================================================================================
@@ -130,7 +130,7 @@ public class ServerListState extends MenuState {
 		g.setFont(MenuState.HELP_FONT);
 		String details = "other version of the game";
 		if(info.isSameVersion()) {
-			details = info.getNbPlayers() + " of " + info.getPlayerLimit() + " players  -  " + info.getSettings().getDurationMinutes() + " min  -  " + ServerListState.getMapText(info.getSettings().getMapSize());
+			details = ServerListState.getDetailsText(info.getNbPlayers(), info.getPlayerLimit(), info.getSettings());
 		}
 		g.drawString(details, x + ServerListState.ROW_WIDTH - 12 - g.getFontMetrics().stringWidth(details), y + 26);
 	}

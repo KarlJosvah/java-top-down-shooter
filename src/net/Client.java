@@ -56,6 +56,8 @@ public class Client implements MatchClient {
 	private Map<Integer, Integer> pings = Map.of();
 	private Map<Integer, Score> scores = Map.of();
 	private final ArrayDeque<PlayerEvent> events = new ArrayDeque<PlayerEvent>();
+	// Null until the host tells it, just after joining
+	private ServerInfo serverInfo = null;
 
 	// color: 0xRRGGBB
 	public Client(String host, int port, double timeoutSecond, String name, int color) {
@@ -127,6 +129,8 @@ public class Client implements MatchClient {
 		if(message instanceof PlayerInfo) {
 			this.players.put(((PlayerInfo) message).getId(), (PlayerInfo) message);
 			this.addEvent(PlayerEvent.Type.JOINED, (PlayerInfo) message);
+		} else if(message instanceof ServerInfo) {
+			this.serverInfo = (ServerInfo) message;
 		} else if(message instanceof PlayerLeft) {
 			PlayerInfo player = this.players.remove(((PlayerLeft) message).getId());
 			if(player != null) {
@@ -263,7 +267,11 @@ public class Client implements MatchClient {
 		return this.match;
 	}
 
-	// Seconds before the end of the match
+	// Of the server, or null until the host tells it. Its number of players is the one of when this player joined.
+	public ServerInfo getServerInfo() {
+		return this.serverInfo;
+	}
+
 	@Override
 	public double getTimeLeft() {
 		return this.match == null ? this.durationSecond : Math.max(0, this.durationSecond - this.match.getElapsedSecond());
