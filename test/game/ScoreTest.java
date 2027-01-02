@@ -56,6 +56,18 @@ public class ScoreTest {
 	}
 
 	@Test
+	public void scoresGoBackToZero() {
+		this.match.hit(2, 1, 1, 500, 0, 0, null);
+		assertTrue(this.match.resetScore(2));
+		assertFalse(this.match.resetScore(2));
+		assertEquals(0, this.match.getScores().get(2).deaths);
+		assertEquals(1, this.match.getScores().get(1).kills);
+		assertTrue(this.match.resetScores());
+		assertEquals(0, this.match.getScores().get(1).kills);
+		assertFalse(this.match.resetScores());
+	}
+
+	@Test
 	public void onlyRealDamageCounts() {
 		this.match.hit(2, 1, 1, 50, 0, 0, null);
 		this.check(1, 0, 0, 50);

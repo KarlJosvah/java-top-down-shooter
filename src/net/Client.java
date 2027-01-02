@@ -144,6 +144,10 @@ public class Client implements MatchClient {
 			this.addKill((PlayerKilled) message);
 		} else if(message instanceof PlayerRespawned) {
 			this.addEvent(PlayerEvent.Type.RESPAWNED, this.players.get(((PlayerRespawned) message).getId()));
+		} else if(message instanceof ResetScores && ((ResetScores) message).getPlayerId() == ResetScores.ALL) {
+			this.events.add(new PlayerEvent(PlayerEvent.Type.RESET, null));
+		} else if(message instanceof ResetScores) {
+			this.addEvent(PlayerEvent.Type.RESET, this.players.get(((ResetScores) message).getPlayerId()));
 		} else if(message instanceof DestructibleChange && this.match != null && this.match.setDestructible(((DestructibleChange) message).getState())) {
 			// Nothing more to do
 			return;
@@ -193,6 +197,13 @@ public class Client implements MatchClient {
 			this.match.tick(input);
 			// Also before the first snapshot: it tells the host where to send them
 			this.packets.send(new InputMessage(this.key, this.match.getFirstPendingInput(), this.match.getPendingInputs()));
+		}
+	}
+
+	@Override
+	public void resetStats() {
+		if(this.state == State.JOINED && this.match != null) {
+			this.connection.send(new ResetScores(this.playerId));
 		}
 	}
 

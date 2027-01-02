@@ -16,7 +16,7 @@ import config.Controls;
 import config.PlayerConfig;
 
 public class PauseMenuTest {
-	private final PauseMenu menu = new PauseMenu(new Font(Font.SANS_SERIF, Font.BOLD, 32), new Controls(new PlayerConfig()), "", "");
+	private final PauseMenu menu = new PauseMenu(new Font(Font.SANS_SERIF, Font.BOLD, 32), new Controls(new PlayerConfig()), "", "", false, true);
 
 	@Before
 	public void open() {
@@ -63,6 +63,37 @@ public class PauseMenuTest {
 		Rectangle bounds = this.menu.getBounds(PauseMenu.Choice.RESPAWN);
 		this.menu.moveCursor(bounds.x + 1, bounds.y + 1);
 		assertEquals(PauseMenu.Choice.RESPAWN, this.menu.press(KeyEvent.VK_ENTER));
+	}
+
+	@Test
+	public void resetAsksForAConfirmation() {
+		assertEquals("Reset my stats", this.menu.getTitle(PauseMenu.Choice.RESET));
+		assertEquals(null, this.click(PauseMenu.Choice.RESET));
+		assertEquals("Are you sure?", this.menu.getTitle(PauseMenu.Choice.RESET));
+		// Another choice cancels it
+		this.menu.press(KeyEvent.VK_UP);
+		this.menu.press(KeyEvent.VK_DOWN);
+		assertEquals("Reset my stats", this.menu.getTitle(PauseMenu.Choice.RESET));
+		assertEquals(null, this.menu.press(KeyEvent.VK_ENTER));
+		assertEquals(PauseMenu.Choice.RESET, this.menu.press(KeyEvent.VK_ENTER));
+		// Also closing the menu
+		this.menu.setOpen(true);
+		assertEquals(null, this.click(PauseMenu.Choice.RESET));
+
+		PauseMenu forbidden = new PauseMenu(new Font(Font.SANS_SERIF, Font.BOLD, 32), new Controls(new PlayerConfig()), "", "", true, false);
+		forbidden.update(640, 360, true);
+		assertEquals("Reset everyone's stats", forbidden.getTitle(PauseMenu.Choice.RESET));
+		Rectangle bounds = forbidden.getBounds(PauseMenu.Choice.RESET);
+		for(int i = 0; i < 3; i++) {
+			assertEquals(null, forbidden.click((int) bounds.getCenterX(), (int) bounds.getCenterY()));
+		}
+	}
+
+	@Test
+	public void everythingFitsInTheSmallestWindow() {
+		for(PauseMenu.Choice choice: PauseMenu.Choice.values()) {
+			assertTrue(new Rectangle(0, 0, 640, 360).contains(this.menu.getBounds(choice)));
+		}
 	}
 
 	@Test

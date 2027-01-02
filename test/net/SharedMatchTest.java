@@ -311,6 +311,50 @@ public class SharedMatchTest {
 	}
 
 	@Test
+	public void statsGoBackToZero() throws Exception {
+		this.prepareShooting();
+		Client bob = this.join("Bob");
+		Client eve = this.join("Eve");
+		this.server.setHostId(bob.getPlayerId());
+		this.server.start(this.config, 1);
+		this.shoot(bob, eve);
+		this.waitFor(() -> eve.getScore(eve.getPlayerId()).deaths == 1 && eve.getScore(bob.getPlayerId()).kills == 1);
+		// Only its own ones
+		eve.resetStats();
+		this.waitFor(() -> bob.getScore(eve.getPlayerId()).deaths == 0);
+		assertEquals(1, bob.getScore(bob.getPlayerId()).kills);
+		this.waitFor(() -> {
+			PlayerEvent event = bob.pollEvent();
+			return event != null && event.getType() == PlayerEvent.Type.RESET && event.getPlayer().getName().equals("Eve");
+		});
+		// Everyone's for the host
+		bob.resetStats();
+		this.waitFor(() -> eve.getScore(bob.getPlayerId()).kills == 0 && eve.getScore(bob.getPlayerId()).damage == 0);
+		this.waitFor(() -> {
+			PlayerEvent event = eve.pollEvent();
+			return event != null && event.getType() == PlayerEvent.Type.RESET && event.getPlayer() == null;
+		});
+		assertEquals(Client.State.JOINED, eve.getState());
+	}
+
+	@Test
+	public void hostCanForbidTheReset() throws Exception {
+		this.prepareShooting();
+		this.config.save(this.config.playersCanResetStats, false);
+		Client bob = this.join("Bob");
+		Client eve = this.join("Eve");
+		this.server.start(this.config, 1);
+		this.shoot(bob, eve);
+		bob.resetStats();
+		for(int i = 0; i < 100; i++) {
+			this.tick(Match.TICK_SECOND);
+			Thread.sleep(1);
+		}
+		assertEquals(1, bob.getScore(bob.getPlayerId()).kills);
+		assertEquals(Client.State.JOINED, bob.getState());
+	}
+
+	@Test
 	public void matchEndsAfterItsDuration() throws Exception {
 		Client bob = this.join("Bob");
 		this.server.start(this.config, 1);

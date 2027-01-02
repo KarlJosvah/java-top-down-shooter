@@ -21,6 +21,8 @@ class PauseMenu {
 		RESUME("Resume"),
 		RESPAWN("Respawn"),
 		CONTROLS("Controls"),
+		// Its real title depends on the player
+		RESET("Reset"),
 		QUIT("Quit");
 
 		private final String title;
@@ -39,14 +41,20 @@ class PauseMenu {
 	// The others do not wait
 	private static final String TITLE_HELP_TEXT = "The match goes on";
 	private static final String DEAD_TEXT = "You are already respawning.";
+	private static final String RESET_ALL_TITLE = "Reset everyone's stats";
+	private static final String RESET_OWN_TITLE = "Reset my stats";
+	private static final String RESET_TEXT = "Kills, deaths and damage go back to 0. Everyone is told.";
+	private static final String RESET_CONFIRM_TITLE = "Are you sure?";
+	private static final String RESET_CONFIRM_TEXT = "Choose it again to reset the stats. This cannot be undone.";
+	private static final String RESET_FORBIDDEN_TEXT = "The host does not allow it.";
 	private static final Color SHADOW_COLOR = new Color(0, 0, 0, 200);
 	private static final Color UNAVAILABLE_COLOR = Color.GRAY;
 	private static final Font HELP_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 14);
 	private static final Font KEY_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 14);
-	private static final int OPTION_WIDTH = 300;
-	private static final int OPTION_HEIGHT = 44;
+	private static final int OPTION_WIDTH = 560;
+	private static final int OPTION_HEIGHT = 42;
 	// Of everything: it fits in the smallest window
-	private static final int HEIGHT = 300;
+	private static final int HEIGHT = 330;
 	private static final int TITLE_HEIGHT = 84;
 
 	private final Font menuFont;
@@ -57,12 +65,18 @@ class PauseMenu {
 	private boolean isOpen = false;
 	private boolean areControlsShown = false;
 	private boolean canRespawn = false;
+	private final boolean isResetForAll;
+	private final boolean canReset;
+	// Chosen once: the second time does it
+	private boolean isResetAsked = false;
 	private int selected = 0;
 	private int width = 0;
 	private int height = 0;
 
-	// respawnText and quitText: what these choices do
-	PauseMenu(Font menuFont, Controls controls, String respawnText, String quitText) {
+	// respawnText and quitText: what these choices do, isResetForAll: true for the host, canReset: false if the host does not allow it
+	PauseMenu(Font menuFont, Controls controls, String respawnText, String quitText, boolean isResetForAll, boolean canReset) {
+		this.isResetForAll = isResetForAll;
+		this.canReset = canReset;
 		this.controls = PauseMenu.createRows(controls);
 		this.menuFont = menuFont;
 		this.respawnText = respawnText;
@@ -100,7 +114,13 @@ class PauseMenu {
 	void setOpen(boolean isOpen) {
 		this.isOpen = isOpen;
 		this.areControlsShown = false;
-		this.selected = 0;
+		this.select(0);
+	}
+
+	// Another choice cancels the reset
+	private void select(int index) {
+		this.isResetAsked &= index == this.selected;
+		this.selected = index;
 	}
 
 	boolean isOpen() {
@@ -123,10 +143,10 @@ class PauseMenu {
 		int nbChoices = Choice.values().length;
 		switch(keyCode) {
 			case KeyEvent.VK_UP:
-				this.selected = (this.selected + nbChoices - 1) % nbChoices;
+				this.select((this.selected + nbChoices - 1) % nbChoices);
 				return null;
 			case KeyEvent.VK_DOWN:
-				this.selected = (this.selected + 1) % nbChoices;
+				this.select((this.selected + 1) % nbChoices);
 				return null;
 			case KeyEvent.VK_ENTER:
 				return this.choose(Choice.values()[this.selected]);
@@ -139,7 +159,7 @@ class PauseMenu {
 
 	void moveCursor(int x, int y) {
 		Choice choice = this.areControlsShown ? null : this.getChoiceAt(x, y);
-		this.selected = choice == null ? this.selected : choice.ordinal();
+		this.select(choice == null ? this.selected : choice.ordinal());
 	}
 
 	// Same as with a key
@@ -149,7 +169,11 @@ class PauseMenu {
 			return null;
 		}
 		Choice choice = this.getChoiceAt(x, y);
-		return choice == null ? null : this.choose(choice);
+		if(choice == null) {
+			return null;
+		}
+		this.select(choice.ordinal());
+		return this.choose(choice);
 	}
 
 	private Choice choose(Choice choice) {
@@ -157,7 +181,25 @@ class PauseMenu {
 			this.areControlsShown = true;
 			return null;
 		}
-		return choice == Choice.RESPAWN && !this.canRespawn ? null : choice;
+		if(!this.isAvailable(choice)) {
+			return null;
+		}
+		if(choice == Choice.RESET && !this.isResetAsked) {
+			this.isResetAsked = true;
+			return null;
+		}
+		return choice;
+	}
+
+	private boolean isAvailable(Choice choice) {
+		return choice == Choice.RESPAWN ? this.canRespawn : choice != Choice.RESET || this.canReset;
+	}
+
+	String getTitle(Choice choice) {
+		if(choice != Choice.RESET) {
+			return choice.title;
+		}
+		return this.isResetAsked ? PauseMenu.RESET_CONFIRM_TITLE : this.isResetForAll ? PauseMenu.RESET_ALL_TITLE : PauseMenu.RESET_OWN_TITLE;
 	}
 
 	private Choice getChoiceAt(int x, int y) {
@@ -202,8 +244,7 @@ class PauseMenu {
 				g.setColor(MenuState.SELECTED_OPTION_COLOR);
 				g.fill(bounds);
 			}
-			boolean isAvailable = choice != Choice.RESPAWN || this.canRespawn;
-			this.drawCentered(g, this.menuFont, isAvailable ? Color.WHITE : PauseMenu.UNAVAILABLE_COLOR, choice.title, bounds.y + 32);
+			this.drawCentered(g, this.menuFont, this.isAvailable(choice) ? Color.WHITE : PauseMenu.UNAVAILABLE_COLOR, this.getTitle(choice), bounds.y + 31);
 		}
 		this.drawCentered(g, PauseMenu.HELP_FONT, Color.LIGHT_GRAY, this.getHelpText(), top + PauseMenu.HEIGHT - 14);
 	}
@@ -213,6 +254,8 @@ class PauseMenu {
 		switch(Choice.values()[this.selected]) {
 			case RESPAWN:
 				return this.canRespawn ? this.respawnText : PauseMenu.DEAD_TEXT;
+			case RESET:
+				return !this.canReset ? PauseMenu.RESET_FORBIDDEN_TEXT : this.isResetAsked ? PauseMenu.RESET_CONFIRM_TEXT : PauseMenu.RESET_TEXT;
 			case QUIT:
 				return this.quitText;
 			default:

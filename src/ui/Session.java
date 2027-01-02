@@ -17,6 +17,7 @@ class Session {
 	void tick(double elapsedSecond) {
 		if(this.server != null) {
 			this.server.tick(elapsedSecond);
+			this.server.setHostId(this.client.getPlayerId());
 		}
 		this.client.tick(elapsedSecond);
 	}

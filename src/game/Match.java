@@ -404,6 +404,25 @@ public class Match {
 		}
 	}
 
+	// Returns false if they were already at 0
+	public boolean resetScore(int id) {
+		Score score = this.scores.get(id);
+		if(score == null || score.kills == 0 && score.deaths == 0 && score.damage == 0) {
+			return false;
+		}
+		this.scores.put(id, Score.ZERO);
+		return true;
+	}
+
+	// Same, for everyone
+	public boolean resetScores() {
+		boolean hasChanged = false;
+		for(int id: this.players.keySet()) {
+			hasChanged |= this.resetScore(id);
+		}
+		return hasChanged;
+	}
+
 	// Weaker from far away. distance: flown by the bullet
 	static double getKnockback(GunSettings gun, double distance) {
 		return gun.knockback.get() * (1 - gun.falloff.get() / 100 * Math.min(1, distance / gun.range.get()));

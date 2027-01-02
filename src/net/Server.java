@@ -70,6 +70,8 @@ public class Server {
 	private final List<Guest> guests = new ArrayList<Guest>();
 	private final List<RemotePlayer> players = new ArrayList<RemotePlayer>();
 	private int nextPlayerId = 1;
+	// 0 if it is not known yet
+	private int hostId = 0;
 	private final SecureRandom keyRandom = new SecureRandom();
 
 	// Null before the start
@@ -246,7 +248,11 @@ public class Server {
 			boolean isClosed = player.getConnection().isClosed();
 			Message message = null;
 			while((message = player.getConnection().poll()) != null) {
-				// The inputs come on UDP: nothing is expected here
+				if(message instanceof ResetScores && this.match != null) {
+					this.resetScores(player.getId());
+					continue;
+				}
+				// The inputs come on UDP: nothing else is expected here
 				LOGGER.warning("Unexpected " + message.getType() + " from " + player.getName());
 				player.getConnection().close();
 				isClosed = true;
@@ -262,6 +268,19 @@ public class Server {
 			if(this.match != null) {
 				this.match.removePlayer(player.getId());
 			}
+		}
+	}
+
+	// The host does it for everyone, the others for themselves. Nothing is told if nothing changes.
+	private void resetScores(int playerId) {
+		boolean isForAll = playerId == this.hostId;
+		if(!isForAll && !this.match.getConfig().playersCanResetStats.get()) {
+			return;
+		}
+		if(isForAll ? this.match.resetScores() : this.match.resetScore(playerId)) {
+			this.sendEvents(0);
+			this.sendToAll(new ResetScores(isForAll ? ResetScores.ALL : playerId));
+			this.sendToAll(new ScoreList(this.match.getScores()));
 		}
 	}
 
@@ -409,6 +428,11 @@ public class Server {
 	}
 
 // ======================================================================================================================================================
+
+	// The player of this computer: it has more rights than the others. 0 if it has not joined yet
+	public void setHostId(int playerId) {
+		this.hostId = playerId;
+	}
 
 	public ServerSettings getSettings() {
 		return this.settings;

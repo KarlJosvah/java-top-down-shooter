@@ -15,6 +15,9 @@ public interface MatchClient {
 	// Moves the own player. Called once per tick
 	void play(PlayerInput input);
 
+	// Asks for the kills, deaths and damage to go back to 0: those of everyone for the host, else the own ones
+	void resetStats();
+
 	// In the equipment area of the training ground only. slot: see EquipmentItem
 	void take(EquipmentItem item, int slot);
 

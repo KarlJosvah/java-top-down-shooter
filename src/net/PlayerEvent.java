@@ -8,7 +8,9 @@ public class PlayerEvent {
 		JOINED,
 		LEFT,
 		KILLED,
-		RESPAWNED
+		RESPAWNED,
+		// Its own statistics, or those of everyone if there is no player
+		RESET
 	}
 
 	private final Type type;
@@ -38,6 +40,7 @@ public class PlayerEvent {
 		return this.type;
 	}
 
+	// Only null for a reset of everyone
 	public PlayerInfo getPlayer() {
 		return this.player;
 	}

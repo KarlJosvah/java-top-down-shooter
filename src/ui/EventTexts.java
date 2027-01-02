@@ -15,6 +15,9 @@ import net.PlayerEvent;
 class EventTexts {
 	// config: of the host, areVisualsShown: false for only texts
 	static TextLine create(PlayerEvent event, MatchConfig config, boolean areVisualsShown) {
+		if(event.getPlayer() == null) {
+			return new TextLine("The host reset everyone's stats");
+		}
 		String name = event.getPlayer().getName();
 		switch(event.getType()) {
 			case JOINED:
@@ -23,6 +26,8 @@ class EventTexts {
 				return new TextLine(name + " left");
 			case RESPAWNED:
 				return new TextLine(name + " respawned");
+			case RESET:
+				return new TextLine(name + " reset their stats");
 			default:
 				return EventTexts.createKill(event, config, areVisualsShown);
 		}

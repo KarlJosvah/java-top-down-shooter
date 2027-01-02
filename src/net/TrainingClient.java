@@ -53,6 +53,13 @@ public class TrainingClient implements MatchClient {
 		this.showMatch(input);
 	}
 
+	@Override
+	public void resetStats() {
+		if(this.match.resetScores()) {
+			this.events.add(new PlayerEvent(PlayerEvent.Type.RESET, this.player));
+		}
+	}
+
 	// The player has it after the next tick
 	@Override
 	public void take(EquipmentItem item, int slot) {
