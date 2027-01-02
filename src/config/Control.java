@@ -55,7 +55,17 @@ public enum Control {
 		return this.title;
 	}
 
-	String getDefaultBindings() {
+	// Same places on both keyboards: W and A are where Z and Q are on an AZERTY one
+	String getDefaultBindings(boolean isAzerty) {
+		if(isAzerty && this == MOVE_UP) {
+			return "Z, UP";
+		}
+		if(isAzerty && this == MOVE_LEFT) {
+			return "Q, LEFT";
+		}
+		if(isAzerty && this == DROP) {
+			return "CTRL+A";
+		}
 		return this.defaultBindings;
 	}
 

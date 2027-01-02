@@ -102,7 +102,7 @@ public abstract class Config {
 
 	// The keys and buttons of the player
 	protected final Setting<Bindings> addBindings(Control control, String description) {
-		return this.add(control.getKey(), Bindings.parse(control.getDefaultBindings(), control.isHeld()), description, text -> Bindings.parse(text, control.isHeld()));
+		return this.add(control.getKey(), Bindings.parse(control.getDefaultBindings(false), control.isHeld()), description, text -> Bindings.parse(text, control.isHeld()));
 	}
 
 	protected final Setting<String> addText(String key, String defaultValue, Predicate<String> isValid, String description) {
@@ -166,6 +166,10 @@ public abstract class Config {
 
 // ======================================================================================================================================================
 
+	// Called after the file is read and before validate, for the defaults that depend on another setting
+	protected void updateDefaults() {
+	}
+
 	// Never fails: anything missing or not valid uses its default. Missing settings are added to the file.
 	public final void load(Path file) {
 		this.file = file;
@@ -181,6 +185,7 @@ public abstract class Config {
 				properties.load(new StringReader(Config.removeMark(text)));
 			} catch(IOException | IllegalArgumentException e) {
 				LOGGER.warning("Could not read " + file + ", using all the defaults: " + e);
+				this.updateDefaults();
 				return;
 			}
 		}
@@ -203,6 +208,7 @@ public abstract class Config {
 				unchanged.add(setting);
 			}
 		}
+		this.updateDefaults();
 		for(String key: properties.stringPropertyNames()) {
 			if(!this.settings.containsKey(key)) {
 				LOGGER.warning(file + ": unknown setting " + key + ", ignored");

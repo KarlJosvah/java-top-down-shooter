@@ -35,7 +35,7 @@ To practice alone, choose **Training ground**: every item of the game is there, 
 
 | Key | Action |
 |---|---|
-| WASD or arrows | Move |
+| WASD or arrows | Move (ZQSD on an AZERTY keyboard) |
 | Mouse | Look and aim |
 | Left click | Shoot, or throw |
 | Space | Dodge |

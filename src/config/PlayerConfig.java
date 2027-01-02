@@ -1,13 +1,19 @@
 package config;
 
 import java.util.Map;
+import java.util.List;
 import java.util.EnumMap;
+import java.util.ArrayList;
+import java.util.logging.Logger;
 
+import tools.Log;
 import tools.GameFolder;
 import tools.Log.LogLevel;
 
 // Preferences of the player on this computer. They never change the rules of a match.
 public class PlayerConfig extends Config {
+	private static final Logger LOGGER = Log.get(PlayerConfig.class);
+
 	private static final String FILE_NAME = "player.properties";
 
 	public static final int MAX_NAME_LENGTH = 16;
@@ -24,6 +30,7 @@ public class PlayerConfig extends Config {
 	public final Setting<String> name = this.addText("profile.name", "", text -> text.isEmpty() || PlayerConfig.isValidName(text), "Your name, up to " + PlayerConfig.MAX_NAME_LENGTH + " characters. Asked at launch if empty.");
 	public final Setting<String> color = this.addText("profile.color", PlayerConfig.DEFAULT_COLOR, text -> text.matches("#[0-9a-fA-F]{6}"), "Your color, like " + PlayerConfig.DEFAULT_COLOR);
 
+	private final Setting<KeyboardType> keyboard = this.addChoice("controls.keyboard", KeyboardType.AUTO, "Your keyboard, for the default keys: AZERTY moves with Z, Q, S, D. AUTO follows the language of the keyboard when the game starts.");
 	private final Map<Control, Setting<Bindings>> bindings = this.addControls();
 
 	public final Setting<WindowMode> windowMode = this.addChoice("display.window-mode", WindowMode.FULLSCREEN, "How the game is shown");
@@ -42,8 +49,16 @@ public class PlayerConfig extends Config {
 
 // ======================================================================================================================================================
 
+	private final KeyboardType detectedKeyboard;
+
 	public PlayerConfig() {
+		this(KeyboardType.QWERTY);
+	}
+
+	// detectedKeyboard: the one of the system, never AUTO
+	PlayerConfig(KeyboardType detectedKeyboard) {
 		super("Your own preferences. They only apply to you.");
+		this.detectedKeyboard = detectedKeyboard;
 	}
 
 	private Map<Control, Setting<Bindings>> addControls() {
@@ -58,6 +73,33 @@ public class PlayerConfig extends Config {
 
 	Setting<Bindings> getBindings(Control control) {
 		return this.bindings.get(control);
+	}
+
+	@Override
+	protected void updateDefaults() {
+		KeyboardType type = this.keyboard.get() == KeyboardType.AUTO ? this.detectedKeyboard : this.keyboard.get();
+		this.setDefaultBindings(type == KeyboardType.AZERTY);
+		if(type == KeyboardType.AZERTY && this.hasChosenDefaultKey()) {
+			// The keys that the player chose come first
+			LOGGER.info("The default keys stay those of a QWERTY keyboard: the ones of an AZERTY keyboard are already used");
+			this.setDefaultBindings(false);
+		}
+	}
+
+	private void setDefaultBindings(boolean isAzerty) {
+		for(Control control: Control.values()) {
+			this.getBindings(control).setDefault(Bindings.parse(control.getDefaultBindings(isAzerty), control.isHeld()));
+		}
+	}
+
+	// True if a key that the player chose is also a default of something else
+	private boolean hasChosenDefaultKey() {
+		List<Bindings> chosen = new ArrayList<Bindings>();
+		List<Bindings> defaults = new ArrayList<Bindings>();
+		for(Setting<Bindings> setting: this.bindings.values()) {
+			(setting.isChosen() ? chosen : defaults).add(setting.get());
+		}
+		return chosen.stream().anyMatch(first -> defaults.stream().anyMatch(first::hasSame));
 	}
 
 	// The same key cannot do two things. The defaults have no such problem, so this always ends.
@@ -92,7 +134,7 @@ public class PlayerConfig extends Config {
 	}
 
 	public static PlayerConfig load() {
-		PlayerConfig result = new PlayerConfig();
+		PlayerConfig result = new PlayerConfig(KeyboardType.detect());
 		result.load(GameFolder.getConfig().resolve(PlayerConfig.FILE_NAME));
 		return result;
 	}

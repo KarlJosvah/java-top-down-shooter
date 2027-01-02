@@ -8,6 +8,8 @@ import static org.junit.Assert.assertArrayEquals;
 import java.nio.file.Path;
 import java.nio.file.Files;
 
+import java.util.Locale;
+
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.BeforeClass;
@@ -157,6 +159,46 @@ public class ConfigTest {
 		PlayerConfig result = new PlayerConfig();
 		result.load(this.write(text));
 		return result;
+	}
+
+	private String getKeys(KeyboardType keyboard, String text) throws Exception {
+		PlayerConfig config = new PlayerConfig(keyboard);
+		config.load(this.write(text));
+		String result = "";
+		for(Control control: new Control[] {Control.MOVE_UP, Control.MOVE_LEFT, Control.DROP}) {
+			result += config.getBindings(control).get() + ";";
+		}
+		return result;
+	}
+
+	@Test
+	public void defaultKeysFollowTheKeyboard() throws Exception {
+		String qwerty = this.getKeys(KeyboardType.QWERTY, "");
+		String azerty = this.getKeys(KeyboardType.AZERTY, "");
+		assertEquals("W, UP;A, LEFT;CTRL+Q;", qwerty);
+		assertEquals("Z, UP;Q, LEFT;CTRL+A;", azerty);
+		assertEquals(qwerty, this.getKeys(KeyboardType.AZERTY, "controls.keyboard = QWERTY\n"));
+		assertEquals(azerty, this.getKeys(KeyboardType.QWERTY, "controls.keyboard = azerty\n"));
+		// The file of 1.0.0 had the QWERTY keys active
+		assertEquals(azerty, this.getKeys(KeyboardType.AZERTY, "controls.move-up = W, UP\ncontrols.move-left = A, LEFT\ncontrols.drop = CTRL+Q\n"));
+		// Back to the other keyboard, with the same file
+		assertEquals(qwerty, this.getKeys(KeyboardType.QWERTY, this.readFile()));
+	}
+
+	@Test
+	public void chosenKeysComeBeforeTheKeyboard() throws Exception {
+		assertEquals("I;Q, LEFT;CTRL+A;", this.getKeys(KeyboardType.AZERTY, "controls.move-up = I\n"));
+		// Z is taken: all the others stay like on a QWERTY keyboard
+		assertEquals("W, UP;A, LEFT;CTRL+Q;", this.getKeys(KeyboardType.AZERTY, "controls.reload = Z\n"));
+	}
+
+	@Test
+	public void keyboardIsFoundFromItsLanguage() {
+		assertEquals(KeyboardType.AZERTY, KeyboardType.get(Locale.FRANCE));
+		assertEquals(KeyboardType.AZERTY, KeyboardType.get(new Locale("nl", "BE")));
+		for(Locale locale: new Locale[] {null, Locale.US, Locale.CANADA_FRENCH, Locale.JAPAN, new Locale("fr", "CH"), new Locale("nl", "NL")}) {
+			assertEquals(KeyboardType.QWERTY, KeyboardType.get(locale));
+		}
 	}
 
 	private String readFile() throws Exception {

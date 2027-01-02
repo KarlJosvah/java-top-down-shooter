@@ -6,7 +6,7 @@ import java.util.function.Function;
 public class Setting<T> {
 	private final String key;
 	private final String description;
-	private final T defaultValue;
+	private T defaultValue;
 	private final Function<String, T> parser;
 
 	private volatile T value;
@@ -59,5 +59,13 @@ public class Setting<T> {
 
 	boolean isChosen() {
 		return this.isChosen;
+	}
+
+	// What the player chose does not change
+	void setDefault(T newDefault) {
+		this.defaultValue = newDefault;
+		if(!this.isChosen) {
+			this.value = newDefault;
+		}
 	}
 }
