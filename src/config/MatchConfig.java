@@ -160,6 +160,7 @@ public class MatchConfig extends Config {
 
 	public final Setting<Integer> dropsMin = this.addInt("drops.per-destructible-min", 1, 0, 20, "Minimum items dropped by a destructible");
 	public final Setting<Integer> dropsMax = this.addInt("drops.per-destructible-max", 2, 0, 20, "Maximum items dropped by a destructible");
+	public final Setting<Double> dropsGunFactor = this.addDouble("drops.gun-factor-without-guns", 2.5, 0, 1000, "How many times more often a destructible has a gun, when the player who breaks it only has pistols or no gun");
 	public final Setting<Double> dropsAmmoWeight = this.addDouble("drops.ammo-weight", 110, 0, 10000, "How often an ammo batch is found, compared to the other items. The guns have their own weights.");
 	public final Setting<Double> dropsHealWeight = this.addDouble("drops.heal-weight", 50, 0, 10000, "How often a heal is found, compared to the other items");
 	public final Setting<Double> dropsShieldWeight = this.addDouble("drops.shield-weight", 35, 0, 10000, "How often a full shield is found, compared to the other items");

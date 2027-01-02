@@ -60,7 +60,7 @@ public class DropsTest {
 	private GroundItems drop(int nbBoxes) {
 		GroundItems result = new GroundItems(this.config, new Random(1));
 		for(int i = 0; i < nbBoxes; i++) {
-			result.addDrops(100, 100);
+			result.addDrops(100, 100, null);
 		}
 		return result;
 	}
@@ -95,6 +95,23 @@ public class DropsTest {
 			assertEquals(items.size() * this.config.getThrowable(type).dropWeight.get() / 526.0, items.stream().filter(item -> item instanceof GroundThrowable && ((GroundThrowable) item).type == type).count(), 170);
 		}
 		assertEquals(items.size() * 10 / 526.0, pickups.get(PickupType.UNBREAKABLE_SHIELD), 150);
+	}
+
+	private double getGunRatio(Player breaker) {
+		GroundItems items = new GroundItems(this.config, new Random(1));
+		for(int i = 0; i < 20000; i++) {
+			items.addDrops(100, 100, breaker);
+		}
+		return (double) items.getAll().stream().filter(item -> item instanceof GroundGun).count() / items.getAll().size();
+	}
+
+	@Test
+	public void thoseWhoOnlyHavePistolsFindMoreGuns() {
+		Player player = Match.createPlayer(this.config, 100, 100);
+		assertEquals(88 / 532.0, this.getGunRatio(null), 0.01);
+		assertEquals(88 * 2.5 / (88 * 2.5 + 444), this.getGunRatio(player), 0.01);
+		player.pickUp(new GunState(GunType.SMG, 1, 1, 0, 0, 0, true));
+		assertEquals(88 / 532.0, this.getGunRatio(player), 0.01);
 	}
 
 	@Test

@@ -274,16 +274,17 @@ public class Match {
 		GridMap.Ray obstacle = this.config.destructiblesBlockBullets.get() ? bullet.findDestructible(this.map) : null;
 		if(obstacle != null && bullet.getDistance(0) + obstacle.distance < hitDistance) {
 			this.stop(bullet, bullet.getDistance(0) + obstacle.distance);
-			this.damageDestructible(obstacle.tileX, obstacle.tileY, bullet.getDamage());
+			this.damageDestructible(obstacle.tileX, obstacle.tileY, bullet.getDamage(), this.players.get(shot.shooterId));
 		} else if(hitDistance < Double.POSITIVE_INFINITY) {
 			this.stop(bullet, hitDistance);
 			this.hit(targetId, shot.shooterId, shot.inputNumber, bullet.getDamage(), Match.getKnockback(bullet.getGun(), hitDistance), bullet.getAngle(), Weapon.get(shot.gun));
 		}
 	}
 
-	private void damageDestructible(int tileX, int tileY, int damage) {
+	// attacker: null if it has left
+	private void damageDestructible(int tileX, int tileY, int damage, Player attacker) {
 		if(this.destructibles.damage(tileX, tileY, damage)) {
-			this.groundItems.addDrops((tileX + 0.5) * this.map.getTileSize(), (tileY + 0.5) * this.map.getTileSize());
+			this.groundItems.addDrops((tileX + 0.5) * this.map.getTileSize(), (tileY + 0.5) * this.map.getTileSize(), attacker);
 		}
 	}
 
@@ -325,7 +326,7 @@ public class Match {
 				damages.put(destructible, damage);
 			}
 		}
-		damages.forEach((destructible, damage) -> this.damageDestructible(destructible.x, destructible.y, damage));
+		damages.forEach((destructible, damage) -> this.damageDestructible(destructible.x, destructible.y, damage, this.players.get(projectile.getThrowerId())));
 	}
 
 	// From 1 at the center, 0 outside of the blast

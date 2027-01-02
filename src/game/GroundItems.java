@@ -221,8 +221,9 @@ class GroundItems {
 		}
 	}
 
-	// What a destroyed destructible leaves. x and y: its center
-	void addDrops(double x, double y) {
+	// What a destroyed destructible leaves. x and y: its center, breaker: who did it, or null
+	void addDrops(double x, double y, Player breaker) {
+		double gunFactor = breaker != null && GroundItems.hasOnlyPistols(breaker) ? this.config.dropsGunFactor.get() : 1;
 		int minimum = this.config.dropsMin.get();
 		int number = minimum + this.random.nextInt(this.config.dropsMax.get() - minimum + 1);
 		// Around the center, but still in its tile: the tiles beside it can be walls
@@ -230,15 +231,27 @@ class GroundItems {
 		for(int i = 0; i < number; i++) {
 			// The first one at the top: the guns are wide
 			double angle = Math.PI * 2 * i / number - Math.PI / 2;
-			this.addDrop(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance);
+			this.addDrop(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, gunFactor);
 		}
 	}
 
+	// Also true without any gun
+	private static boolean hasOnlyPistols(Player player) {
+		GunSlotsState slots = player.getGunSlots();
+		for(int i = 0; i < slots.getNbSlots(); i++) {
+			if(slots.getGun(i) != null && slots.getGun(i).type != GunType.PISTOL) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	// The chance of each item is its weight, compared to the total of all of them. Without any weight, nothing is dropped.
-	private void addDrop(double x, double y) {
+	// gunFactor: how many times more often it is a gun
+	private void addDrop(double x, double y, double gunFactor) {
 		List<Drop> drops = new ArrayList<Drop>();
 		for(GunType type: GunType.values()) {
-			drops.add(new Drop(this.config.getGun(type).dropWeight.get(), () -> this.addGun(new Gun(this.config, type).createNewState(), x, y)));
+			drops.add(new Drop(this.config.getGun(type).dropWeight.get() * gunFactor, () -> this.addGun(new Gun(this.config, type).createNewState(), x, y)));
 		}
 		List<GunType> ammoTypes = this.getAmmoTypes();
 		if(!ammoTypes.isEmpty()) {
