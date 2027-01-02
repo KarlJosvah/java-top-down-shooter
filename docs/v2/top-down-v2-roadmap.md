@@ -35,7 +35,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [x] Own player visible during the white screen of the flashbang
 - [x] More guns from destructibles for players who only have a pistol
 - [x] Zoom that goes to its maximum by itself
-- [ ] Name of the selected item on the screen
+- [x] Name of the selected item on the screen
 - [ ] Last death on the minimap
 - [x] Kill messages with the colors of the players and what was used: guns, throwables, poison
 - [ ] Training ground: arrow towards the equipment area, lifetime of the dropped items for each kind

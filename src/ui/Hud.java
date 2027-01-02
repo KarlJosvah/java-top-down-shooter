@@ -2,7 +2,9 @@ package ui;
 
 import java.awt.Font;
 import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Graphics2D;
+import java.awt.AlphaComposite;
 
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
@@ -76,6 +78,9 @@ class Hud {
 	private static final int COUNTER_HEIGHT = 30;
 	private static final int TIMER_HEIGHT = 24;
 	private static final Font TIMER_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 15);
+	// Above the life
+	private static final int NAME_BOTTOM = 86;
+	private static final int NAME_HEIGHT = 24;
 	private static final Font NAME_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 16);
 	private static final String AFK_TEXT = "Are you still here? You will be removed in %d s. Move or press a key.";
 	// Under the FPS
@@ -134,6 +139,22 @@ class Hud {
 		int scale = this.getMapScale(renderHeight);
 		int top = Hud.COUNTER_HEIGHT + (client.isTraining() ? 0 : Hud.TIMER_HEIGHT);
 		this.minimap.render(g, renderWidth - this.match.getMap().getWidth() * scale, top, scale, view, x, y, color);
+	}
+
+	// Name of what the player has just selected, above its life. opacity: from 0 to 1
+	static void renderSelectedName(Graphics2D g, String name, double opacity, int renderWidth, int renderHeight) {
+		Font oldFont = g.getFont();
+		Composite oldComposite = g.getComposite();
+		g.setFont(Hud.NAME_FONT);
+		g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) opacity));
+		int width = g.getFontMetrics().stringWidth(name) + 20;
+		int bottom = renderHeight - Hud.NAME_BOTTOM;
+		g.setColor(Hud.BACKGROUND_COLOR);
+		g.fillRect((renderWidth - width) / 2, bottom - Hud.NAME_HEIGHT, width, Hud.NAME_HEIGHT);
+		g.setColor(Color.WHITE);
+		g.drawString(name, (renderWidth - width) / 2 + 10, bottom - 7);
+		g.setComposite(oldComposite);
+		g.setFont(oldFont);
 	}
 
 	// seconds: before the host removes the player

@@ -105,7 +105,8 @@ public class MatchState extends GameState {
 	private static final int POINTER_MARGIN = 12;
 	// The time that is left is not exactly the one of the host
 	private static final double EFFECT_MARGIN = 0.5;
-
+	// Seconds
+	private static final double NAME_FADE = 0.4;
 
 	private static final Font AMMO_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 18);
 	private static final String MENU_FONT_FILE_PATH = "Android 101.ttf";
@@ -146,6 +147,11 @@ public class MatchState extends GameState {
 	private int lastZoomSlot = -1;
 	private GunType lastZoomGun = null;
 	private double lastMaximumZoom = 1;
+	// What was selected: its slot and its name. Null before the first time of each life
+	private String lastSelected = null;
+	private String selectedName = "";
+	private double selectedNameLeft = 0;
+	private int lastSpawnNumber = -1;
 
 	// Size of the last frame
 	private int screenWidth = 0;
@@ -251,6 +257,7 @@ public class MatchState extends GameState {
 			this.tellNewThrowables(this.match.getPlayer().getThrowables());
 			this.playFlash(this.match.getPlayer().getFlashTicks());
 			this.updateZoom(this.match.getPlayer());
+			this.updateSelectedName(elapsedSecond, this.match.getPlayer());
 		}
 		this.isRespawnAsked = false;
 		this.isDodgeAsked = false;
@@ -282,6 +289,30 @@ public class MatchState extends GameState {
 		this.lastZoomSlot = slot;
 		this.lastZoomGun = gun;
 		this.lastMaximumZoom = maximum;
+	}
+
+	private void updateSelectedName(double elapsedSecond, Player player) {
+		this.selectedNameLeft -= elapsedSecond;
+		if(player.getLife().isDead() || player.getLife().spawnNumber != this.lastSpawnNumber) {
+			// The first gun of a life is not a choice
+			this.lastSpawnNumber = player.getLife().spawnNumber;
+			this.lastSelected = null;
+			this.selectedNameLeft = 0;
+		}
+		String name = "";
+		if(player.getSelectedEffect() != null) {
+			name = player.getSelectedEffect().getTitle();
+		} else if(player.getSelectedThrowable() != null) {
+			name = player.getSelectedThrowable().getTitle();
+		} else if(player.getGunState() != null) {
+			name = player.getGunState().type.getTitle();
+		}
+		String selected = player.getGunSlots().selected + " " + player.getThrowables().selected + " " + name;
+		if(this.lastSelected != null && !selected.equals(this.lastSelected) && !name.isEmpty()) {
+			this.selectedName = name;
+			this.selectedNameLeft = this.stateHandler.getPlayerConfig().selectedNameDuration.get();
+		}
+		this.lastSelected = selected;
 	}
 
 	private void tickBag(boolean isButtonDown) {
@@ -605,6 +636,9 @@ public class MatchState extends GameState {
 		// The equipment is at the same place
 		if(info != null && !this.isEquipmentOpen()) {
 			this.hud.renderMinimap(g, this.session.getClient(), view, player.getX(tickProgress), player.getY(tickProgress), new Color(info.getColor()), renderWidth, renderHeight);
+		}
+		if(this.selectedNameLeft > 0) {
+			Hud.renderSelectedName(g, this.selectedName, Math.min(1, this.selectedNameLeft / MatchState.NAME_FADE), renderWidth, renderHeight);
 		}
 
 		if(this.isBagOpen) {
