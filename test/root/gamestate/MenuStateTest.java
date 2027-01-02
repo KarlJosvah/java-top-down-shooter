@@ -98,10 +98,17 @@ public class MenuStateTest {
 		this.menu.render(this.graphics, 640, 360);
 		this.menu.mousePressed(20, 20, MouseEvent.BUTTON1);
 		assertEquals(1, this.menu.nbEscapes);
+		// The back button of the mouse, from anywhere. Not the forward one.
+		this.menu.mousePressed(320, this.secondY, 4);
+		assertEquals(2, this.menu.nbEscapes);
+		this.menu.mousePressed(320, this.secondY, 5);
+		assertEquals(2, this.menu.nbEscapes);
+		assertEquals("", this.menu.chosen);
 		// Only where it is drawn
 		FakeMenu other = new FakeMenu(false);
 		other.render(this.graphics, 640, 360);
 		other.mousePressed(20, 20, MouseEvent.BUTTON1);
+		other.mousePressed(20, 20, 4);
 		assertEquals(0, other.nbEscapes);
 	}
 }

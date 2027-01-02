@@ -39,6 +39,8 @@ public abstract class MenuState extends GameState {
 
 	// Around the text of an option, for the mouse
 	private static final int OPTION_MARGIN = 20;
+	// On the side of the mouse. The other one, 5, is to go forward.
+	private static final int BACK_BUTTON = 4;
 	private static final String BACK_TEXT = "< Back";
 	private static final Rectangle BACK_BOUNDS = new Rectangle(10, 10, 90, 32);
 
@@ -198,12 +200,13 @@ public abstract class MenuState extends GameState {
 
 	@Override
 	public void mousePressed(int x, int y, int button) {
-		if(button != MouseEvent.BUTTON1) {
-			return;
-		}
-		if(this.isBackShown && MenuState.BACK_BOUNDS.contains(x, y)) {
+		boolean isBackClicked = button == MouseEvent.BUTTON1 && MenuState.BACK_BOUNDS.contains(x, y);
+		if(this.isBackShown && (isBackClicked || button == MenuState.BACK_BUTTON)) {
 			this.playSound();
 			this.escapePressed();
+			return;
+		}
+		if(button != MouseEvent.BUTTON1) {
 			return;
 		}
 		int index = this.getOptionAt(x, y);
