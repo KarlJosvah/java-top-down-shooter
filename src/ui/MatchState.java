@@ -600,6 +600,12 @@ public class MatchState extends GameState {
 		if(player.getFlashOpacity() > 0) {
 			g.setColor(new Color(255, 255, 255, (int) Math.round(255 * player.getFlashOpacity())));
 			g.fillRect(0, 0, renderWidth, renderHeight);
+			if(config.flashShowsPlayer.get()) {
+				Graphics2D playerG = (Graphics2D) g.create();
+				playerG.transform(this.camera.getTransform(player.getX(tickProgress), player.getY(tickProgress), renderWidth, renderHeight, tickProgress));
+				this.renderPlayer(playerG, this.session.getClient().getPlayerId(), player, tickProgress);
+				playerG.dispose();
+			}
 		}
 		this.renderOverlays(g, renderWidth, renderHeight);
 	}

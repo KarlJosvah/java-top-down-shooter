@@ -32,7 +32,7 @@ Those of V1 still apply: the host decides everything, simulation and rendering s
 - [x] Unlimited duration, and kill goal
 - [x] Statistics reset in the pause menu: everyone's for the host, their own for the others
 - [x] Option for two guns of the same category
-- [ ] Own player visible during the white screen of the flashbang
+- [x] Own player visible during the white screen of the flashbang
 - [x] More guns from destructibles for players who only have a pistol
 - [ ] Zoom that goes to its maximum by itself
 - [ ] Name of the selected item on the screen

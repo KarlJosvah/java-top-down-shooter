@@ -136,6 +136,7 @@ public class MatchConfig extends Config {
 	public final Setting<Double> tonePitch = this.addDouble("throwables.flashbang-tone-pitch", 3500, 100, 15000, "Flashbang: pitch of its sound, in hertz");
 	public final Setting<Double> toneDuration = this.addDouble("throwables.flashbang-tone-duration", 2.5, 0, 60, "Flashbang: seconds that its sound lasts");
 	public final Setting<Integer> ricochetBounces = this.addInt("throwables.ricochet-bounces", 4, 0, 100, "Ricochet: how many times it bounces before it explodes");
+	public final Setting<Boolean> flashShowsPlayer = this.addBoolean("throwables.flashbang-shows-player", true, "Flashbang: players still see themselves on the white screen");
 	public final Setting<Double> ricochetLineLength = this.addDouble("throwables.ricochet-line-length", 200, 0, 5000, "Ricochet: length of the reflected part of its aim line, in pixels");
 
 	public final Setting<Double> bulletSize = this.addDouble("guns.bullet-size", 8, 1, 100, "Diameter of all the bullets, in pixels");
