@@ -2,9 +2,15 @@ package root.gamestate;
 
 import java.awt.Font;
 import java.awt.Color;
+import java.awt.Rectangle;
 import java.awt.Graphics2D;
+import java.awt.FontMetrics;
 
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
+
+import java.util.Map;
+import java.util.HashMap;
 
 import javax.sound.sampled.Clip;
 
@@ -31,10 +37,19 @@ public abstract class MenuState extends GameState {
 	protected static final Font TEXT_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 20);
 	protected static final Font HELP_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 13);
 
+	// Around the text of an option, for the mouse
+	private static final int OPTION_MARGIN = 20;
+	private static final String BACK_TEXT = "< Back";
+	private static final Rectangle BACK_BOUNDS = new Rectangle(10, 10, 90, 32);
+
 	private static final String COIN_SOUND_FILE_PATH = "pickup-coin-2.wav";
 	private static final String MENU_FONT_FILE_PATH = "Android 101.ttf";
 	// Loaded once and never closed: in Java 11, closing a sound that has just played can block for 2 seconds
 	private static Clip coinSound = null;
+
+	// Where the options are in the last frame
+	private final Map<String, Rectangle> optionBounds = new HashMap<String, Rectangle>();
+	private boolean isBackShown = false;
 
 	public MenuState(String title, String... menuOptions) {
 		this.title = title;
@@ -57,12 +72,22 @@ public abstract class MenuState extends GameState {
 		return this.isSelected(option) ? MenuState.SELECTED_OPTION_COLOR : MenuState.OPTION_COLOR;
 	}
 
+	// For an option that is not drawn with drawOption
+	protected final void setOptionBounds(String option, Rectangle bounds) {
+		this.optionBounds.put(option, bounds);
+	}
+
 	protected static void drawCentered(Graphics2D g, String text, int centerX, int y) {
 		g.drawString(text, centerX - g.getFontMetrics().stringWidth(text) / 2, y);
 	}
 
 	// Called when an option is chosen with Enter
 	protected abstract void optionSelected(String option);
+
+	// Called when an option is chosen with a left click
+	protected void optionClicked(String option) {
+		this.optionSelected(option);
+	}
 
 	// Called when Esc is pressed
 	protected abstract void escapePressed();
@@ -78,6 +103,8 @@ public abstract class MenuState extends GameState {
 			Main.throwException(e);
 		}
 		this.selectedIndex = 0;
+		// What is under the cursor is only chosen once it is drawn
+		this.optionBounds.clear();
 
 		if(MenuState.coinSound == null) {
 			try {
@@ -111,10 +138,29 @@ public abstract class MenuState extends GameState {
 	protected final void renderOptions(Graphics2D g, int centerX, int y) {
 		g.setFont(this.menuFont);
 		for(String option: this.menuOptions) {
-			g.setColor(this.getOptionColor(option));
-			MenuState.drawCentered(g, option, centerX, y);
+			this.drawOption(g, option, centerX, y);
 			y += g.getFontMetrics().getHeight();
 		}
+	}
+
+	// With the font of the graphics
+	protected final void drawOption(Graphics2D g, String option, int centerX, int y) {
+		FontMetrics metrics = g.getFontMetrics();
+		int width = metrics.stringWidth(option) + MenuState.OPTION_MARGIN * 2;
+		this.setOptionBounds(option, new Rectangle(centerX - width / 2, y - metrics.getAscent(), width, metrics.getHeight()));
+		g.setColor(this.getOptionColor(option));
+		MenuState.drawCentered(g, option, centerX, y);
+	}
+
+	// In the top left corner, for the mouse: same as Esc. For the screens without an option to leave them.
+	protected final void renderBack(Graphics2D g) {
+		this.isBackShown = true;
+		Rectangle bounds = MenuState.BACK_BOUNDS;
+		g.setColor(bounds.contains(this.getMousePosition()) ? MenuState.SELECTED_OPTION_COLOR : MenuState.BOX_COLOR);
+		g.fill(bounds);
+		g.setFont(MenuState.TEXT_FONT);
+		g.setColor(MenuState.OPTION_COLOR);
+		MenuState.drawCentered(g, MenuState.BACK_TEXT, (int) bounds.getCenterX(), bounds.y + 23);
 	}
 
 // ======================================================================================================================================================
@@ -152,6 +198,41 @@ public abstract class MenuState extends GameState {
 
 	@Override
 	public void mousePressed(int x, int y, int button) {
+		if(button != MouseEvent.BUTTON1) {
+			return;
+		}
+		if(this.isBackShown && MenuState.BACK_BOUNDS.contains(x, y)) {
+			this.playSound();
+			this.escapePressed();
+			return;
+		}
+		int index = this.getOptionAt(x, y);
+		if(index >= 0) {
+			this.selectedIndex = index;
+			this.playSound();
+			this.optionClicked(this.menuOptions[index]);
+		}
+	}
+
+	// Selects what is under the cursor. Returns false if there is no option there.
+	protected final boolean selectOptionAt(int x, int y) {
+		int index = this.getOptionAt(x, y);
+		if(index >= 0 && index != this.selectedIndex) {
+			this.playSound();
+			this.selectedIndex = index;
+		}
+		return index >= 0;
+	}
+
+	// -1 for none
+	private int getOptionAt(int x, int y) {
+		for(int i = 0; i < this.menuOptions.length; i++) {
+			Rectangle bounds = this.optionBounds.get(this.menuOptions[i]);
+			if(bounds != null && bounds.contains(x, y)) {
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	@Override
@@ -160,11 +241,13 @@ public abstract class MenuState extends GameState {
 
 	@Override
 	public void mouseDragged(int x, int y) {
+		this.mouseMoved(x, y);
 	}
 
 	@Override
 	public void mouseMoved(int x, int y) {
 		super.updateMousePosition(x, y);
+		this.selectOptionAt(x, y);
 	}
 
 	@Override

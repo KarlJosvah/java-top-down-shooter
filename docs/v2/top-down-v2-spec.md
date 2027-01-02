@@ -567,7 +567,7 @@ The defaults of V2, old and new ones. All of them can be changed, except those o
 | Pause menu, close what is open | Esc | Menu |
 | Move in a menu | Arrows, or mouse | D-pad or left stick |
 | Confirm in a menu | Enter, or left click | A |
-| Back | Esc | B |
+| Back | Esc, or the **< Back** button of the screen | B |
 | Debug keys, for the development | F1, F2, F3 | |
 
 Ctrl + Q becomes Ctrl + A on AZERTY because Q is used to move there.

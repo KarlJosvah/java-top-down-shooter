@@ -20,7 +20,7 @@ import root.gamestate.GameStateHandler;
 // Only shown while no name is saved
 public class NameState extends MenuState {
 	private static final String CONTINUE = "Continue";
-	private static final String HELP_TEXT = "Type your name, choose a color with Left and Right, then press Enter";
+	private static final String HELP_TEXT = "Type your name, choose a color with Left and Right or a click, then press Enter";
 	private static final String NO_NAME_TEXT = "Type a name first";
 
 	// One for each player of a full match
@@ -74,8 +74,7 @@ public class NameState extends MenuState {
 		g.setFont(this.getMenuFont());
 		g.setColor(MenuState.OPTION_COLOR);
 		MenuState.drawCentered(g, this.getTitle(), centerX, centerY - 110);
-		g.setColor(MenuState.SELECTED_OPTION_COLOR);
-		MenuState.drawCentered(g, NameState.CONTINUE, centerX, centerY + 130);
+		this.drawOption(g, NameState.CONTINUE, centerX, centerY + 130);
 
 		this.nameField.render(g, centerX - NameState.BOX_WIDTH / 2, centerY - 90, NameState.BOX_WIDTH, NameState.BOX_HEIGHT, NameState.NAME_FONT, true);
 		this.renderColors(g, centerX, centerY - 22);
@@ -139,12 +138,14 @@ public class NameState extends MenuState {
 
 	@Override
 	public void mousePressed(int x, int y, int button) {
+		this.isNameMissing = false;
 		for(int i = 0; i < NameState.COLORS.length; i++) {
 			int left = this.swatchX + i * NameState.SWATCH_SPACE;
 			if(x >= left && x < left + NameState.SWATCH_SIZE && y >= this.swatchY && y < this.swatchY + NameState.SWATCH_SIZE) {
 				this.colorIndex = i;
 			}
 		}
+		super.mousePressed(x, y, button);
 	}
 
 	@Override

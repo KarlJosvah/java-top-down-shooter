@@ -29,6 +29,12 @@ public class GameStateHandler {
 	// Keys still held since a previous state: holding Enter or Esc must not go through several screens
 	private HashSet<Integer> keyIgnored = new HashSet<Integer>();
 
+	// After a click that changed the screen: its double click must not choose something in the new one
+	private static final long DOUBLE_CLICK_NANOS = 300_000_000L;
+	private boolean isPressing = false;
+	private boolean isChangedByClick = false;
+	private long changeTime = 0;
+
 	private final HashSet<Integer> buttonsDown = new HashSet<Integer>();
 	private boolean hasCursor = false;
 	private int cursorX = 0;
@@ -70,6 +76,8 @@ public class GameStateHandler {
 				this.keyIgnored.add(keyCode);
 			}
 		}
+		this.isChangedByClick = this.isPressing;
+		this.changeTime = System.nanoTime();
 		this.activeState = newState;
 		LOGGER.fine("Now in " + newState.getClass().getSimpleName());
 		this.init();
@@ -156,7 +164,12 @@ public class GameStateHandler {
 
 	public void mousePressed(int x, int y, int button) {
 		this.buttonsDown.add(button);
+		if(this.isChangedByClick && System.nanoTime() - this.changeTime < GameStateHandler.DOUBLE_CLICK_NANOS) {
+			return;
+		}
+		this.isPressing = true;
 		this.activeState.mousePressed(x, y, button);
+		this.isPressing = false;
 	}
 
 	public void mouseReleased(int x, int y, int button) {

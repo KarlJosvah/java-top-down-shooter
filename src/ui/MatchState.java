@@ -137,7 +137,8 @@ public class MatchState extends GameState {
 	private EquipmentPanel equipment = null;
 	private BagAction askedBagAction = null;
 	// What was held in the bag or in the menu must be released before the player shoots
-	private boolean isShootIgnored = false;
+	// Until the button is released: the click that started the match is not a shot
+	private boolean isShootIgnored = true;
 	// To tell what the player found
 	private GunSlotsState lastGuns = null;
 	private GroundGun lastAskedGun = null;

@@ -39,6 +39,7 @@ public class JoinAddressState extends MenuState {
 	@Override
 	public void render(Graphics2D g, int renderWidth, int renderHeight) {
 		super.renderMouseHover(g);
+		this.renderBack(g);
 		int centerX = renderWidth / 2;
 		int centerY = renderHeight / 2;
 		g.setFont(this.getMenuFont());
@@ -70,6 +71,12 @@ public class JoinAddressState extends MenuState {
 		} else {
 			super.keyPressed(keyCode);
 		}
+	}
+
+	@Override
+	public void mousePressed(int x, int y, int button) {
+		this.isWrong = false;
+		super.mousePressed(x, y, button);
 	}
 
 	@Override

@@ -13,6 +13,17 @@ public class GameStateHandlerTest {
 		private int nbKeyPressed = 0;
 		private int nbClosed = 0;
 		private String cursor = "";
+		private int nbClicks = 0;
+		// Where a click goes, or null
+		private GameState next = null;
+
+		@Override
+		public void mousePressed(int x, int y, int button) {
+			this.nbClicks++;
+			if(this.next != null) {
+				this.changeState(this.next);
+			}
+		}
 
 		@Override
 		public void mouseMoved(int x, int y) {
@@ -84,6 +95,19 @@ public class GameStateHandlerTest {
 		this.handler.mouseDragged(30, 40);
 		this.handler.changeState(this.first);
 		assertEquals("30, 40", this.first.cursor);
+	}
+
+	@Test
+	public void doubleClickDoesNotGoThroughTwoStates() throws Exception {
+		this.first.next = this.second;
+		this.handler.mousePressed(1, 2, 1);
+		this.handler.mouseReleased(1, 2, 1);
+		this.handler.mousePressed(1, 2, 1);
+		assertEquals(1, this.first.nbClicks);
+		assertEquals(0, this.second.nbClicks);
+		Thread.sleep(350);
+		this.handler.mousePressed(1, 2, 1);
+		assertEquals(1, this.second.nbClicks);
 	}
 
 	@Test
